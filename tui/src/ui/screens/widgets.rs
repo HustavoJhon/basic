@@ -138,7 +138,6 @@ pub fn longest_streak(activity: &[ActivityDay]) -> i64 {
 
 /// Semanas de estudio por semana (lunes a domingo), de la más antigua a la
 /// actual. Devuelve segundos por semana.
-#[allow(dead_code)] // Lo usa Stats.
 pub fn weekly_seconds(activity: &[ActivityDay], weeks: usize) -> Vec<i64> {
     let today = Local::now().date_naive();
     let monday = today - Duration::days(today.weekday().num_days_from_monday() as i64);
@@ -236,7 +235,6 @@ pub fn heatmap(
 }
 
 /// Leyenda del heatmap: `menos ■■■■■ más`.
-#[allow(dead_code)] // Lo usa Stats.
 pub fn heat_legend(theme: &Theme) -> Vec<Span<'static>> {
     let mut spans = vec![Span::styled("menos ", theme.faint())];
     for level in 0..5 {

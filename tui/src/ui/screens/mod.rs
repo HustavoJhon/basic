@@ -6,11 +6,11 @@ pub mod dashboard;
 mod exercise;
 mod explore;
 mod learn;
-mod legacy;
 mod lesson;
 mod pomodoro;
 mod reader;
 mod review;
+mod stats;
 mod widgets;
 
 use ratatui::Frame;
@@ -28,7 +28,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         Screen::Learn => learn::draw(frame, area, app, ui, theme),
         Screen::Review => review::draw(frame, area, app, ui, theme),
         Screen::Pomodoro => pomodoro::draw(frame, area, app, ui, theme),
-        Screen::Stats => legacy::draw_stats(frame, area, app, theme),
+        Screen::Stats => stats::draw(frame, area, app, ui, theme),
         Screen::CodeLab => code_lab::draw(frame, area, app, ui, theme),
         Screen::Exercise => exercise::draw(frame, area, app, ui, theme),
         Screen::Lesson => lesson::draw(frame, area, app, ui, theme),

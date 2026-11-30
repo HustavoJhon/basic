@@ -402,8 +402,8 @@ pub fn meter(ratio: f64, width: usize, color: Color, theme: &Theme) -> Vec<Span<
     vec![
         Span::styled(filled, Style::default().fg(color)),
         Span::styled(
-            " ".repeat(width.saturating_sub(used)),
-            Style::default().bg(theme.surface),
+            "·".repeat(width.saturating_sub(used)),
+            Style::default().fg(theme.surface),
         ),
     ]
 }

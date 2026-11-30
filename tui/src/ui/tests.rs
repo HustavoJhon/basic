@@ -200,7 +200,7 @@ fn stats_screen_shows_daily_goals() {
     app.set_screen(Screen::Stats).unwrap();
     let mut ui = UiState::default();
     let rendered = render(110, 32, &app, &mut ui);
-    assert!(rendered.contains("objetivos diarios"));
+    assert!(rendered.contains("OBJETIVOS DIARIOS"));
     assert!(rendered.contains("lecciones"));
     assert!(rendered.contains("ejercicios"));
 }
