@@ -5,70 +5,15 @@ use std::collections::HashMap;
 
 use chrono::{Datelike, Duration as ChronoDuration, NaiveDate};
 use ratatui::Frame;
-use ratatui::layout::{Alignment, Constraint, Direction, Layout, Rect};
+use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, Gauge, Paragraph};
+use ratatui::widgets::{Block, Borders, Paragraph};
 
-use crate::app::{App, format_clock};
+use crate::app::App;
 use crate::domain::{activity_level, format_duration};
 
 use crate::ui::Theme;
-
-pub(in crate::ui) fn draw_pomodoro(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    let rows = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Length(8), Constraint::Min(5)])
-        .split(area);
-
-    let ratio = if app.pomodoro.planned_seconds > 0 {
-        (app.pomodoro.planned_seconds - app.pomodoro.remaining_seconds) as f64
-            / app.pomodoro.planned_seconds as f64
-    } else {
-        0.0
-    };
-    let state = if app.pomodoro.running {
-        "en marcha"
-    } else if app.pomodoro.session_id.is_some() {
-        "en pausa"
-    } else {
-        "detenido"
-    };
-    let lines = vec![
-        Line::from(Span::styled(
-            format_clock(app.pomodoro.remaining_seconds),
-            Style::default()
-                .fg(theme.primary)
-                .add_modifier(Modifier::BOLD),
-        )),
-        Line::from(format!("{} · {state}", app.pomodoro.phase.label())),
-        Line::from(format!(
-            "ciclo {} · {}",
-            app.pomodoro.cycle + 1,
-            app.pomodoro
-                .document_id
-                .and_then(|_| app
-                    .reader
-                    .as_ref()
-                    .map(|reader| reader.document.title.clone()))
-                .unwrap_or_else(|| "sin documento".to_string())
-        )),
-    ];
-    frame.render_widget(
-        Paragraph::new(lines)
-            .alignment(Alignment::Center)
-            .style(theme.base())
-            .block(legacy_block(theme, "pomodoro")),
-        rows[0],
-    );
-
-    let gauge = Gauge::default()
-        .block(legacy_block(theme, "progreso"))
-        .gauge_style(Style::default().fg(theme.primary).bg(theme.surface))
-        .ratio(ratio.clamp(0.0, 1.0))
-        .label(format!("{}%", (ratio * 100.0).round() as u32));
-    frame.render_widget(gauge, rows[1]);
-}
 
 pub(in crate::ui) fn draw_stats(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let (heatmap_area, summary_area, lab_area, daily_area) = if area.width >= 100 {

@@ -8,6 +8,7 @@ mod explore;
 mod learn;
 mod legacy;
 mod lesson;
+mod pomodoro;
 mod reader;
 mod review;
 mod widgets;
@@ -26,7 +27,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         Screen::Reader => reader::draw(frame, area, app, ui, theme),
         Screen::Learn => learn::draw(frame, area, app, ui, theme),
         Screen::Review => review::draw(frame, area, app, ui, theme),
-        Screen::Pomodoro => legacy::draw_pomodoro(frame, area, app, theme),
+        Screen::Pomodoro => pomodoro::draw(frame, area, app, ui, theme),
         Screen::Stats => legacy::draw_stats(frame, area, app, theme),
         Screen::CodeLab => code_lab::draw(frame, area, app, ui, theme),
         Screen::Exercise => exercise::draw(frame, area, app, ui, theme),
