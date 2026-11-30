@@ -20,7 +20,7 @@ use crate::domain::{
     ActivityDay, DashboardStats, Document, LearnMode, LearningStatus, ReviewRating,
 };
 use crate::error::BasicError;
-use crate::infra::catalog;
+use crate::infra::catalog::{self, PomodoroEntry};
 use crate::infra::index;
 use crate::infra::notes;
 use crate::infra::sqlite::Database;
@@ -161,6 +161,8 @@ pub struct Pomodoro {
     pub session_id: Option<i64>,
     pub document_id: Option<i64>,
     pub category: Option<String>,
+    /// Documento o ejercicio asociado, para mostrarlo en la pantalla.
+    pub label: Option<String>,
     last_tick: Instant,
 }
 
@@ -177,6 +179,7 @@ impl Pomodoro {
             session_id: None,
             document_id: None,
             category: None,
+            label: None,
             last_tick: Instant::now(),
         }
     }
@@ -205,6 +208,50 @@ pub struct Prompt {
     pub input: String,
 }
 
+/// Filtro de la lista de Explorar.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum ExploreFilter {
+    #[default]
+    All,
+    Favorites,
+    Category(String),
+}
+
+impl ExploreFilter {
+    pub fn label(&self) -> &str {
+        match self {
+            Self::All => "todo",
+            Self::Favorites => "favoritos",
+            Self::Category(category) => category,
+        }
+    }
+
+    fn matches(&self, document: &Document) -> bool {
+        match self {
+            Self::All => true,
+            Self::Favorites => document.favorite,
+            Self::Category(category) => &document.category == category,
+        }
+    }
+}
+
+/// Destino de la búsqueda global.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QuickTarget {
+    Screen(Screen),
+    Document(i64),
+    Exercise(i64),
+    Lesson(i64),
+}
+
+/// Resultado de la búsqueda global.
+#[derive(Debug, Clone)]
+pub struct QuickResult {
+    pub target: QuickTarget,
+    pub title: String,
+    pub detail: String,
+}
+
 /// Estado completo de la TUI.
 pub struct App {
     pub config: Config,
@@ -224,6 +271,12 @@ pub struct App {
     pub review_queue: Vec<Document>,
     pub review_index: usize,
     pub code_lab: CodeLabState,
+    pub explore_filter: ExploreFilter,
+    pub pomodoro_history: Vec<PomodoroEntry>,
+    /// Pomodoros completados en los últimos 7 días y en total.
+    pub pomodoro_totals: (i64, i64),
+    /// Última lección y último ejercicio abiertos, con su fecha.
+    pub code_lab_recent: Vec<(CodeLabItem, i64)>,
     pub prompt: Option<Prompt>,
     pub help_visible: bool,
     pub status: String,
@@ -252,6 +305,10 @@ impl App {
             review_queue: Vec::new(),
             review_index: 0,
             code_lab: CodeLabState::default(),
+            explore_filter: ExploreFilter::default(),
+            pomodoro_history: Vec::new(),
+            pomodoro_totals: (0, 0),
+            code_lab_recent: Vec::new(),
             prompt: None,
             help_visible: false,
             status: "Listo. Pulsa ? para ver los atajos.".to_string(),
@@ -259,7 +316,7 @@ impl App {
             editor_request: None,
         };
         app.recover_pomodoro()?;
-        app.refresh()?;
+        app.reload()?;
         Ok(app)
     }
 
@@ -296,6 +353,7 @@ impl App {
                 session_id: Some(session_id),
                 document_id,
                 category,
+                label: None,
                 last_tick: Instant::now(),
             };
             self.status = "Sesión de Pomodoro recuperada en pausa.".to_string();
@@ -323,10 +381,12 @@ impl App {
         self.stats = catalog::dashboard_stats(&self.database)?;
         self.activity = catalog::activity_days(&self.database, 365)?;
         self.recent = catalog::recent_documents(&self.database, 8)?;
+        self.pomodoro_history = catalog::recent_pomodoros(&self.database, 8)?;
+        self.pomodoro_totals = catalog::pomodoro_totals(&self.database)?;
 
         self.documents = match self.screen {
             Screen::Explore => {
-                if self.query.trim().is_empty() {
+                let mut documents = if self.query.trim().is_empty() {
                     catalog::list_documents(&self.database, Some(500))?
                 } else {
                     catalog::search_documents(
@@ -334,7 +394,9 @@ impl App {
                         &self.query,
                         crate::domain::SearchScope::All,
                     )?
-                }
+                };
+                documents.retain(|document| self.explore_filter.matches(document));
+                documents
             }
             Screen::Learn => {
                 let mut documents = catalog::learn_documents(&self.database, self.learn_mode)?;
@@ -348,7 +410,10 @@ impl App {
                 self.review_queue = catalog::due_documents(&self.database)?;
                 self.review_queue.clone()
             }
-            Screen::Dashboard => self.recent.clone(),
+            Screen::Dashboard => {
+                self.review_queue = catalog::due_documents(&self.database)?;
+                self.recent.clone()
+            }
             Screen::Pomodoro | Screen::Stats => catalog::list_documents(&self.database, Some(20))?,
             Screen::Reader
             | Screen::CodeLab
@@ -370,6 +435,15 @@ impl App {
         Ok(())
     }
 
+    /// Recarga la pantalla actual y, si la usa, el estado de Code Lab.
+    pub fn reload(&mut self) -> Result<(), BasicError> {
+        self.refresh()?;
+        if self.needs_code_lab_refresh() {
+            self.refresh_code_lab()?;
+        }
+        Ok(())
+    }
+
     pub fn set_screen(&mut self, screen: Screen) -> Result<(), BasicError> {
         if screen == self.screen {
             return Ok(());
@@ -381,17 +455,17 @@ impl App {
         self.screen = screen;
         self.search_mode = false;
         self.selected = 0;
-        self.refresh()?;
-        if self.needs_code_lab_refresh() {
-            self.refresh_code_lab()?;
-        }
-        Ok(())
+        self.reload()
     }
 
     fn needs_code_lab_refresh(&self) -> bool {
         matches!(
             self.screen,
-            Screen::CodeLab | Screen::Stats | Screen::Review | Screen::ConceptReview
+            Screen::Dashboard
+                | Screen::CodeLab
+                | Screen::Stats
+                | Screen::Review
+                | Screen::ConceptReview
         ) || (self.screen == Screen::Learn && self.learn_mode == LearnMode::CodeLab)
     }
 
@@ -409,7 +483,7 @@ impl App {
         }
         let target = self.previous.pop().unwrap_or(Screen::Dashboard);
         self.screen = target;
-        self.refresh()
+        self.reload()
     }
 
     pub fn move_selection(&mut self, delta: isize) {
@@ -455,6 +529,9 @@ impl App {
             scroll: 0,
             source,
         });
+        if self.screen != Screen::Reader {
+            self.previous.push(self.screen);
+        }
         self.screen = Screen::Reader;
         self.stats = catalog::dashboard_stats(&self.database)?;
         Ok(())
@@ -515,6 +592,130 @@ impl App {
         if let Some(reader) = &mut self.reader {
             let next = reader.scroll as i32 + delta;
             reader.scroll = next.max(0) as u16;
+        }
+    }
+
+    /// Abre el documento anterior o siguiente de la lista de origen.
+    pub fn open_adjacent(&mut self, delta: isize) -> Result<(), BasicError> {
+        if self.documents.len() < 2 {
+            self.status = "No hay más documentos en esta lista.".to_string();
+            return Ok(());
+        }
+        self.move_selection(delta);
+        self.open_selected()
+    }
+
+    /// Cambia el filtro de Explorar y recarga la lista.
+    pub fn set_explore_filter(&mut self, filter: ExploreFilter) -> Result<(), BasicError> {
+        if self.explore_filter == filter {
+            return Ok(());
+        }
+        self.explore_filter = filter;
+        self.selected = 0;
+        self.refresh()
+    }
+
+    /// Busca pantallas, documentos, lecciones y ejercicios a la vez.
+    pub fn quick_search(&mut self, query: &str) -> Result<Vec<QuickResult>, BasicError> {
+        use fuzzy_matcher::FuzzyMatcher;
+        use fuzzy_matcher::skim::SkimMatcherV2;
+
+        let query = query.trim();
+        let matcher = SkimMatcherV2::default();
+        let score = |text: &str| -> Option<i64> {
+            if query.is_empty() {
+                Some(0)
+            } else {
+                matcher.fuzzy_match(text, query)
+            }
+        };
+        let mut results: Vec<(i64, QuickResult)> = Vec::new();
+        for screen in [
+            Screen::Dashboard,
+            Screen::Explore,
+            Screen::Learn,
+            Screen::Review,
+            Screen::CodeLab,
+            Screen::Pomodoro,
+            Screen::Stats,
+        ] {
+            if let Some(value) = score(screen.label()) {
+                results.push((
+                    value + 40,
+                    QuickResult {
+                        target: QuickTarget::Screen(screen),
+                        title: format!("Ir a {}", screen.label()),
+                        detail: "pantalla".to_string(),
+                    },
+                ));
+            }
+        }
+        if query.is_empty() {
+            for document in self.recent.iter().take(6) {
+                results.push((
+                    0,
+                    QuickResult {
+                        target: QuickTarget::Document(document.id),
+                        title: document.title.clone(),
+                        detail: document.location(),
+                    },
+                ));
+            }
+            return Ok(results.into_iter().map(|(_, result)| result).collect());
+        }
+
+        let documents =
+            catalog::search_documents(&self.database, query, crate::domain::SearchScope::All)?;
+        for (rank, document) in documents.into_iter().take(12).enumerate() {
+            results.push((
+                60 - rank as i64,
+                QuickResult {
+                    target: QuickTarget::Document(document.id),
+                    title: document.title.clone(),
+                    detail: document.location(),
+                },
+            ));
+        }
+        let service = CodeLabService::new(&mut self.database);
+        for lesson in service.lessons()? {
+            if let Some(value) = score(&lesson.title) {
+                results.push((
+                    value,
+                    QuickResult {
+                        target: QuickTarget::Lesson(lesson.id),
+                        title: lesson.title.clone(),
+                        detail: "lección".to_string(),
+                    },
+                ));
+            }
+        }
+        for exercise in service.exercises()? {
+            if let Some(value) = score(&format!("{} {}", exercise.title, exercise.topic)) {
+                results.push((
+                    value,
+                    QuickResult {
+                        target: QuickTarget::Exercise(exercise.id),
+                        title: exercise.title.clone(),
+                        detail: format!("ejercicio · {}", exercise.difficulty.label()),
+                    },
+                ));
+            }
+        }
+        results.sort_by_key(|result| std::cmp::Reverse(result.0));
+        Ok(results
+            .into_iter()
+            .take(30)
+            .map(|(_, result)| result)
+            .collect())
+    }
+
+    /// Abre el destino elegido en la búsqueda global.
+    pub fn open_quick(&mut self, target: &QuickTarget) -> Result<(), BasicError> {
+        match target {
+            QuickTarget::Screen(screen) => self.set_screen(*screen),
+            QuickTarget::Document(id) => self.open_document(*id),
+            QuickTarget::Exercise(id) => self.open_exercise(*id),
+            QuickTarget::Lesson(id) => self.open_lesson(*id),
         }
     }
 
@@ -628,6 +829,7 @@ impl App {
         let daily = service.daily_progress(lesson_target, exercise_target)?;
         let items = service.learning_items()?;
         let concepts = service.due_concepts()?;
+        let recent = service.recent_items()?;
         let mut progress = HashMap::new();
         for exercise in &all {
             progress.insert(exercise.id, service.exercise_progress(exercise.id)?);
@@ -641,6 +843,7 @@ impl App {
         self.code_lab.daily = daily;
         self.code_lab.items = items;
         self.code_lab.concepts = concepts;
+        self.code_lab_recent = recent;
         if self.code_lab.concepts.is_empty() {
             self.code_lab.concept_index = 0;
         } else {
@@ -1190,6 +1393,19 @@ impl App {
         }
 
         if self.pomodoro.session_id.is_none() {
+            self.pomodoro.label = match self.screen {
+                Screen::Exercise => self
+                    .code_lab
+                    .workspace
+                    .as_ref()
+                    .map(|workspace| workspace.exercise.title.clone()),
+                Screen::Lesson => self
+                    .code_lab
+                    .lesson
+                    .as_ref()
+                    .map(|lesson| lesson.view.title().to_string()),
+                _ => None,
+            };
             let (document_id, category) = if let Some(reader) = &self.reader {
                 (
                     Some(reader.document.id),
@@ -1200,6 +1416,12 @@ impl App {
             } else {
                 (None, None)
             };
+            if self.pomodoro.label.is_none() {
+                self.pomodoro.label = self
+                    .reader
+                    .as_ref()
+                    .map(|reader| reader.document.title.clone());
+            }
             self.pomodoro.document_id = document_id;
             self.pomodoro.category = category;
             self.pomodoro.session_id = Some(catalog::start_pomodoro(
@@ -1222,6 +1444,7 @@ impl App {
         self.pomodoro.phase = PomodoroPhase::Focus;
         self.pomodoro.running = false;
         self.pomodoro.cycle = 0;
+        self.pomodoro.label = None;
         self.reset_phase_duration();
         self.status = "Pomodoro reiniciado.".to_string();
         Ok(())
@@ -1741,5 +1964,82 @@ mod tests {
                 .any(|item| item.concept == first)
         );
         assert_eq!(app.code_lab.stats.concepts_due, due_before - 1);
+    }
+
+    #[test]
+    fn back_from_the_reader_returns_to_the_list() {
+        let (_temp, config) = fixture();
+        let mut database = Database::open_in_memory().unwrap();
+        index::index_vault(&mut database, &config).unwrap();
+        let mut app = App::new(config, database).unwrap();
+        app.set_screen(Screen::Explore).unwrap();
+        app.open_selected().unwrap();
+        assert_eq!(app.screen, Screen::Reader);
+        app.back().unwrap();
+        assert_eq!(app.screen, Screen::Explore);
+    }
+
+    #[test]
+    fn explore_filter_keeps_only_favorites() {
+        let (_temp, config) = fixture();
+        fs::write(config.vault.join("otra.md"), "# Otra\n").unwrap();
+        let mut database = Database::open_in_memory().unwrap();
+        index::index_vault(&mut database, &config).unwrap();
+        let mut app = App::new(config, database).unwrap();
+        app.set_screen(Screen::Explore).unwrap();
+        assert_eq!(app.documents.len(), 2);
+        let id = app.documents[0].id;
+        catalog::toggle_favorite(&app.database, id).unwrap();
+        app.set_explore_filter(ExploreFilter::Favorites).unwrap();
+        assert_eq!(app.documents.len(), 1);
+        assert_eq!(app.documents[0].id, id);
+    }
+
+    #[test]
+    fn quick_search_finds_screens_documents_and_exercises() {
+        let (_temp, config) = fixture();
+        let mut database = Database::open_in_memory().unwrap();
+        index::index_vault(&mut database, &config).unwrap();
+        let mut app = App::new(config, database).unwrap();
+        let results = app.quick_search("suma").unwrap();
+        assert!(
+            results
+                .iter()
+                .any(|result| matches!(result.target, QuickTarget::Exercise(_)))
+        );
+        let results = app.quick_search("nota").unwrap();
+        let document = results
+            .iter()
+            .find(|result| matches!(result.target, QuickTarget::Document(_)))
+            .unwrap()
+            .target
+            .clone();
+        app.open_quick(&document).unwrap();
+        assert_eq!(app.screen, Screen::Reader);
+        let screens = app.quick_search("").unwrap();
+        assert!(
+            screens
+                .iter()
+                .any(|result| result.target == QuickTarget::Screen(Screen::Stats))
+        );
+    }
+
+    #[test]
+    fn dashboard_knows_the_last_opened_exercise_and_pomodoro_history() {
+        let (_temp, config) = fixture();
+        let mut app = App::new(config, Database::open_in_memory().unwrap()).unwrap();
+        app.open_code_lab_screen().unwrap();
+        app.open_selected_exercise().unwrap();
+        let session = catalog::start_pomodoro(&app.database, "focus", 60, 1, None, None).unwrap();
+        catalog::finish_pomodoro(&app.database, session, 60, "completed", "focus", None, None)
+            .unwrap();
+        app.set_screen(Screen::Dashboard).unwrap();
+        assert!(
+            app.code_lab_recent
+                .iter()
+                .any(|(item, _)| item.kind == ItemType::Exercise)
+        );
+        assert_eq!(app.pomodoro_history.len(), 1);
+        assert_eq!(app.pomodoro_totals, (1, 1));
     }
 }

@@ -9,8 +9,8 @@ use crate::code_lab::infra::{
     LessonDetail, SeedReport, code_lab_stats, concept, daily_progress, due_concepts,
     exercise_detail, exercise_progress, learning_items, lesson_detail, lesson_progress,
     list_exercises, list_lessons, load_draft, note_link, note_links, open_exercise, open_lesson,
-    rate_concept, record_attempt, record_lesson_time, reveal_solution, save_draft, save_note_link,
-    seed_catalog, submit_quiz,
+    rate_concept, recent_items, record_attempt, record_lesson_time, reveal_solution, save_draft,
+    save_note_link, seed_catalog, submit_quiz,
 };
 use crate::domain::{ReviewOutcome, ReviewRating};
 use crate::error::BasicError;
@@ -159,6 +159,11 @@ impl<'a> CodeLabService<'a> {
 
     pub fn note_links(&self) -> Result<Vec<NoteLink>, BasicError> {
         note_links(self.database)
+    }
+
+    /// Última lección y último ejercicio abiertos.
+    pub fn recent_items(&self) -> Result<Vec<(CodeLabItem, i64)>, BasicError> {
+        recent_items(self.database)
     }
 
     pub fn daily_progress(

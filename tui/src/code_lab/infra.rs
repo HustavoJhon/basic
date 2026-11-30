@@ -772,6 +772,53 @@ pub fn learning_items(database: &Database) -> Result<Vec<CodeLabItem>, BasicErro
         .map_err(BasicError::from)
 }
 
+/// Última lección y último ejercicio abiertos, con su fecha de apertura.
+/// Solo lectura; alimenta «continuar» en el inicio.
+pub fn recent_items(database: &Database) -> Result<Vec<(CodeLabItem, i64)>, BasicError> {
+    let mut statement = database.connection().prepare(
+        "SELECT * FROM (
+            SELECT l.id, 'lesson', l.title, l.summary, p.status, p.review_due_at,
+                   p.last_opened_at
+            FROM code_lab_lessons l
+            JOIN code_lab_lesson_progress p ON p.lesson_id = l.id
+            WHERE p.last_opened_at IS NOT NULL
+            ORDER BY p.last_opened_at DESC LIMIT 1)
+         UNION ALL
+         SELECT * FROM (
+            SELECT e.id, 'exercise', e.title, e.topic, p.status, NULL,
+                   p.last_opened_at
+            FROM code_lab_exercises e
+            JOIN code_lab_exercise_progress p ON p.exercise_id = e.id
+            WHERE p.last_opened_at IS NOT NULL
+            ORDER BY p.last_opened_at DESC LIMIT 1)",
+    )?;
+    statement
+        .query_map([], |row| {
+            let kind = match row.get::<_, String>(1)?.as_str() {
+                "exercise" => ItemType::Exercise,
+                _ => ItemType::Lesson,
+            };
+            let status = row.get::<_, String>(4)?;
+            let label = match kind {
+                ItemType::Lesson => LessonStatus::parse(&status).label(),
+                ItemType::Exercise => ExerciseStatus::parse(&status).label(),
+            };
+            Ok((
+                CodeLabItem {
+                    id: row.get(0)?,
+                    kind,
+                    title: row.get(2)?,
+                    subtitle: row.get(3)?,
+                    status: label.to_string(),
+                    due_at: row.get(5)?,
+                },
+                row.get::<_, i64>(6)?,
+            ))
+        })?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(BasicError::from)
+}
+
 /// Avance de hoy frente a los objetivos configurados.
 pub fn daily_progress(
     database: &Database,

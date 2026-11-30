@@ -568,6 +568,61 @@ pub fn finish_pomodoro(
     Ok(())
 }
 
+/// Sesión de Pomodoro ya cerrada, para el historial.
+#[derive(Debug, Clone)]
+pub struct PomodoroEntry {
+    pub started_at: i64,
+    pub phase: String,
+    pub status: String,
+    pub planned_seconds: i64,
+    pub actual_seconds: i64,
+    pub category: Option<String>,
+    pub document_title: Option<String>,
+}
+
+/// Últimas sesiones de concentración cerradas, de la más reciente a la más
+/// antigua. Solo lectura.
+pub fn recent_pomodoros(
+    database: &Database,
+    limit: usize,
+) -> Result<Vec<PomodoroEntry>, BasicError> {
+    let mut statement = database.connection().prepare(
+        "SELECT p.started_at, p.phase, p.status, p.planned_seconds,
+                COALESCE(p.actual_seconds, 0), p.category, d.title
+         FROM pomodoro_sessions p
+         LEFT JOIN documents d ON d.id = p.document_id
+         WHERE p.phase = 'focus' AND p.status IN ('completed', 'cancelled', 'interrupted')
+         ORDER BY p.started_at DESC, p.id DESC
+         LIMIT ?1",
+    )?;
+    let rows = statement.query_map([limit as i64], |row| {
+        Ok(PomodoroEntry {
+            started_at: row.get(0)?,
+            phase: row.get(1)?,
+            status: row.get(2)?,
+            planned_seconds: row.get(3)?,
+            actual_seconds: row.get(4)?,
+            category: row.get(5)?,
+            document_title: row.get(6)?,
+        })
+    })?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+/// Pomodoros completados: últimos 7 días y en total.
+pub fn pomodoro_totals(database: &Database) -> Result<(i64, i64), BasicError> {
+    let since = (Local::now().date_naive() - Duration::days(6))
+        .format("%Y-%m-%d")
+        .to_string();
+    Ok(database.connection().query_row(
+        "SELECT COALESCE(sum(CASE WHEN day >= ?1 THEN pomodoros_completed END), 0),
+                COALESCE(sum(pomodoros_completed), 0)
+         FROM daily_activity",
+        [since],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?)
+}
+
 /// Sesión de Pomodoro recuperable tras un cierre inesperado.
 pub type PomodoroRuntime = (i64, String, i64, i64, i64, Option<i64>, Option<String>);
 
