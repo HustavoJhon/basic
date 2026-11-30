@@ -1,7 +1,9 @@
 //! Una vista por pantalla. Cada vista recibe el área de contenido (sin las
 //! barras superior e inferior) y decide su distribución según el ancho.
 
+mod code_lab;
 pub mod dashboard;
+mod exercise;
 mod explore;
 mod learn;
 mod legacy;
@@ -26,8 +28,8 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         Screen::Review => review::draw(frame, area, app, ui, theme),
         Screen::Pomodoro => legacy::draw_pomodoro(frame, area, app, theme),
         Screen::Stats => legacy::draw_stats(frame, area, app, theme),
-        Screen::CodeLab => legacy::draw_code_lab(frame, area, app, theme),
-        Screen::Exercise => legacy::draw_exercise(frame, area, app, ui, theme),
+        Screen::CodeLab => code_lab::draw(frame, area, app, ui, theme),
+        Screen::Exercise => exercise::draw(frame, area, app, ui, theme),
         Screen::Lesson => lesson::draw(frame, area, app, ui, theme),
         Screen::ConceptReview => review::draw(frame, area, app, ui, theme),
     }

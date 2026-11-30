@@ -1,0 +1,602 @@
+//! Ejercicio: un pequeño IDE. Enunciado a la izquierda, editor a la derecha
+//! y salida abajo (plegable). En pantallas estrechas los paneles se apilan
+//! como pestañas y solo se ve el que tiene el foco.
+
+use ratatui::Frame;
+use ratatui::layout::Rect;
+use ratatui::style::{Modifier, Style};
+use ratatui::text::{Line, Span};
+use ratatui::widgets::Paragraph;
+
+use crate::app::{App, ExerciseWorkspace};
+use crate::code_lab::domain::{Exercise, NoteItemType};
+
+use super::code_lab::status_glyph;
+use crate::ui::components::{
+    self, Breakpoint, empty_state, fit, fit_spans, justify, pad, section_rule, take_bottom,
+    take_top, text_width, wrap,
+};
+use crate::ui::markdown;
+use crate::ui::theme::{Theme, glyph};
+use crate::ui::{ExercisePane, UiState};
+
+/// Nombre del archivo que el runner crea para cada lenguaje.
+fn file_name(language: &str) -> &'static str {
+    match language {
+        "csharp" => "Program.cs",
+        "rust" => "main.rs",
+        "python" => "main.py",
+        "javascript" => "main.js",
+        _ => "main",
+    }
+}
+
+pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Theme) {
+    let Some(workspace) = &app.code_lab.workspace else {
+        empty_state(
+            frame,
+            area,
+            theme,
+            "No hay un ejercicio abierto",
+            "Esc para volver.",
+        );
+        return;
+    };
+    let (header, body) = take_top(area, 2);
+    draw_header(frame, header, workspace, theme);
+
+    let breakpoint = Breakpoint::of(area.width);
+    let output_height = if ui.output_expanded {
+        (body.height * 2 / 5)
+            .max(8)
+            .min(body.height.saturating_sub(6))
+    } else {
+        3
+    };
+
+    if !breakpoint.at_least(Breakpoint::Compact) {
+        // Apilado: una pestaña por panel.
+        let (tabs, rest) = take_top(body, 2);
+        pane_tabs(frame, Rect { height: 1, ..tabs }, ui, theme);
+        match ui.exercise_pane {
+            ExercisePane::Problem => problem(frame, rest, app, workspace, ui, theme),
+            ExercisePane::Editor => {
+                let (editor_area, output_area) =
+                    take_bottom(rest, output_height.min(rest.height / 2).max(3));
+                editor(frame, editor_area, workspace, ui, theme);
+                output(frame, output_area, app, workspace, ui, theme);
+            }
+            ExercisePane::Output => output(frame, rest, app, workspace, ui, theme),
+        }
+        return;
+    }
+
+    let (top, output_area) = take_bottom(body, output_height);
+    let left_width = ((top.width as u32 * 38 / 100) as u16).clamp(34, 64);
+    let problem_area = Rect {
+        width: left_width,
+        ..top
+    };
+    let editor_area = Rect {
+        x: top.x + left_width + 3,
+        width: top.width.saturating_sub(left_width + 3),
+        ..top
+    };
+    problem(frame, problem_area, app, workspace, ui, theme);
+    components::vrule(
+        frame,
+        Rect {
+            x: top.x + left_width + 1,
+            width: 1,
+            ..top
+        },
+        theme,
+    );
+    editor(frame, editor_area, workspace, ui, theme);
+    output(frame, output_area, app, workspace, ui, theme);
+}
+
+fn draw_header(frame: &mut Frame, area: Rect, workspace: &ExerciseWorkspace, theme: &Theme) {
+    let exercise = &workspace.exercise;
+    let progress = &workspace.progress;
+    let left = vec![
+        Span::styled(
+            format!("{} ", glyph::POINTER),
+            Style::default().fg(theme.aqua),
+        ),
+        Span::styled(exercise.title.clone(), theme.title()),
+        Span::styled(
+            format!("  {} {}", glyph::DOT, exercise.difficulty.label()),
+            Style::default().fg(theme.difficulty(exercise.difficulty)),
+        ),
+        Span::styled(
+            format!("  {}  {}", glyph::SEP, exercise.topic),
+            theme.muted(),
+        ),
+    ];
+    let mut right = vec![Span::styled(
+        format!(
+            "{} {}",
+            status_glyph(progress.status),
+            progress.status.label()
+        ),
+        Style::default().fg(theme.exercise_status(progress.status)),
+    )];
+    if progress.attempts > 0 {
+        right.push(Span::styled(
+            format!(
+                "  {}  {} {}  {}  mejor {:.0}%",
+                glyph::SEP,
+                progress.attempts,
+                if progress.attempts == 1 {
+                    "intento"
+                } else {
+                    "intentos"
+                },
+                glyph::SEP,
+                progress.best_score * 100.0
+            ),
+            theme.muted(),
+        ));
+    }
+    frame.render_widget(
+        Paragraph::new(justify(left, right, area.width as usize)),
+        Rect { height: 1, ..area },
+    );
+}
+
+fn pane_tabs(frame: &mut Frame, area: Rect, ui: &UiState, theme: &Theme) {
+    let mut spans = Vec::new();
+    for (pane, label) in [
+        (ExercisePane::Problem, "Enunciado"),
+        (ExercisePane::Editor, "Código"),
+        (ExercisePane::Output, "Salida"),
+    ] {
+        let active = ui.exercise_pane == pane;
+        spans.push(Span::styled(
+            format!(" {label} "),
+            if active {
+                Style::default()
+                    .fg(theme.fg)
+                    .bg(theme.elevated)
+                    .add_modifier(Modifier::BOLD)
+            } else {
+                theme.muted()
+            },
+        ));
+        spans.push(Span::raw(" "));
+    }
+    frame.render_widget(
+        Paragraph::new(justify(
+            spans,
+            vec![Span::styled("Tab cambia", theme.faint())],
+            area.width as usize,
+        )),
+        area,
+    );
+}
+
+// ── Enunciado ───────────────────────────────────────────────────────────
+
+fn problem(
+    frame: &mut Frame,
+    area: Rect,
+    app: &App,
+    workspace: &ExerciseWorkspace,
+    ui: &UiState,
+    theme: &Theme,
+) {
+    let focused = ui.exercise_pane == ExercisePane::Problem && !ui.editing;
+    let lines = problem_lines(app, &workspace.exercise, ui, theme, area.width, focused);
+    let scrollable = lines.len() > area.height as usize;
+    // Si hay más contenido, la última fila indica cuánto queda.
+    let height = area.height.saturating_sub(u16::from(scrollable)) as usize;
+    let max = lines.len().saturating_sub(height);
+    let scroll = (ui.problem_scroll as usize).min(max);
+    ui.problem_max.set(max as u16);
+    frame.render_widget(
+        Paragraph::new(
+            lines
+                .into_iter()
+                .skip(scroll)
+                .take(height)
+                .collect::<Vec<_>>(),
+        ),
+        area,
+    );
+    if scrollable {
+        let text = if scroll < max {
+            format!("↓ {} líneas más  ·  Tab y j/k para leer", max - scroll)
+        } else {
+            "fin del enunciado".to_string()
+        };
+        frame.render_widget(
+            Paragraph::new(Span::styled(fit(&text, area.width as usize), theme.faint())),
+            Rect {
+                y: area.bottom() - 1,
+                height: 1,
+                ..area
+            },
+        );
+    }
+}
+
+fn heading(title: &str, meta: &str, focused: bool, theme: &Theme) -> Line<'static> {
+    let mut spans = vec![Span::styled(
+        title.to_uppercase(),
+        if focused {
+            theme.section_focused()
+        } else {
+            theme.section()
+        },
+    )];
+    if !meta.is_empty() {
+        spans.push(Span::styled(format!("  {meta}"), theme.faint()));
+    }
+    Line::from(spans)
+}
+
+fn problem_lines(
+    app: &App,
+    exercise: &Exercise,
+    ui: &UiState,
+    theme: &Theme,
+    width: u16,
+    focused: bool,
+) -> Vec<Line<'static>> {
+    let text_width = width as usize;
+    let block = Style::default().fg(theme.fg).bg(theme.surface);
+    let mut lines = vec![heading("Enunciado", "", focused, theme)];
+    lines.extend(markdown::render(&exercise.description_md, theme, width).lines);
+    lines.push(Line::from(""));
+
+    if !exercise.examples.is_empty() {
+        lines.push(heading("Ejemplos", "", focused, theme));
+        for (index, example) in exercise.examples.iter().enumerate() {
+            if index > 0 {
+                lines.push(Line::from(""));
+            }
+            for (label, value) in [("entrada", &example.input), ("salida", &example.output)] {
+                for (row, text) in value.split('\n').enumerate() {
+                    let tag = if row == 0 { label } else { "" };
+                    lines.push(Line::from(vec![
+                        Span::styled(
+                            format!(" {}", pad(tag, 8)),
+                            Style::default().fg(theme.faint).bg(theme.surface),
+                        ),
+                        Span::styled(pad(text, text_width.saturating_sub(9)), block),
+                    ]));
+                }
+            }
+            if let Some(explanation) = &example.explanation {
+                for text in wrap(explanation, text_width) {
+                    lines.push(Line::from(Span::styled(
+                        text,
+                        theme.faint().add_modifier(Modifier::ITALIC),
+                    )));
+                }
+            }
+        }
+        lines.push(Line::from(""));
+    }
+
+    if !exercise.constraints.is_empty() {
+        lines.push(heading("Restricciones", "", focused, theme));
+        let list: String = exercise
+            .constraints
+            .iter()
+            .map(|constraint| format!("- {constraint}\n"))
+            .collect();
+        lines.extend(markdown::render(&list, theme, width).lines);
+        lines.push(Line::from(""));
+    }
+
+    if !exercise.concepts.is_empty() {
+        lines.push(heading("Conceptos", "", focused, theme));
+        let mut chips = Vec::new();
+        for concept in &exercise.concepts {
+            chips.push(Span::styled(
+                format!(" {concept} "),
+                Style::default().fg(theme.aqua).bg(theme.surface),
+            ));
+            chips.push(Span::raw(" "));
+        }
+        lines.push(Line::from(fit_spans(chips, text_width)));
+        lines.push(Line::from(""));
+    }
+
+    let total_hints = exercise.hints.len();
+    if total_hints > 0 {
+        let meta = format!("{}/{total_hints}", ui.hints_revealed.min(total_hints));
+        lines.push(heading("Pistas", &meta, focused, theme));
+        if ui.hints_revealed > 0 {
+            let list: String = exercise
+                .hints
+                .iter()
+                .take(ui.hints_revealed)
+                .enumerate()
+                .map(|(index, hint)| format!("{}. {hint}\n", index + 1))
+                .collect();
+            lines.extend(markdown::render(&list, theme, width).lines);
+        }
+        if ui.hints_revealed < total_hints {
+            lines.push(Line::from(vec![
+                Span::styled("h", theme.key()),
+                Span::styled(
+                    format!(
+                        " muestra la pista {} (en modo normal)",
+                        ui.hints_revealed + 1
+                    ),
+                    theme.faint(),
+                ),
+            ]));
+        }
+        lines.push(Line::from(""));
+    }
+
+    let visible: Vec<_> = exercise.visible_cases().collect();
+    let hidden = exercise.hidden_case_count();
+    lines.push(heading(
+        "Casos de prueba",
+        &format!("{} visibles {} {hidden} ocultos", visible.len(), glyph::SEP),
+        focused,
+        theme,
+    ));
+    for case in visible {
+        lines.push(Line::from(Span::styled(case.name.clone(), theme.muted())));
+        let input = case.input.replace('\n', " ⏎ ");
+        let expected = case.expected_output.replace('\n', " ⏎ ");
+        lines.push(Line::from(vec![
+            Span::styled(
+                fit(&input, text_width.saturating_sub(6) / 2),
+                Style::default().fg(theme.fg).bg(theme.surface),
+            ),
+            Span::styled(format!(" {} ", "→"), theme.faint()),
+            Span::styled(
+                fit(&expected, text_width.saturating_sub(6) / 2),
+                Style::default().fg(theme.green).bg(theme.surface),
+            ),
+        ]));
+    }
+    lines.push(Line::from(""));
+    if let Ok(Some(path)) = app.linked_note_path(NoteItemType::Exercise, exercise.id) {
+        lines.push(Line::from(vec![
+            Span::styled("nota ", theme.faint()),
+            Span::styled(fit(&path, text_width.saturating_sub(5)), theme.link()),
+        ]));
+    }
+    lines
+}
+
+// ── Editor ──────────────────────────────────────────────────────────────
+
+fn editor(
+    frame: &mut Frame,
+    area: Rect,
+    workspace: &ExerciseWorkspace,
+    ui: &UiState,
+    theme: &Theme,
+) {
+    let focused = ui.exercise_pane == ExercisePane::Editor;
+    let (header, body) = take_top(area, 1);
+    let Some(code_editor) = &ui.editor else {
+        empty_state(frame, body, theme, "Preparando el editor…", "");
+        return;
+    };
+    let mut left = vec![
+        Span::styled(
+            file_name(&workspace.exercise.language),
+            if focused {
+                theme.section_focused()
+            } else {
+                theme.section()
+            },
+        ),
+        Span::styled(format!("  {}", workspace.exercise.language), theme.faint()),
+    ];
+    if code_editor.dirty() {
+        left.push(Span::styled(
+            format!("  {} sin guardar", glyph::DOT),
+            Style::default().fg(theme.primary),
+        ));
+    }
+    if workspace.solution.is_some() {
+        left.push(Span::styled(
+            "  solución de referencia",
+            Style::default().fg(theme.purple),
+        ));
+    }
+    let (line, column) = code_editor.cursor_position();
+    let right = vec![Span::styled(
+        format!("Ln {line}, Col {column}"),
+        theme.faint(),
+    )];
+    frame.render_widget(
+        Paragraph::new(justify(left, right, header.width as usize)),
+        header,
+    );
+    code_editor.render(frame, body, focused, ui.editing && focused);
+}
+
+// ── Salida ──────────────────────────────────────────────────────────────
+
+fn output(
+    frame: &mut Frame,
+    area: Rect,
+    app: &App,
+    workspace: &ExerciseWorkspace,
+    ui: &UiState,
+    theme: &Theme,
+) {
+    if area.height < 2 {
+        return;
+    }
+    let focused = ui.exercise_pane == ExercisePane::Output && !ui.editing;
+    let toggle = if ui.output_expanded {
+        "o contraer"
+    } else {
+        "o expandir"
+    };
+    let body = section_rule(frame, area, theme, "Salida", toggle, focused);
+    let width = body.width as usize;
+
+    let mut lines: Vec<Line<'static>> = Vec::new();
+    if app.code_lab.pending_run {
+        let spinner = glyph::SPINNER[(ui.tick as usize) % glyph::SPINNER.len()];
+        lines.push(Line::from(vec![
+            Span::styled(format!("{spinner} "), Style::default().fg(theme.primary)),
+            Span::styled("Compilando y ejecutando los casos de prueba…", theme.text()),
+        ]));
+    } else if let Some(result) = &workspace.result {
+        let passed = result.passed();
+        let (label, color) = if passed {
+            (format!("{} SUPERADO", glyph::CHECK), theme.green)
+        } else {
+            (format!("{} FALLIDO", glyph::CROSS), theme.red)
+        };
+        let mut summary = vec![
+            Span::styled(
+                format!(" {label} "),
+                Style::default()
+                    .fg(theme.bg)
+                    .bg(color)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                format!(
+                    "  {}/{} tests  {}  {:.2} s",
+                    result.tests_passed,
+                    result.tests_total,
+                    glyph::SEP,
+                    result.duration_ms as f64 / 1000.0
+                ),
+                theme.text(),
+            ),
+        ];
+        match result.compile_ok {
+            Some(true) => summary.push(Span::styled(
+                format!("  {}  compilación correcta", glyph::SEP),
+                theme.muted(),
+            )),
+            Some(false) => summary.push(Span::styled(
+                format!("  {}  error de compilación", glyph::SEP),
+                theme.error(),
+            )),
+            None => {}
+        }
+        if let Some(sdk) = &result.sdk_version {
+            summary.push(Span::styled(
+                format!("  {}  SDK {sdk}", glyph::SEP),
+                theme.faint(),
+            ));
+        }
+        lines.push(Line::from(fit_spans(summary, width)));
+
+        if let Some(error) = result.first_error() {
+            lines.push(Line::from(""));
+            for text in error
+                .lines()
+                .filter(|line| !line.trim().is_empty())
+                .take(12)
+            {
+                for chunk in wrap(text.trim_end(), width.saturating_sub(2)) {
+                    lines.push(Line::from(vec![
+                        Span::styled("│ ", theme.error()),
+                        Span::styled(chunk, Style::default().fg(theme.fg)),
+                    ]));
+                }
+            }
+        }
+
+        let visible: Vec<_> = result.cases.iter().filter(|case| case.visible).collect();
+        if !visible.is_empty() {
+            lines.push(Line::from(""));
+        }
+        let name_width = visible
+            .iter()
+            .map(|case| text_width(&case.name))
+            .max()
+            .unwrap_or(0)
+            .clamp(6, 22);
+        for case in visible {
+            let (symbol, color) = if case.passed {
+                (glyph::CHECK, theme.green)
+            } else {
+                (glyph::CROSS, theme.red)
+            };
+            let mut spans = vec![
+                Span::styled(format!("{symbol} "), Style::default().fg(color)),
+                Span::styled(pad(&case.name, name_width), theme.text()),
+                Span::styled(format!("{:>6} ms  ", case.duration_ms), theme.faint()),
+            ];
+            if !case.passed {
+                spans.push(Span::styled("esperado ", theme.faint()));
+                spans.push(Span::styled(
+                    case.expected.replace('\n', " ⏎ "),
+                    Style::default().fg(theme.green),
+                ));
+                spans.push(Span::styled("  obtenido ", theme.faint()));
+                spans.push(Span::styled(
+                    if case.actual.is_empty() {
+                        "(vacío)".to_string()
+                    } else {
+                        case.actual.replace('\n', " ⏎ ")
+                    },
+                    Style::default().fg(theme.red),
+                ));
+            }
+            lines.push(Line::from(fit_spans(spans, width)));
+        }
+        let hidden = result.cases.iter().filter(|case| !case.visible).count();
+        if hidden > 0 {
+            let passed_hidden = result
+                .cases
+                .iter()
+                .filter(|case| !case.visible && case.passed)
+                .count();
+            let color = if passed_hidden == hidden {
+                theme.green
+            } else {
+                theme.red
+            };
+            lines.push(Line::from(vec![
+                Span::styled(format!("{} ", glyph::LOCK), Style::default().fg(color)),
+                Span::styled(
+                    format!("ocultos: {passed_hidden}/{hidden} superados"),
+                    theme.muted(),
+                ),
+                Span::styled("  (su contenido no se muestra)", theme.faint()),
+            ]));
+        }
+    } else {
+        lines.push(Line::from(vec![
+            Span::styled("F5", theme.key()),
+            Span::styled(" o ", theme.faint()),
+            Span::styled("r", theme.key()),
+            Span::styled(
+                " compila y ejecuta los casos de prueba. Guarda con Ctrl+S.",
+                theme.muted(),
+            ),
+        ]));
+    }
+    if workspace.solution.is_some() {
+        lines.push(Line::from(Span::styled(
+            "La solución de referencia está en el editor; ejecutarla sí cuenta como intento.",
+            Style::default().fg(theme.purple),
+        )));
+    }
+
+    let max = lines.len().saturating_sub(body.height as usize);
+    ui.output_max.set(max as u16);
+    let scroll = (ui.output_scroll as usize).min(max);
+    frame.render_widget(
+        Paragraph::new(
+            lines
+                .into_iter()
+                .skip(scroll)
+                .take(body.height as usize)
+                .collect::<Vec<_>>(),
+        ),
+        body,
+    );
+}

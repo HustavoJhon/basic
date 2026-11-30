@@ -47,8 +47,8 @@ fn code_lab_screen_lists_easy_exercises() {
     app.open_code_lab_screen().unwrap();
     let mut ui = UiState::default();
     let rendered = render(110, 32, &app, &mut ui);
-    assert!(rendered.contains("code lab"));
-    assert!(rendered.contains("ejercicios"));
+    assert!(rendered.contains("Code Lab"));
+    assert!(rendered.contains("EJERCICIOS"));
     assert!(rendered.contains("Suma de dos números"));
 }
 
@@ -87,9 +87,11 @@ fn exercise_screen_shows_statement_and_editor() {
     let mut ui = UiState::default();
     ui.observe(&app);
     let rendered = render(110, 32, &app, &mut ui);
-    assert!(rendered.contains("enunciado"));
-    assert!(rendered.contains("Código"));
-    assert!(rendered.contains("Ctrl+Enter"));
+    assert!(rendered.contains("ENUNCIADO"));
+    assert!(rendered.contains("Program.cs"));
+    assert!(rendered.contains("SALIDA"));
+    assert!(rendered.contains("EDITAR"));
+    assert!(rendered.contains("F5"));
 }
 
 #[test]
@@ -483,4 +485,39 @@ fn review_tabs_switch_between_notes_and_concepts() {
     assert!(rendered.contains("otra vez"));
     press(&mut app, &mut ui, KeyCode::Left);
     assert_eq!(app.screen, Screen::Review);
+}
+
+#[test]
+fn exercise_panes_toggle_output_and_reveal_hints() {
+    let (_temp, mut app) = fixture();
+    app.open_code_lab_screen().unwrap();
+    app.open_selected_exercise().unwrap();
+    let mut ui = UiState::default();
+    ui.observe(&app);
+    assert!(ui.editing);
+    press(&mut app, &mut ui, KeyCode::Esc);
+    assert!(!ui.editing);
+    assert_eq!(app.screen, Screen::Exercise);
+    press(&mut app, &mut ui, KeyCode::Char('o'));
+    assert!(ui.output_expanded);
+    press(&mut app, &mut ui, KeyCode::Tab);
+    assert_eq!(ui.exercise_pane, ExercisePane::Output);
+    press(&mut app, &mut ui, KeyCode::Char('h'));
+    assert_eq!(ui.hints_revealed, 1);
+    let hint = app.code_lab.workspace.as_ref().unwrap().exercise.hints[0].clone();
+    let rendered = render(160, 45, &app, &mut ui);
+    let hint = hint.replace('`', "");
+    assert!(rendered.contains(&hint.chars().take(20).collect::<String>()));
+    press(&mut app, &mut ui, KeyCode::Char('v'));
+    assert!(matches!(
+        ui.overlay,
+        Overlay::Confirm(ConfirmAction::RevealSolution)
+    ));
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert!(app.code_lab.workspace.as_ref().unwrap().solution.is_some());
+    press(&mut app, &mut ui, KeyCode::Char('i'));
+    assert!(ui.editing);
+    for width in [160, 100, 80, 60] {
+        render(width, 30, &app, &mut ui);
+    }
 }

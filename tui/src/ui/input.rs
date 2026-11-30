@@ -566,10 +566,12 @@ fn exercise(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bo
 }
 
 fn scroll_exercise(ui: &mut UiState, delta: i32, key: KeyEvent) {
-    let apply = |value: &mut u16| *value = (*value as i32 + delta).max(0) as u16;
+    let apply = |value: &mut u16, max: u16| {
+        *value = ((*value).min(max) as i32 + delta).clamp(0, max as i32) as u16
+    };
     match ui.exercise_pane {
-        ExercisePane::Problem => apply(&mut ui.problem_scroll),
-        ExercisePane::Output => apply(&mut ui.output_scroll),
+        ExercisePane::Problem => apply(&mut ui.problem_scroll, ui.problem_max.get()),
+        ExercisePane::Output => apply(&mut ui.output_scroll, ui.output_max.get()),
         ExercisePane::Editor => {
             // En modo normal, j/k mueven el cursor sin escribir.
             let code = match key.code {
