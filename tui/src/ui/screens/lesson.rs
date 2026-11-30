@@ -169,7 +169,9 @@ fn quiz(
     let meta = format!("{answered}/{} respondidas", questions.len());
     let focused = ui.lesson_pane == LessonPane::Quiz;
     let body = section(frame, area, theme, "Cuestionario", &meta, focused);
-    let (body, footer) = take_bottom(body, 4);
+    // En pantallas bajas el pie se reduce al estado para dejar sitio a las opciones.
+    let footer_height = if body.height >= 16 { 4 } else { 2 };
+    let (body, footer) = take_bottom(body, footer_height);
     let width = body.width as usize;
     let mut lines: Vec<Line<'static>> = Vec::new();
 

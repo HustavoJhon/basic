@@ -494,11 +494,7 @@ fn output(
 
         if let Some(error) = result.first_error() {
             lines.push(Line::from(""));
-            for text in error
-                .lines()
-                .filter(|line| !line.trim().is_empty())
-                .take(12)
-            {
+            for text in compiler_messages(error).iter().take(12) {
                 for chunk in wrap(text.trim_end(), width.saturating_sub(2)) {
                     lines.push(Line::from(vec![
                         Span::styled("│ ", theme.error()),
@@ -599,4 +595,58 @@ fn output(
         ),
         body,
     );
+}
+
+/// Limpia la salida del compilador: rutas temporales reducidas al nombre
+/// del archivo, sin el sufijo del proyecto, sin duplicados y con los
+/// errores antes que las advertencias.
+fn compiler_messages(output: &str) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut errors = Vec::new();
+    let mut others = Vec::new();
+    for line in output.lines() {
+        let mut line = line.trim().to_string();
+        if let Some(start) = line.rfind(" [")
+            && line.ends_with(".csproj]")
+        {
+            line.truncate(start);
+        }
+        let line = line
+            .split(' ')
+            .map(|word| match word.rfind('/') {
+                Some(index) if word.starts_with('/') => &word[index + 1..],
+                _ => word,
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        if line.is_empty() || !seen.insert(line.clone()) {
+            continue;
+        }
+        if line.contains(": error ") {
+            errors.push(line);
+        } else {
+            others.push(line);
+        }
+    }
+    errors.extend(others);
+    errors
+}
+
+#[cfg(test)]
+mod tests {
+    use super::compiler_messages;
+
+    #[test]
+    fn compiler_output_is_shortened_and_errors_come_first() {
+        let output = "/tmp/x/project/Program.cs(2,1): warning CS1: aviso [/tmp/x/project/A.csproj]\n\
+                      /tmp/x/project/Program.cs(1,1): error CS2: fallo [/tmp/x/project/A.csproj]\n\
+                      /tmp/x/project/Program.cs(2,1): warning CS1: aviso [/tmp/x/project/A.csproj]";
+        assert_eq!(
+            compiler_messages(output),
+            vec![
+                "Program.cs(1,1): error CS2: fallo".to_string(),
+                "Program.cs(2,1): warning CS1: aviso".to_string(),
+            ]
+        );
+    }
 }
