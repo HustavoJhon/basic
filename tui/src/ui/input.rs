@@ -127,7 +127,7 @@ pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Res
     let handled = match app.screen {
         Screen::Dashboard => dashboard(app, ui, key)?,
         Screen::Explore => explore(app, ui, key)?,
-        Screen::Reader => reader(app, key)?,
+        Screen::Reader => reader(app, ui, key)?,
         Screen::Learn => learn(app, key)?,
         Screen::Review => review(app, key)?,
         Screen::ConceptReview => concepts(app, key)?,
@@ -334,7 +334,15 @@ fn list_keys(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
     Ok(true)
 }
 
-fn reader(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
+fn reader(app: &mut App, ui: &UiState, key: KeyEvent) -> anyhow::Result<bool> {
+    // El lector conoce su desplazamiento máximo tras dibujar; así `k`
+    // responde al momento después de `G`.
+    let clamp = |app: &mut App| {
+        if let Some(reader) = &mut app.reader {
+            reader.scroll = reader.scroll.min(ui.reader_max.get());
+        }
+    };
+    clamp(app);
     match key.code {
         KeyCode::Char('j') | KeyCode::Down => app.reader_scroll(1),
         KeyCode::Char('k') | KeyCode::Up => app.reader_scroll(-1),
@@ -350,6 +358,7 @@ fn reader(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
         KeyCode::Char('c') => app.open_note_source()?,
         _ => return Ok(false),
     }
+    clamp(app);
     Ok(true)
 }
 

@@ -417,3 +417,52 @@ fn every_screen_renders_at_every_breakpoint() {
         app.help_visible = false;
     }
 }
+
+#[test]
+fn explore_sidebar_filters_by_category() {
+    let (temp, mut app) = fixture();
+    std::fs::create_dir_all(app.config.vault.join("linux")).unwrap();
+    std::fs::write(app.config.vault.join("linux/vim.md"), "# Vim\n\nModos.\n").unwrap();
+    std::fs::write(app.config.vault.join("raiz.md"), "# Raíz\n").unwrap();
+    crate::infra::index::index_vault(&mut app.database, &app.config).unwrap();
+    app.set_screen(Screen::Explore).unwrap();
+    assert_eq!(app.documents.len(), 2);
+    let mut ui = UiState::default();
+    press(&mut app, &mut ui, KeyCode::Tab);
+    assert!(ui.explore_sidebar);
+    let linux = super::input::explore_filters(&app)
+        .iter()
+        .position(|filter| *filter == crate::app::ExploreFilter::Category("linux".into()))
+        .unwrap();
+    for _ in 0..linux {
+        press(&mut app, &mut ui, KeyCode::Char('j'));
+    }
+    assert_eq!(app.documents.len(), 1);
+    assert_eq!(app.documents[0].title, "Vim");
+    let rendered = render(120, 35, &app, &mut ui);
+    assert!(rendered.contains("CATEGORÍAS"));
+    assert!(rendered.contains("Vim"));
+    drop(temp);
+}
+
+#[test]
+fn reader_shows_outline_and_moves_between_documents() {
+    let (_temp, mut app) = fixture();
+    std::fs::write(
+        app.config.vault.join("a.md"),
+        "# A\n\n## Primera\n\nTexto.\n\n## Segunda\n\n```rust\nfn main() {}\n```\n",
+    )
+    .unwrap();
+    std::fs::write(app.config.vault.join("b.md"), "# B\n\nOtra.\n").unwrap();
+    crate::infra::index::index_vault(&mut app.database, &app.config).unwrap();
+    app.set_screen(Screen::Explore).unwrap();
+    app.open_selected().unwrap();
+    let first = app.reader.as_ref().unwrap().document.title.clone();
+    let mut ui = UiState::default();
+    let rendered = render(160, 45, &app, &mut ui);
+    assert!(rendered.contains("CONTENIDO"));
+    press(&mut app, &mut ui, KeyCode::Char(']'));
+    assert_ne!(app.reader.as_ref().unwrap().document.title, first);
+    press(&mut app, &mut ui, KeyCode::Esc);
+    assert_eq!(app.screen, Screen::Explore);
+}

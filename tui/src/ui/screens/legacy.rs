@@ -7,168 +7,14 @@ use chrono::{Datelike, Duration as ChronoDuration, NaiveDate};
 use ratatui::Frame;
 use ratatui::layout::{Alignment, Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
-use ratatui::text::{Line, Span, Text};
+use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Gauge, List, ListItem, ListState, Paragraph, Wrap};
 
 use crate::app::{App, ExerciseWorkspace, format_clock};
 use crate::code_lab::domain::{Difficulty, ExerciseStatus, ItemType, NoteItemType};
 use crate::domain::{Document, LearnMode, LearningStatus, activity_level, format_duration};
 
-use crate::ui::markdown;
 use crate::ui::{Theme, UiState};
-
-pub(in crate::ui) fn draw_dashboard(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    let rows = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Length(5), Constraint::Min(5)])
-        .split(area);
-
-    let cards = Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([
-            Constraint::Ratio(1, 4),
-            Constraint::Ratio(1, 4),
-            Constraint::Ratio(1, 4),
-            Constraint::Ratio(1, 4),
-        ])
-        .split(rows[0]);
-
-    stat_card(
-        frame,
-        cards[0],
-        "documentos",
-        &app.stats.total.to_string(),
-        theme.primary,
-        theme,
-    );
-    stat_card(
-        frame,
-        cards[1],
-        "para repasar",
-        &app.stats.due.to_string(),
-        theme.primary,
-        theme,
-    );
-    stat_card(
-        frame,
-        cards[2],
-        "estudio hoy",
-        &format_duration(app.stats.study_seconds_today),
-        theme.green,
-        theme,
-    );
-    stat_card(
-        frame,
-        cards[3],
-        "racha",
-        &format!("{} días", app.stats.streak_days),
-        theme.blue,
-        theme,
-    );
-
-    let columns = Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([Constraint::Percentage(58), Constraint::Percentage(42)])
-        .split(rows[1]);
-
-    document_list(frame, columns[0], app, "continuar", theme);
-    let mut lines = Vec::new();
-    lines.push(Line::from(vec![Span::styled(
-        "categorías",
-        Style::default()
-            .fg(theme.primary)
-            .add_modifier(Modifier::BOLD),
-    )]));
-    for (category, count) in &app.stats.categories {
-        lines.push(Line::from(vec![
-            Span::styled(format!("  {category:<20}"), Style::default().fg(theme.fg)),
-            Span::styled(format!("{count:>4}"), Style::default().fg(theme.muted)),
-        ]));
-    }
-    lines.push(Line::from(""));
-    lines.push(Line::from(vec![Span::styled(
-        "acciones rápidas",
-        Style::default()
-            .fg(theme.primary)
-            .add_modifier(Modifier::BOLD),
-    )]));
-    lines.push(Line::from(Span::styled(
-        "  [3] aprender   [4] repasar   [5] pomodoro",
-        Style::default().fg(theme.muted),
-    )));
-    lines.push(Line::from(Span::styled(
-        "  [n] nueva nota   [i] reindexar",
-        Style::default().fg(theme.muted),
-    )));
-    frame.render_widget(
-        Paragraph::new(lines)
-            .style(theme.base())
-            .block(legacy_block(theme, "resumen")),
-        columns[1],
-    );
-}
-
-pub(in crate::ui) fn stat_card(
-    frame: &mut Frame,
-    area: Rect,
-    label: &str,
-    value: &str,
-    color: Color,
-    theme: &Theme,
-) {
-    let lines = vec![
-        Line::from(Span::styled(
-            label.to_uppercase(),
-            Style::default().fg(theme.muted),
-        )),
-        Line::from(Span::styled(
-            value.to_string(),
-            Style::default().fg(color).add_modifier(Modifier::BOLD),
-        )),
-    ];
-    frame.render_widget(
-        Paragraph::new(lines)
-            .alignment(Alignment::Center)
-            .style(theme.surface())
-            .block(legacy_block(theme, label)),
-        area,
-    );
-}
-
-pub(in crate::ui) fn draw_explore(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    let rows = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Length(3), Constraint::Min(5)])
-        .split(area);
-
-    let cursor = if app.search_mode { "_" } else { "" };
-    let query = if app.query.is_empty() {
-        "Buscar por título, contenido, ruta o categoría…".to_string()
-    } else {
-        app.query.clone()
-    };
-    frame.render_widget(
-        Paragraph::new(Line::from(vec![
-            Span::styled("  / ", Style::default().fg(theme.primary)),
-            Span::styled(query, Style::default().fg(theme.fg)),
-            Span::styled(cursor, Style::default().fg(theme.primary)),
-        ]))
-        .style(theme.base())
-        .block(legacy_block(theme, "buscar")),
-        rows[0],
-    );
-
-    if area.width >= 100 {
-        let columns = Layout::default()
-            .direction(Direction::Horizontal)
-            .constraints([Constraint::Percentage(46), Constraint::Percentage(54)])
-            .split(rows[1]);
-        document_list(frame, columns[0], app, "resultados", theme);
-        document_preview(frame, columns[1], app, theme);
-    } else {
-        document_list(frame, rows[1], app, "resultados", theme);
-    }
-}
 
 pub(in crate::ui) fn draw_learn(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let rows = Layout::default()
@@ -1305,41 +1151,6 @@ pub(in crate::ui) fn document_preview(frame: &mut Frame, area: Rect, app: &App, 
             .wrap(Wrap { trim: false })
             .style(theme.base())
             .block(legacy_block(theme, "vista previa")),
-        area,
-    );
-}
-
-pub(in crate::ui) fn draw_reader(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    let Some(reader) = &app.reader else {
-        frame.render_widget(
-            Paragraph::new("No hay ninguna nota abierta.")
-                .style(theme.base())
-                .block(legacy_block(theme, "lectura")),
-            area,
-        );
-        return;
-    };
-    let visible_body = reader
-        .body
-        .lines()
-        .filter(|line| !line.contains("basic-code-lab"))
-        .collect::<Vec<_>>()
-        .join("\n");
-    let lines = markdown::render(&visible_body, theme);
-    let mut title = format!(
-        "{} · {}",
-        reader.document.title,
-        reader.document.status.label()
-    );
-    if reader.source.is_some() {
-        title.push_str(" · c: origen");
-    }
-    frame.render_widget(
-        Paragraph::new(Text::from(lines))
-            .wrap(Wrap { trim: false })
-            .scroll((reader.scroll, 0))
-            .style(theme.base())
-            .block(legacy_block(theme, &title)),
         area,
     );
 }

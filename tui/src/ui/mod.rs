@@ -206,6 +206,8 @@ pub struct UiState {
     pub hints_revealed: usize,
     pub lesson_pane: LessonPane,
     pub notice: Option<Notice>,
+    /// Desplazamiento máximo del lector, calculado al dibujar.
+    pub reader_max: std::cell::Cell<u16>,
     last_status: String,
     last_attempts: Option<(i64, i32)>,
     pub tick: u64,
@@ -228,6 +230,7 @@ impl Default for UiState {
             hints_revealed: 0,
             lesson_pane: LessonPane::Quiz,
             notice: None,
+            reader_max: std::cell::Cell::new(u16::MAX),
             last_status: String::new(),
             last_attempts: None,
             tick: 0,

@@ -603,8 +603,9 @@ pub fn list(
     }
     let height = area.height as usize;
     let offset = scroll_offset(selected.unwrap_or(0), rows.len(), height);
-    let width = area.width as usize - 2;
     let total = rows.len();
+    // Se reserva la última columna para el indicador de desplazamiento.
+    let width = area.width as usize - if total > height { 3 } else { 2 };
     for (index, row) in rows.into_iter().enumerate().skip(offset).take(height) {
         let y = area.y + (index - offset) as u16;
         let line_area = Rect::new(area.x, y, area.width, 1);
