@@ -3,6 +3,7 @@
 
 pub mod dashboard;
 mod legacy;
+mod widgets;
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -13,7 +14,7 @@ use super::{Theme, UiState};
 
 pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Theme) {
     match app.screen {
-        Screen::Dashboard => legacy::draw_dashboard(frame, area, app, theme),
+        Screen::Dashboard => dashboard::draw(frame, area, app, ui, theme),
         Screen::Explore => legacy::draw_explore(frame, area, app, theme),
         Screen::Reader => legacy::draw_reader(frame, area, app, theme),
         Screen::Learn => legacy::draw_learn(frame, area, app, theme),

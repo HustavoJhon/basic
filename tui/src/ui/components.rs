@@ -424,6 +424,70 @@ pub fn sparkline(values: &[i64], color: Color, theme: &Theme) -> Vec<Span<'stati
         .collect()
 }
 
+/// Gráfico de barras verticales con bloques de octavos. Dibuja una barra
+/// por valor, con su etiqueta debajo; la barra resaltada usa `highlight`.
+#[allow(clippy::too_many_arguments)]
+pub fn bar_chart(
+    frame: &mut Frame,
+    area: Rect,
+    theme: &Theme,
+    values: &[i64],
+    labels: &[String],
+    color: Color,
+    highlight: Option<usize>,
+    bar_width: u16,
+) {
+    if area.height < 2 || values.is_empty() {
+        return;
+    }
+    let chart_height = area.height - 1;
+    let max = values.iter().copied().max().unwrap_or(0).max(1) as f64;
+    let slot = (area.width / values.len() as u16).max(bar_width + 1);
+    let buffer = frame.buffer_mut();
+    for (index, value) in values.iter().enumerate() {
+        let x = area.x + slot * index as u16;
+        if x + bar_width > area.right() {
+            break;
+        }
+        let eighths = ((*value as f64 / max) * chart_height as f64 * 8.0).round() as u16;
+        let bar_color = if highlight == Some(index) {
+            theme.primary
+        } else {
+            color
+        };
+        for row in 0..chart_height {
+            let y = area.y + chart_height - 1 - row;
+            let level = eighths.saturating_sub(row * 8).min(8);
+            let (symbol, style) = if level == 0 {
+                if row == 0 {
+                    ("▁", Style::default().fg(theme.border))
+                } else {
+                    (" ", Style::default())
+                }
+            } else {
+                (
+                    glyph::SPARK[(level - 1) as usize],
+                    Style::default().fg(bar_color),
+                )
+            };
+            for dx in 0..bar_width {
+                if let Some(cell) = buffer.cell_mut((x + dx, y)) {
+                    cell.set_symbol(symbol).set_style(style);
+                }
+            }
+        }
+        if let Some(label) = labels.get(index) {
+            let label = fit(label, slot as usize);
+            let style = if highlight == Some(index) {
+                theme.accent()
+            } else {
+                theme.faint()
+            };
+            buffer.set_string(x, area.bottom() - 1, label, style);
+        }
+    }
+}
+
 /// Punto de estado coloreado.
 pub fn dot(color: Color) -> Span<'static> {
     Span::styled(glyph::DOT, Style::default().fg(color))
