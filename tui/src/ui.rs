@@ -1,6 +1,7 @@
 //! Interfaz de terminal con Ratatui y la paleta Gruvbox Dark.
 
 mod markdown;
+pub mod snapshot;
 
 use std::collections::HashMap;
 use std::io;
@@ -112,6 +113,15 @@ impl UiState {
             _ => {}
         }
     }
+}
+
+/// Dibuja la aplicación en un buffer fuera de pantalla para capturas.
+pub fn render_buffer(app: &App, width: u16, height: u16) -> ratatui::buffer::Buffer {
+    let mut ui = UiState::default();
+    ui.sync_editor(app, Theme::gruvbox_dark());
+    let mut terminal = Terminal::new(ratatui::backend::TestBackend::new(width, height)).unwrap();
+    terminal.draw(|frame| draw(frame, app, &ui)).unwrap();
+    terminal.backend().buffer().clone()
 }
 
 /// Arranca la TUI hasta que el usuario sale.

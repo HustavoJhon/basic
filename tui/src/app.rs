@@ -776,7 +776,8 @@ impl App {
         self.apply_outcome(exercise.id, &code, outcome)
     }
 
-    pub(crate) fn apply_outcome(
+    #[doc(hidden)]
+    pub fn apply_outcome(
         &mut self,
         exercise_id: i64,
         code: &str,

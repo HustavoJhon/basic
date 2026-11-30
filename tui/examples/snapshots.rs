@@ -1,0 +1,243 @@
+//! Genera capturas HTML de cada pantalla a varios tamaños.
+//!
+//! Trabaja sobre una copia de la base de datos: nunca toca la real ni el
+//! vault. Uso:
+//!
+//! ```text
+//! cargo run --example snapshots -- OUT_DIR [--demo] [--sizes 160x45,120x35]
+//! ```
+//!
+//! `--demo` añade actividad sintética a la copia para revisar heatmaps y
+//! gráficos con datos.
+
+use std::path::PathBuf;
+
+use basic::app::{App, Screen};
+use basic::code_lab::domain::AttemptStatus;
+use basic::code_lab::runners::{CaseResult, RunOutcome};
+use basic::config::Config;
+use basic::domain::LearnMode;
+use basic::infra::sqlite::Database;
+use basic::paths::Paths;
+use basic::ui::{self, snapshot};
+
+type Scene = (&'static str, fn(&mut App));
+
+fn main() -> anyhow::Result<()> {
+    let mut args = std::env::args().skip(1);
+    let out = PathBuf::from(args.next().unwrap_or_else(|| "snapshots".into()));
+    let mut demo = false;
+    let mut sizes = vec![(160, 45), (120, 35), (100, 30), (80, 24), (66, 22)];
+    let mut only: Option<String> = None;
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--demo" => demo = true,
+            "--sizes" => {
+                sizes = args
+                    .next()
+                    .unwrap_or_default()
+                    .split(',')
+                    .filter_map(|size| {
+                        let (w, h) = size.split_once('x')?;
+                        Some((w.parse().ok()?, h.parse().ok()?))
+                    })
+                    .collect();
+            }
+            "--only" => only = args.next(),
+            other => anyhow::bail!("argumento desconocido: {other}"),
+        }
+    }
+    std::fs::create_dir_all(&out)?;
+
+    let paths = Paths::resolve()?;
+    let real = Config::load(&paths)?.config;
+    let temp = tempfile::TempDir::new()?;
+    let copy = temp.path().join("basic.db");
+    {
+        // VACUUM INTO produce una copia coherente aunque haya WAL pendiente.
+        let source = Database::open_read_only(&real.database)?;
+        source
+            .connection()
+            .execute("VACUUM INTO ?1", [copy.to_string_lossy().as_ref()])?;
+    }
+    let mut config = real.clone();
+    config.database = copy.clone();
+
+    let scenes: Vec<Scene> = vec![
+        ("dashboard", |_| {}),
+        ("explore", |app| app.set_screen(Screen::Explore).unwrap()),
+        ("search", |app| {
+            app.set_screen(Screen::Explore).unwrap();
+            for character in "rust".chars() {
+                app.search_push(character);
+            }
+        }),
+        ("search-empty", |app| {
+            app.set_screen(Screen::Explore).unwrap();
+            for character in "zzzqqq".chars() {
+                app.search_push(character);
+            }
+        }),
+        ("reader", |app| {
+            app.set_screen(Screen::Explore).unwrap();
+            let id = app
+                .documents
+                .iter()
+                .max_by_key(|document| document.word_count)
+                .map(|document| document.id);
+            if let Some(id) = id {
+                app.open_document(id).unwrap();
+            }
+            app.reader_scroll(0);
+        }),
+        ("learn", |app| app.set_screen(Screen::Learn).unwrap()),
+        ("learn-codelab", |app| {
+            app.set_screen(Screen::Learn).unwrap();
+            app.set_learn_mode(LearnMode::CodeLab).unwrap();
+        }),
+        ("review", |app| app.set_screen(Screen::Review).unwrap()),
+        ("pomodoro", |app| app.set_screen(Screen::Pomodoro).unwrap()),
+        ("stats", |app| app.set_screen(Screen::Stats).unwrap()),
+        ("codelab", |app| app.open_code_lab_screen().unwrap()),
+        ("exercise", |app| {
+            app.open_code_lab_screen().unwrap();
+            app.open_selected_exercise().unwrap();
+        }),
+        ("exercise-result", |app| {
+            app.open_code_lab_screen().unwrap();
+            app.open_selected_exercise().unwrap();
+            let workspace = app.code_lab.workspace.as_ref().unwrap();
+            let id = workspace.exercise.id;
+            let code = workspace.code.clone();
+            let cases = workspace
+                .exercise
+                .visible_cases()
+                .enumerate()
+                .map(|(index, case)| CaseResult {
+                    name: case.name.clone(),
+                    passed: index % 2 == 0,
+                    visible: true,
+                    expected: case.expected_output.clone(),
+                    actual: if index % 2 == 0 {
+                        case.expected_output.clone()
+                    } else {
+                        "0".to_string()
+                    },
+                    duration_ms: 12 + index as u64,
+                })
+                .chain(std::iter::once(CaseResult {
+                    name: "oculto".into(),
+                    passed: true,
+                    visible: false,
+                    expected: String::new(),
+                    actual: String::new(),
+                    duration_ms: 9,
+                }))
+                .collect::<Vec<_>>();
+            let passed = cases.iter().filter(|case| case.passed).count() as i32;
+            let total = cases.len() as i32;
+            app.apply_outcome(
+                id,
+                &code,
+                RunOutcome {
+                    status: AttemptStatus::Failed,
+                    sdk_version: Some("10.0.100".into()),
+                    compile_ok: Some(true),
+                    tests_passed: passed,
+                    tests_total: total,
+                    duration_ms: 1840,
+                    executions: Vec::new(),
+                    cases,
+                },
+            )
+            .unwrap();
+        }),
+        ("lesson", |app| {
+            app.refresh_code_lab().unwrap();
+            let id = basic::code_lab::app::CodeLabService::new(&mut app.database)
+                .lessons()
+                .unwrap()[0]
+                .id;
+            app.open_lesson(id).unwrap();
+            app.select_lesson_answer(1);
+        }),
+        ("concepts", |app| app.open_concept_review_screen().unwrap()),
+        ("help", |app| app.help_visible = true),
+        ("prompt", |app| {
+            app.start_new_note_prompt();
+            for character in "learning/rust/ownership.md".chars() {
+                app.prompt_push(character);
+            }
+        }),
+    ];
+
+    if demo {
+        seed_demo(&copy)?;
+    }
+
+    for (name, setup) in &scenes {
+        if only
+            .as_deref()
+            .is_some_and(|only| !only.split(',').any(|o| o == *name))
+        {
+            continue;
+        }
+        for (width, height) in &sizes {
+            let database = Database::open(&copy)?;
+            let mut app = App::new(config.clone(), database)?;
+            setup(&mut app);
+            let buffer = ui::render_buffer(&app, *width, *height);
+            let file = out.join(format!("{name}-{width}x{height}.html"));
+            std::fs::write(&file, snapshot::buffer_to_html(&buffer, name))?;
+            std::fs::write(
+                out.join(format!("{name}-{width}x{height}.txt")),
+                snapshot::buffer_to_text(&buffer),
+            )?;
+        }
+    }
+    println!("capturas en {}", out.display());
+    Ok(())
+}
+
+/// Actividad sintética y determinista para revisar visualizaciones.
+fn seed_demo(path: &std::path::Path) -> anyhow::Result<()> {
+    let database = Database::open(path)?;
+    let connection = database.connection();
+    let today = chrono::Local::now().date_naive();
+    for offset in 0..300i64 {
+        let seed = (offset * 7919 + 13) % 97;
+        if seed % 5 == 0 && offset > 2 {
+            continue;
+        }
+        let seconds = (seed * 53) % 5400;
+        let pomodoros = seconds / 1500;
+        let day = (today - chrono::Duration::days(offset))
+            .format("%Y-%m-%d")
+            .to_string();
+        connection.execute(
+            "INSERT INTO daily_activity (day, study_seconds, pomodoros_completed, updated_at)
+             VALUES (?1, ?2, ?3, 0)
+             ON CONFLICT(day) DO UPDATE SET study_seconds = excluded.study_seconds,
+                 pomodoros_completed = excluded.pomodoros_completed",
+            rusqlite::params![day, seconds, pomodoros],
+        )?;
+    }
+    let now = basic::infra::catalog::unix_now();
+    for index in 0..6i64 {
+        let started = now - 3600 * (index + 1);
+        connection.execute(
+            "INSERT INTO pomodoro_sessions
+             (phase, planned_seconds, actual_seconds, started_at, ended_at, status,
+              cycle_position, category)
+             VALUES ('focus', 1500, ?1, ?2, ?3, ?4, ?5, 'development')",
+            rusqlite::params![
+                if index == 2 { 600 } else { 1500 },
+                started,
+                started + 1500,
+                if index == 2 { "cancelled" } else { "completed" },
+                index % 4 + 1
+            ],
+        )?;
+    }
+    Ok(())
+}
