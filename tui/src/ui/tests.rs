@@ -467,3 +467,20 @@ fn reader_shows_outline_and_moves_between_documents() {
     press(&mut app, &mut ui, KeyCode::Esc);
     assert_eq!(app.screen, Screen::Explore);
 }
+
+#[test]
+fn review_tabs_switch_between_notes_and_concepts() {
+    let (_temp, mut app) = fixture();
+    app.refresh_code_lab().unwrap();
+    app.set_screen(Screen::Review).unwrap();
+    let mut ui = UiState::default();
+    let rendered = render(120, 35, &app, &mut ui);
+    assert!(rendered.contains("No hay notas para repasar"));
+    press(&mut app, &mut ui, KeyCode::Right);
+    assert_eq!(app.screen, Screen::ConceptReview);
+    let rendered = render(120, 35, &app, &mut ui);
+    assert!(rendered.contains("POR QUÉ AHORA"));
+    assert!(rendered.contains("otra vez"));
+    press(&mut app, &mut ui, KeyCode::Left);
+    assert_eq!(app.screen, Screen::Review);
+}

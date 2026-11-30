@@ -54,8 +54,7 @@ pub fn tabs(labels: &[(&str, bool)], width: usize, theme: &Theme) -> Line<'stati
     )
 }
 
-pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Theme) {
-    let _ = ui;
+pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &Theme) {
     let subtitle = vec![Span::styled(description(app.learn_mode), theme.muted())];
     let body = page_header(frame, area, theme, "Aprender", subtitle, Vec::new());
     let (tab_area, body) = take_top(body, 2);

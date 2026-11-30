@@ -96,7 +96,9 @@ fn main() -> anyhow::Result<()> {
             app.set_learn_mode(LearnMode::CodeLab).unwrap();
         }),
         ("review", |app, _| app.set_screen(Screen::Review).unwrap()),
-        ("pomodoro", |app, _| app.set_screen(Screen::Pomodoro).unwrap()),
+        ("pomodoro", |app, _| {
+            app.set_screen(Screen::Pomodoro).unwrap()
+        }),
         ("stats", |app, _| app.set_screen(Screen::Stats).unwrap()),
         ("codelab", |app, _| app.open_code_lab_screen().unwrap()),
         ("exercise", |app, _| {
@@ -161,7 +163,9 @@ fn main() -> anyhow::Result<()> {
             app.open_lesson(id).unwrap();
             app.select_lesson_answer(1);
         }),
-        ("concepts", |app, _| app.open_concept_review_screen().unwrap()),
+        ("concepts", |app, _| {
+            app.open_concept_review_screen().unwrap()
+        }),
         ("help", |app, _| app.help_visible = true),
         ("leader", |_, ui| ui.overlay = Overlay::Leader),
         ("palette", |app, ui| {
@@ -252,6 +256,16 @@ fn seed_demo(path: &std::path::Path) -> anyhow::Result<()> {
         )?;
     }
     let now = basic::infra::catalog::unix_now();
+    // Algunas notas vencidas y marcadas, para la pantalla de repaso.
+    connection.execute(
+        "INSERT OR REPLACE INTO learning_state
+         (document_id, status, last_opened_at, review_due_at, interval_days, updated_at)
+         SELECT id, CASE WHEN id % 2 = 0 THEN 'needs_review' ELSE 'learned' END,
+                ?1 - 86400 * 3, ?1 - 86400 * (id % 4), 3, ?1
+         FROM documents WHERE is_stub = 0 AND missing_at IS NULL
+         ORDER BY word_count DESC LIMIT 6",
+        [now],
+    )?;
     for index in 0..6i64 {
         let started = now - 3600 * (index + 1);
         connection.execute(
