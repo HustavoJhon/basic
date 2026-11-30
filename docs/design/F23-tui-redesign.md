@@ -100,3 +100,40 @@ responden; la barra inferior lo indica.
 | ≥ 90 | Compacta: dos columnas estrechas o una con detalles reducidos |
 | ≥ 70 | Mínima: una columna |
 | < 70 | Navegación simplificada y aviso en la barra de estado |
+
+## 5. Resultado
+
+### Arquitectura de `tui/src/ui`
+
+| Módulo | Responsabilidad |
+|---|---|
+| `theme.rs` | Tokens de color, estilos semánticos, mezcla de colores y glifos |
+| `components.rs` | Puntos de corte, recorte y ajuste de texto, secciones, listas con selección y scroll, barras de progreso, gráficos de barras, pistas de teclado, estados vacíos y modales |
+| `keymap.rs` | Secciones, pistas por pantalla, grupos de ayuda y menú de acciones |
+| `chrome.rs` | Barra superior, barra de estado, ayuda, menú, búsqueda global, confirmaciones y ventana de nota |
+| `input.rs` | Teclado: confirmación → búsqueda → menú → ayuda → nota → filtro → pantalla → global |
+| `markdown.rs` | Markdown ajustado al ancho con índice de encabezados |
+| `syntax.rs` | Resaltado ligero para el lector y el editor |
+| `screens/` | Una vista por pantalla y widgets compartidos (heatmap, cabeceras, fechas) |
+| `snapshot.rs` | Buffer → HTML/texto para revisión visual |
+
+El editor de Code Lab conserva `tui-textarea` para editar y dibuja él mismo
+numeración, línea actual, selección, cursor por modo y resaltado.
+
+### Cambios fuera de la UI
+
+- `App`: filtro de Explorar, búsqueda global (`quick_search`/`open_quick`),
+  navegación entre documentos en el lector, etiqueta del Pomodoro y recarga de
+  Code Lab en el inicio. Volver desde el lector regresa a la lista de origen.
+- Consultas de solo lectura: `catalog::recent_pomodoros`,
+  `catalog::pomodoro_totals` y `code_lab::infra::recent_items`.
+- Sin migraciones ni cambios en el dominio.
+
+### Validación
+
+- Capturas de las 22 escenas a 160×45, 120×35, 100×30, 80×24 y 66×22 con
+  datos reales y sintéticos, revisadas una a una.
+- Prueba en una terminal real (tmux) con la release: navegación, edición,
+  guardado, ejecución con el SDK de .NET, búsqueda, menú y cambio de tamaño.
+- Pruebas automáticas de render en todos los puntos de corte, atajos,
+  confirmaciones, búsqueda global, filtros, lector, Markdown y editor.

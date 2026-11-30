@@ -65,9 +65,11 @@ interfaz: `basic doctor --strict`.
 
 ## Qué incluye
 
-### BASIC TUI (F2–F22)
+### BASIC TUI (F2–F23)
 
-- Interfaz Ratatui con tema Gruvbox, adaptable a terminales estrechas.
+- Interfaz Ratatui con sistema de diseño propio sobre Gruvbox: barra de
+  secciones, barra de estado contextual, búsqueda global, menú de acciones y
+  ayuda por pantalla, adaptable de 160 a menos de 70 columnas.
 - Indexado incremental con FTS5 e insensible a acentos.
 - Explorador, búsqueda difusa y de contenido, visor Markdown y creación
   segura de notas.
@@ -77,7 +79,7 @@ interfaz: `basic doctor --strict`.
 ### Code Lab
 
 - Catálogo declarativo de lecciones y ejercicios de C# con semilla idempotente.
-- Editor de código en la TUI, borradores y ejecución síncrona con el SDK local
+- Pantalla tipo IDE con editor resaltado, panel de salida plegable, borradores y ejecución síncrona con el SDK local
   en un workspace temporal fuera del vault.
 - Casos de prueba visibles y ocultos, timeouts y solución solo bajo petición.
 - Dificultad, progreso de lecciones, intentos y conceptos con repaso SM-2.

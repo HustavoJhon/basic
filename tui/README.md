@@ -5,7 +5,7 @@ Sistema personal de conocimiento y aprendizaje para la terminal.
 Markdown es la fuente de verdad; SQLite es índice y estado complementario.
 Las notas existentes nunca se reescriben automáticamente.
 
-> Estado: **F2–F22 implementadas**. Incluye TUI Gruvbox, indexado incremental,
+> Estado: **F2–F23 implementadas**. Incluye TUI Gruvbox, indexado incremental,
 > explorador y búsqueda, visor Markdown, creación de notas, Learning Mode,
 > Pomodoro, estadísticas con heatmap y repaso tipo SM-2. Code Lab añade el
 > esquema v5, el dominio del lenguaje, el editor TUI reutilizable, el runner
@@ -96,39 +96,66 @@ coincidencia difusa y ordena por relevancia.
 
 ## TUI
 
+La interfaz sigue un sistema de diseño propio sobre Gruvbox Dark: sin cajas
+salvo en ventanas modales, color con significado (amarillo = foco, verde =
+completado, rojo = error o concentración, azul = en curso, aqua = práctica,
+púrpura = repaso) y glifos Unicode que no necesitan Nerd Font. Arriba, la barra
+de secciones; abajo, la barra de estado con el modo actual, los avisos y las
+acciones de la pantalla. Detalles y auditoría en
+[`docs/design/F23-tui-redesign.md`](../docs/design/F23-tui-redesign.md).
+
+### Navegación
+
 | Tecla | Acción |
 |---|---|
-| `1`–`8` | inicio, explorar, aprender, repaso, pomodoro, estadísticas, code lab, conceptos |
-| `Tab` | siguiente pantalla |
-| `j`/`k` | mover selección o desplazar el lector |
-| `Enter` | abrir el documento seleccionado |
-| `/` | buscar |
-| `n` | crear una nota nueva |
-| `i` | reindexar el vault |
-| `s` | cambiar estado de aprendizaje (en el lector) |
-| `f` | marcar o quitar favorito |
-| `e` | abrir la nota en `$EDITOR` |
-| `p` | ir a Pomodoro e iniciarlo |
-| `Espacio` | iniciar o pausar Pomodoro |
-| `x` / `>` | reiniciar / saltar fase |
-| `1`–`4` | calificar un repaso (otra vez, difícil, bien, fácil) |
-| `1`–`6` | elegir modo en Learning Mode (el sexto es Code Lab) |
-| `Enter` (Code Lab) | abrir el ejercicio seleccionado |
-| `Ctrl+S` | guardar el borrador del ejercicio |
-| `Ctrl+Enter` | ejecutar los casos de prueba del ejercicio |
-| `Ctrl+V` | mostrar u ocultar la solución de referencia |
-| `1`–`4` (lección) | responder una pregunta del cuestionario |
-| `Enter` (lección) | enviar el cuestionario |
-| `1`–`4` (conceptos) | calificar el concepto actual |
-| `n` / `Ctrl+N` | crear o abrir la nota enlazada del elemento |
-| `c` (lector) | volver al origen de Code Lab de la nota |
-| `?` | ayuda contextual |
-| `q` / `Esc` | salir / volver |
+| `1`–`7` | Inicio, Explorar, Aprender, Repasar, Code Lab, Pomodoro, Stats |
+| `H` / `L` | sección anterior / siguiente |
+| `Espacio` | menú de acciones (estilo which-key) |
+| `/` o `Ctrl+K` | búsqueda global de notas, lecciones, ejercicios y pantallas; en Explorar, filtra la lista |
+| `Tab` | cambiar de panel dentro de la pantalla |
+| `←` `→` / `h` `l` | pestañas internas: modos, dificultad, notas/conceptos |
+| `j` `k` `g` `G` `Enter` | mover, inicio, final, abrir |
+| `p` | iniciar o pausar el Pomodoro desde cualquier pantalla |
+| `n` | nueva nota (o nota enlazada en lecciones, conceptos y ejercicios) |
+| `?` | ayuda de la pantalla actual |
+| `Esc` / `q` | volver / salir (pide confirmación con un Pomodoro en marcha o cambios sin guardar) |
 
-La TUI usa la paleta Gruvbox Dark, se adapta a partir de 70×20 y recurre a una
-vista de una columna en terminales estrechas. El lector renderiza encabezados,
-listas, tablas, código, citas, enlaces e imágenes como marcadores; las imágenes
-no se dibujan en la terminal.
+En Repasar, Conceptos y Lecciones los dígitos `1`–`4` califican o responden
+(otra vez, difícil, bien, fácil); la barra inferior siempre lo indica.
+
+### Por pantalla
+
+| Pantalla | Teclas propias |
+|---|---|
+| Inicio | `Enter` continúa la última lección, ejercicio o nota |
+| Explorar | `Tab` categorías ↔ documentos, `/` filtrar |
+| Lector | `[` `]` documento anterior/siguiente, `s` estado, `f` favorito, `e` editor externo, `c` origen de Code Lab, `d`/`u` media página |
+| Aprender | `←` `→` modo |
+| Repasar | `1`–`4` calificar, `Enter` leer la nota, `←` `→` notas/conceptos |
+| Code Lab | `←` `→` dificultad, `Enter` abrir |
+| Ejercicio | ver abajo |
+| Lección | `1`–`4` responder, `Enter` enviar, `Tab` contenido ↔ cuestionario |
+| Pomodoro | `Espacio` iniciar/pausar, `s` saltar fase, `x` reiniciar (con confirmación) |
+
+### Tamaños
+
+| Ancho | Experiencia |
+|---|---|
+| ≥ 150 | completa: índice del documento, tres columnas en Explorar |
+| ≥ 110 | amplia: dos columnas |
+| ≥ 90 | compacta |
+| ≥ 70 | mínima, una columna |
+| < 70 | navegación simplificada y aviso en la barra de estado |
+| < 40×12 | solo un aviso para ampliar la ventana |
+
+El lector renderiza encabezados jerárquicos, listas con sangría, tablas
+alineadas, citas y bloques de código con fondo y resaltado de sintaxis (C#,
+Rust, JavaScript/TypeScript, PHP, Python, shell, SQL, JSON y lenguajes tipo C).
+Las imágenes se muestran como marcadores.
+
+Para revisar el diseño sin abrir la TUI, `cargo run --example snapshots --
+DIR --demo` genera capturas HTML y texto de todas las pantallas a varios
+tamaños sobre una copia de la base de datos.
 
 ### Crear y editar
 
@@ -140,12 +167,22 @@ vez que se solicite.
 
 ### Práctica en Code Lab
 
-Pulsa `7` para abrir los ejercicios de C# y `1`/`2`/`3` para filtrar por
-fácil, medio o difícil. `Enter` abre el seleccionado
-con el editor integrado: `Ctrl+S` guarda el borrador y `Ctrl+Enter` compila y
-ejecuta todos los casos con el SDK local. El enunciado muestra los ejemplos
-visibles y cuántos casos ocultos existen; la salida de los casos ocultos nunca
-se dibuja. `Ctrl+V` revela la solución de referencia solo cuando lo pides.
+Pulsa `5` para abrir los ejercicios de C# y `←`/`→` para cambiar entre fácil,
+medio y difícil. `Enter` abre el ejercicio en un pequeño IDE: enunciado a la
+izquierda (descripción, ejemplos, restricciones, conceptos, pistas y casos de
+prueba), editor con numeración y resaltado a la derecha y panel de salida
+plegable abajo. En terminales estrechas los tres paneles se muestran como
+pestañas.
+
+El editor arranca en modo edición. `Esc` pasa a modo normal, donde `Tab`
+cambia de panel, `j`/`k` desplazan, `i` vuelve a editar, `r` ejecuta, `s`
+guarda, `o` pliega la salida, `h` muestra la siguiente pista, `v` la solución
+(con confirmación) y `n` la nota enlazada; otro `Esc` vuelve al catálogo. En
+ambos modos funcionan `F5` o `Ctrl+Enter` (ejecutar), `Ctrl+S` (guardar), `F6`
+(salida), `Ctrl+V` y `Ctrl+N`. La salida muestra el veredicto, los tests
+superados, el tiempo, los errores de compilación resumidos y cada caso visible
+con lo esperado y lo obtenido; de los casos ocultos solo se muestra el
+recuento.
 
 Abrir un ejercicio no cuenta como intento. Cada ejecución registra un intento,
 sus trazas por fase y el mejor resultado; el tiempo de Code Lab se acumula por
@@ -153,13 +190,13 @@ separado del Pomodoro.
 
 ### Learning Mode, repaso y estadísticas
 
-El modo `[6] code lab` de Learning Mode muestra las lecciones en curso o a
+El modo «code lab» de Aprender muestra las lecciones en curso o a
 repasar y los ejercicios intentados o a repasar. `Enter` abre la lección con su
 cuestionario o el ejercicio con el editor. Una lección solo se completa cuando
 todas las respuestas son correctas; abrirla no la completa.
 
 Los conceptos de lecciones y ejercicios se registran automáticamente en una
-cola de repaso. Pulsa `8` para ver el concepto actual, califícalo con `1`–`4` y
+cola de repaso. En Repasar (`4`), pulsa `→` para ver el concepto actual, califícalo con `1`–`4` y
 el siguiente se programa con la misma curva SM-2 que el repaso de notas. El
 tiempo de repaso no se añade al Pomodoro.
 
@@ -181,8 +218,8 @@ dentro del vault para no crear notas accidentalmente.
 
 ### Notas de Code Lab en el vault
 
-En una lección o un concepto pulsa `n`; en un ejercicio, `Ctrl+N` (la tecla `n`
-escribe en el editor). Se propone una ruta bajo `code-lab/` con una plantilla
+En una lección o un concepto pulsa `n`; en un ejercicio, `Ctrl+N` o `n` en modo
+normal. Se propone una ruta bajo `code-lab/` con una plantilla
 que incluye el enunciado o el contenido de la lección, conceptos y pistas. La
 nota se crea con el mismo frontmatter que `basic new`, se indexa y se guarda el
 enlace en SQLite. Si ya existe un enlace, la misma tecla abre la nota en el
@@ -372,6 +409,7 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F20 | Enlaces a notas Markdown del vault (esquema v5) |
 | F21 | Marcador de origen en la nota y plantillas por lenguaje |
 | F22 | Objetivos diarios y exportación del progreso |
+| F23 | Rediseño visual completo de la TUI |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).
