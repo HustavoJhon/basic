@@ -55,11 +55,11 @@ impl<'a> Renderer<'a> {
 
     fn style(&self) -> Style {
         let mut style = Style::default().fg(if self.in_link {
-            self.theme.link
+            self.theme.blue
         } else if self.heading_level > 0 {
-            self.theme.accent
+            self.theme.primary
         } else {
-            self.theme.text
+            self.theme.fg
         });
         if self.bold || self.heading_level > 0 {
             style = style.add_modifier(Modifier::BOLD);
@@ -115,7 +115,9 @@ impl<'a> Renderer<'a> {
                 for line in self.code.lines() {
                     self.lines.push(Line::from(Span::styled(
                         format!("  {line}"),
-                        Style::default().fg(self.theme.warning).bg(self.theme.panel),
+                        Style::default()
+                            .fg(self.theme.primary)
+                            .bg(self.theme.surface),
                     )));
                 }
                 self.code.clear();
@@ -188,7 +190,9 @@ impl<'a> Renderer<'a> {
                 if !self.in_code {
                     self.push_span(
                         format!("`{code}`"),
-                        Style::default().fg(self.theme.accent).bg(self.theme.panel),
+                        Style::default()
+                            .fg(self.theme.primary)
+                            .bg(self.theme.surface),
                     );
                 }
             }
@@ -204,7 +208,7 @@ impl<'a> Renderer<'a> {
             Event::TaskListMarker(done) => {
                 self.push_span(
                     if done { "[x] " } else { "[ ] " }.to_string(),
-                    Style::default().fg(self.theme.success),
+                    Style::default().fg(self.theme.green),
                 );
             }
             Event::Html(_) | Event::InlineHtml(_) | Event::FootnoteReference(_) => {}
@@ -240,7 +244,9 @@ impl<'a> Renderer<'a> {
             for line in self.code.lines() {
                 self.lines.push(Line::from(Span::styled(
                     format!("  {line}"),
-                    Style::default().fg(self.theme.warning).bg(self.theme.panel),
+                    Style::default()
+                        .fg(self.theme.primary)
+                        .bg(self.theme.surface),
                 )));
             }
         }

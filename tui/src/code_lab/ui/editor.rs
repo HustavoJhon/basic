@@ -134,14 +134,14 @@ impl CodeEditor {
             40..=71 => "Ctrl+S guardar · Ctrl+Enter ejecutar · Esc volver".to_string(),
             _ => format!("Ctrl+S guardar · Ctrl+Enter ejecutar · Esc volver · {position}"),
         };
-        let style = Style::default().fg(self.theme.muted).bg(self.theme.panel);
+        let style = Style::default().fg(self.theme.muted).bg(self.theme.surface);
         Paragraph::new(Line::from(vec![Span::styled(help, style)]))
     }
 
     fn cursor_style(theme: Theme) -> Style {
         Style::default()
-            .fg(theme.background)
-            .bg(theme.accent)
+            .fg(theme.bg)
+            .bg(theme.primary)
             .add_modifier(Modifier::BOLD)
     }
 }
@@ -149,8 +149,8 @@ impl CodeEditor {
 fn build_textarea(language: &str, code: &str, theme: Theme) -> TextArea<'static> {
     let lines: Vec<String> = code.split('\n').map(str::to_string).collect();
     let mut textarea = TextArea::new(lines);
-    textarea.set_style(Style::default().fg(theme.text).bg(theme.panel));
-    textarea.set_cursor_line_style(Style::default().bg(theme.selection));
+    textarea.set_style(Style::default().fg(theme.fg).bg(theme.surface));
+    textarea.set_cursor_line_style(Style::default().bg(theme.elevated));
     textarea.set_cursor_style(CodeEditor::cursor_style(theme));
     textarea.set_line_number_style(Style::default().fg(theme.muted));
     textarea.set_placeholder_style(Style::default().fg(theme.muted));
@@ -164,10 +164,10 @@ fn build_textarea(language: &str, code: &str, theme: Theme) -> TextArea<'static>
             .title(Span::styled(
                 format!(" Código · {language} "),
                 Style::default()
-                    .fg(theme.accent)
+                    .fg(theme.primary)
                     .add_modifier(Modifier::BOLD),
             ))
-            .style(Style::default().bg(theme.background)),
+            .style(Style::default().bg(theme.bg)),
     );
     textarea
 }

@@ -1,7 +1,11 @@
 //! Interfaz de terminal con Ratatui y la paleta Gruvbox Dark.
 
+pub mod components;
 mod markdown;
 pub mod snapshot;
+pub mod theme;
+
+pub use theme::Theme;
 
 use std::collections::HashMap;
 use std::io;
@@ -32,61 +36,6 @@ use crate::domain::{
 };
 use crate::infra::index;
 use crate::infra::sqlite::Database;
-
-/// Paleta Gruvbox Dark aprobada en F0.
-#[derive(Debug, Clone, Copy)]
-pub struct Theme {
-    pub background: Color,
-    pub panel: Color,
-    pub selection: Color,
-    pub border: Color,
-    pub text: Color,
-    pub muted: Color,
-    pub accent: Color,
-    pub success: Color,
-    pub warning: Color,
-    pub error: Color,
-    pub link: Color,
-}
-
-impl Theme {
-    pub fn gruvbox_dark() -> Self {
-        Self {
-            background: Color::Rgb(0x28, 0x28, 0x28),
-            panel: Color::Rgb(0x3c, 0x38, 0x36),
-            selection: Color::Rgb(0x50, 0x49, 0x45),
-            border: Color::Rgb(0x66, 0x5c, 0x54),
-            text: Color::Rgb(0xeb, 0xdb, 0xb2),
-            muted: Color::Rgb(0x92, 0x83, 0x74),
-            accent: Color::Rgb(0xfe, 0x80, 0x19),
-            success: Color::Rgb(0xb8, 0xbb, 0x26),
-            warning: Color::Rgb(0xfa, 0xbd, 0x2f),
-            error: Color::Rgb(0xfb, 0x49, 0x34),
-            link: Color::Rgb(0x83, 0xa5, 0x98),
-        }
-    }
-
-    fn base(&self) -> Style {
-        Style::default().fg(self.text).bg(self.background)
-    }
-
-    fn panel(&self) -> Style {
-        Style::default().fg(self.text).bg(self.panel)
-    }
-
-    fn block(&self, title: &str) -> Block<'static> {
-        Block::default()
-            .borders(Borders::ALL)
-            .border_style(Style::default().fg(self.border))
-            .title(Span::styled(
-                format!(" {title} "),
-                Style::default()
-                    .fg(self.accent)
-                    .add_modifier(Modifier::BOLD),
-            ))
-            .style(self.base())
-    }
-}
 
 /// Estado visual que no pertenece a la lógica de la aplicación.
 #[derive(Default)]
@@ -508,9 +457,9 @@ fn draw(frame: &mut Frame, app: &App, ui: &UiState) {
     if area.width < 70 || area.height < 20 {
         frame.render_widget(
             Paragraph::new("Terminal demasiado pequeña. Necesitas al menos 70×20.")
-                .style(Style::default().fg(theme.warning))
+                .style(Style::default().fg(theme.primary))
                 .alignment(Alignment::Center)
-                .block(theme.block("BASIC")),
+                .block(legacy_block(&theme, "BASIC")),
             area,
         );
         return;
@@ -562,14 +511,14 @@ fn draw_header(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let mut tabs = vec![Span::styled(
         " BASIC ",
         Style::default()
-            .fg(theme.background)
-            .bg(theme.accent)
+            .fg(theme.bg)
+            .bg(theme.primary)
             .add_modifier(Modifier::BOLD),
     )];
     for (key, label, screen) in screens {
         let style = if app.screen == screen {
             Style::default()
-                .fg(theme.accent)
+                .fg(theme.primary)
                 .add_modifier(Modifier::BOLD)
         } else {
             Style::default().fg(theme.muted)
@@ -641,7 +590,7 @@ fn draw_footer(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     frame.render_widget(
         Paragraph::new(Line::from(vec![
             Span::styled("  ", Style::default()),
-            Span::styled("?", Style::default().fg(theme.accent)),
+            Span::styled("?", Style::default().fg(theme.primary)),
             Span::styled(" ayuda  ", Style::default().fg(theme.muted)),
             Span::styled(hints, Style::default().fg(theme.muted)),
         ]))
@@ -676,7 +625,7 @@ fn draw_dashboard(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         cards[0],
         "documentos",
         &app.stats.total.to_string(),
-        theme.accent,
+        theme.primary,
         theme,
     );
     stat_card(
@@ -684,7 +633,7 @@ fn draw_dashboard(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         cards[1],
         "para repasar",
         &app.stats.due.to_string(),
-        theme.warning,
+        theme.primary,
         theme,
     );
     stat_card(
@@ -692,7 +641,7 @@ fn draw_dashboard(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         cards[2],
         "estudio hoy",
         &format_duration(app.stats.study_seconds_today),
-        theme.success,
+        theme.green,
         theme,
     );
     stat_card(
@@ -700,7 +649,7 @@ fn draw_dashboard(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         cards[3],
         "racha",
         &format!("{} días", app.stats.streak_days),
-        theme.link,
+        theme.blue,
         theme,
     );
 
@@ -714,12 +663,12 @@ fn draw_dashboard(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     lines.push(Line::from(vec![Span::styled(
         "categorías",
         Style::default()
-            .fg(theme.accent)
+            .fg(theme.primary)
             .add_modifier(Modifier::BOLD),
     )]));
     for (category, count) in &app.stats.categories {
         lines.push(Line::from(vec![
-            Span::styled(format!("  {category:<20}"), Style::default().fg(theme.text)),
+            Span::styled(format!("  {category:<20}"), Style::default().fg(theme.fg)),
             Span::styled(format!("{count:>4}"), Style::default().fg(theme.muted)),
         ]));
     }
@@ -727,7 +676,7 @@ fn draw_dashboard(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     lines.push(Line::from(vec![Span::styled(
         "acciones rápidas",
         Style::default()
-            .fg(theme.accent)
+            .fg(theme.primary)
             .add_modifier(Modifier::BOLD),
     )]));
     lines.push(Line::from(Span::styled(
@@ -741,7 +690,7 @@ fn draw_dashboard(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     frame.render_widget(
         Paragraph::new(lines)
             .style(theme.base())
-            .block(theme.block("resumen")),
+            .block(legacy_block(theme, "resumen")),
         columns[1],
     );
 }
@@ -760,8 +709,8 @@ fn stat_card(frame: &mut Frame, area: Rect, label: &str, value: &str, color: Col
     frame.render_widget(
         Paragraph::new(lines)
             .alignment(Alignment::Center)
-            .style(theme.panel())
-            .block(theme.block(label)),
+            .style(theme.surface())
+            .block(legacy_block(theme, label)),
         area,
     );
 }
@@ -780,12 +729,12 @@ fn draw_explore(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     };
     frame.render_widget(
         Paragraph::new(Line::from(vec![
-            Span::styled("  / ", Style::default().fg(theme.accent)),
-            Span::styled(query, Style::default().fg(theme.text)),
-            Span::styled(cursor, Style::default().fg(theme.accent)),
+            Span::styled("  / ", Style::default().fg(theme.primary)),
+            Span::styled(query, Style::default().fg(theme.fg)),
+            Span::styled(cursor, Style::default().fg(theme.primary)),
         ]))
         .style(theme.base())
-        .block(theme.block("buscar")),
+        .block(legacy_block(theme, "buscar")),
         rows[0],
     );
 
@@ -811,7 +760,7 @@ fn draw_learn(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     for (index, mode) in LearnMode::ALL.iter().enumerate() {
         let style = if *mode == app.learn_mode {
             Style::default()
-                .fg(theme.accent)
+                .fg(theme.primary)
                 .add_modifier(Modifier::BOLD)
         } else {
             Style::default().fg(theme.muted)
@@ -824,7 +773,7 @@ fn draw_learn(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     frame.render_widget(
         Paragraph::new(Line::from(tabs))
             .style(theme.base())
-            .block(theme.block("modo")),
+            .block(legacy_block(theme, "modo")),
         rows[0],
     );
 
@@ -853,7 +802,7 @@ fn draw_review(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             )
             .alignment(Alignment::Center)
             .style(theme.base())
-            .block(theme.block("repaso")),
+            .block(legacy_block(theme, "repaso")),
             area,
         );
         return;
@@ -869,7 +818,7 @@ fn draw_review(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         Line::from(Span::styled(
             document.title.clone(),
             Style::default()
-                .fg(theme.accent)
+                .fg(theme.primary)
                 .add_modifier(Modifier::BOLD),
         )),
         Line::from(Span::styled(
@@ -896,24 +845,24 @@ fn draw_review(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         Paragraph::new(body)
             .wrap(Wrap { trim: false })
             .style(theme.base())
-            .block(theme.block("repaso")),
+            .block(legacy_block(theme, "repaso")),
         rows[0],
     );
 
     frame.render_widget(
         Paragraph::new(Line::from(vec![
-            Span::styled("  1 ", Style::default().fg(theme.error)),
-            Span::styled("otra vez   ", Style::default().fg(theme.text)),
-            Span::styled("2 ", Style::default().fg(theme.warning)),
-            Span::styled("difícil   ", Style::default().fg(theme.text)),
-            Span::styled("3 ", Style::default().fg(theme.success)),
-            Span::styled("bien   ", Style::default().fg(theme.text)),
-            Span::styled("4 ", Style::default().fg(theme.link)),
-            Span::styled("fácil", Style::default().fg(theme.text)),
+            Span::styled("  1 ", Style::default().fg(theme.red)),
+            Span::styled("otra vez   ", Style::default().fg(theme.fg)),
+            Span::styled("2 ", Style::default().fg(theme.primary)),
+            Span::styled("difícil   ", Style::default().fg(theme.fg)),
+            Span::styled("3 ", Style::default().fg(theme.green)),
+            Span::styled("bien   ", Style::default().fg(theme.fg)),
+            Span::styled("4 ", Style::default().fg(theme.blue)),
+            Span::styled("fácil", Style::default().fg(theme.fg)),
         ]))
         .alignment(Alignment::Center)
         .style(theme.base())
-        .block(theme.block("calificar")),
+        .block(legacy_block(theme, "calificar")),
         rows[1],
     );
 }
@@ -941,7 +890,7 @@ fn draw_pomodoro(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         Line::from(Span::styled(
             format_clock(app.pomodoro.remaining_seconds),
             Style::default()
-                .fg(theme.accent)
+                .fg(theme.primary)
                 .add_modifier(Modifier::BOLD),
         )),
         Line::from(format!("{} · {state}", app.pomodoro.phase.label())),
@@ -961,13 +910,13 @@ fn draw_pomodoro(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         Paragraph::new(lines)
             .alignment(Alignment::Center)
             .style(theme.base())
-            .block(theme.block("pomodoro")),
+            .block(legacy_block(theme, "pomodoro")),
         rows[0],
     );
 
     let gauge = Gauge::default()
-        .block(theme.block("progreso"))
-        .gauge_style(Style::default().fg(theme.accent).bg(theme.panel))
+        .block(legacy_block(theme, "progreso"))
+        .gauge_style(Style::default().fg(theme.primary).bg(theme.surface))
         .ratio(ratio.clamp(0.0, 1.0))
         .label(format!("{}%", (ratio * 100.0).round() as u32));
     frame.render_widget(gauge, rows[1]);
@@ -1010,26 +959,26 @@ fn draw_stats(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             Span::styled("documentos   ", Style::default().fg(theme.muted)),
             Span::styled(
                 app.stats.total.to_string(),
-                Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
+                Style::default().fg(theme.fg).add_modifier(Modifier::BOLD),
             ),
         ]),
         Line::from(vec![
             Span::styled("pendientes   ", Style::default().fg(theme.muted)),
             Span::styled(
                 app.stats.pending.to_string(),
-                Style::default().fg(theme.warning),
+                Style::default().fg(theme.primary),
             ),
         ]),
         Line::from(vec![
             Span::styled("en curso     ", Style::default().fg(theme.muted)),
             Span::styled(
                 app.stats.in_progress.to_string(),
-                Style::default().fg(theme.link),
+                Style::default().fg(theme.blue),
             ),
         ]),
         Line::from(vec![
             Span::styled("para repasar ", Style::default().fg(theme.muted)),
-            Span::styled(app.stats.due.to_string(), Style::default().fg(theme.error)),
+            Span::styled(app.stats.due.to_string(), Style::default().fg(theme.red)),
         ]),
         Line::from(vec![
             Span::styled("vacíos       ", Style::default().fg(theme.muted)),
@@ -1042,28 +991,28 @@ fn draw_stats(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             Span::styled("estudio hoy  ", Style::default().fg(theme.muted)),
             Span::styled(
                 format_duration(app.stats.study_seconds_today),
-                Style::default().fg(theme.success),
+                Style::default().fg(theme.green),
             ),
         ]),
         Line::from(vec![
             Span::styled("pomodoros    ", Style::default().fg(theme.muted)),
             Span::styled(
                 app.stats.pomodoros_today.to_string(),
-                Style::default().fg(theme.success),
+                Style::default().fg(theme.green),
             ),
         ]),
         Line::from(vec![
             Span::styled("racha        ", Style::default().fg(theme.muted)),
             Span::styled(
                 format!("{} días", app.stats.streak_days),
-                Style::default().fg(theme.accent),
+                Style::default().fg(theme.primary),
             ),
         ]),
     ];
     frame.render_widget(
         Paragraph::new(lines)
             .style(theme.base())
-            .block(theme.block("resumen")),
+            .block(legacy_block(theme, "resumen")),
         summary_area,
     );
 }
@@ -1075,42 +1024,42 @@ fn draw_code_lab_stats(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) 
             Span::styled("lecciones     ", Style::default().fg(theme.muted)),
             Span::styled(
                 format!("{}/{}", stats.lessons_completed, stats.lessons),
-                Style::default().fg(theme.accent),
+                Style::default().fg(theme.primary),
             ),
         ]),
         Line::from(vec![
             Span::styled("ejercicios    ", Style::default().fg(theme.muted)),
             Span::styled(
                 format!("{}/{}", stats.exercises_solved, stats.exercises),
-                Style::default().fg(theme.success),
+                Style::default().fg(theme.green),
             ),
         ]),
         Line::from(vec![
             Span::styled("intentos      ", Style::default().fg(theme.muted)),
             Span::styled(
                 format!("{}/{}", stats.attempts_passed, stats.attempts),
-                Style::default().fg(theme.text),
+                Style::default().fg(theme.fg),
             ),
         ]),
         Line::from(vec![
             Span::styled("conceptos     ", Style::default().fg(theme.muted)),
             Span::styled(
                 stats.concepts_due.to_string(),
-                Style::default().fg(theme.warning),
+                Style::default().fg(theme.primary),
             ),
         ]),
         Line::from(vec![
             Span::styled("tiempo lab    ", Style::default().fg(theme.muted)),
             Span::styled(
                 format_duration(stats.seconds_spent),
-                Style::default().fg(theme.link),
+                Style::default().fg(theme.blue),
             ),
         ]),
     ];
     frame.render_widget(
         Paragraph::new(lines)
             .style(theme.base())
-            .block(theme.block("code lab")),
+            .block(legacy_block(theme, "code lab")),
         area,
     );
 }
@@ -1121,9 +1070,9 @@ fn draw_daily_goals(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         .into_iter()
         .map(|goal| {
             let color = if goal.complete() {
-                theme.success
+                theme.green
             } else {
-                theme.warning
+                theme.primary
             };
             Line::from(vec![
                 Span::styled(
@@ -1145,7 +1094,7 @@ fn draw_daily_goals(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     frame.render_widget(
         Paragraph::new(lines)
             .style(theme.base())
-            .block(theme.block(&title)),
+            .block(legacy_block(theme, &title)),
         area,
     );
 }
@@ -1191,29 +1140,29 @@ fn draw_heatmap(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     lines.push(Line::from(""));
     lines.push(Line::from(vec![
         Span::styled("  menos ", Style::default().fg(theme.muted)),
-        Span::styled("■", Style::default().fg(theme.panel)),
+        Span::styled("■", Style::default().fg(theme.surface)),
         Span::styled("■", Style::default().fg(Color::Rgb(0x4a, 0x5a, 0x28))),
         Span::styled("■", Style::default().fg(Color::Rgb(0x7a, 0x8a, 0x2a))),
-        Span::styled("■", Style::default().fg(theme.success)),
-        Span::styled("■", Style::default().fg(theme.warning)),
+        Span::styled("■", Style::default().fg(theme.green)),
+        Span::styled("■", Style::default().fg(theme.primary)),
         Span::styled(" más", Style::default().fg(theme.muted)),
     ]));
 
     frame.render_widget(
         Paragraph::new(lines)
             .style(theme.base())
-            .block(theme.block("actividad · últimos 365 días")),
+            .block(legacy_block(theme, "actividad · últimos 365 días")),
         area,
     );
 }
 
 fn heat_color(seconds: i64, theme: &Theme) -> Color {
     match activity_level(seconds) {
-        0 => theme.panel,
+        0 => theme.surface,
         1 => Color::Rgb(0x4a, 0x5a, 0x28),
         2 => Color::Rgb(0x7a, 0x8a, 0x2a),
-        3 => theme.success,
-        _ => theme.warning,
+        3 => theme.green,
+        _ => theme.primary,
     }
 }
 
@@ -1227,7 +1176,7 @@ fn draw_code_lab(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     for (index, difficulty) in Difficulty::ALL.iter().enumerate() {
         let style = if *difficulty == app.code_lab.difficulty {
             Style::default()
-                .fg(theme.accent)
+                .fg(theme.primary)
                 .add_modifier(Modifier::BOLD)
         } else {
             Style::default().fg(theme.muted)
@@ -1259,7 +1208,7 @@ fn draw_code_lab(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     frame.render_widget(
         Paragraph::new(Line::from(tabs))
             .style(theme.base())
-            .block(theme.block("code lab")),
+            .block(legacy_block(theme, "code lab")),
         rows[0],
     );
 
@@ -1268,7 +1217,7 @@ fn draw_code_lab(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             Paragraph::new("No hay ejercicios. Ejecuta `basic code-lab seed`.")
                 .alignment(Alignment::Center)
                 .style(theme.base())
-                .block(theme.block("ejercicios")),
+                .block(legacy_block(theme, "ejercicios")),
             rows[1],
         );
         return;
@@ -1286,8 +1235,8 @@ fn draw_code_lab(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
                 .map(|progress| progress.status)
                 .unwrap_or(ExerciseStatus::NotStarted);
             let color = match progress {
-                ExerciseStatus::Solved => theme.success,
-                ExerciseStatus::Attempted | ExerciseStatus::NeedsReview => theme.warning,
+                ExerciseStatus::Solved => theme.green,
+                ExerciseStatus::Attempted | ExerciseStatus::NeedsReview => theme.primary,
                 ExerciseStatus::NotStarted => theme.muted,
             };
             Line::from(vec![
@@ -1295,10 +1244,7 @@ fn draw_code_lab(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
                     format!(" {:<3}", exercise.level),
                     Style::default().fg(theme.muted),
                 ),
-                Span::styled(
-                    truncate(&exercise.title, 34),
-                    Style::default().fg(theme.text),
-                ),
+                Span::styled(truncate(&exercise.title, 34), Style::default().fg(theme.fg)),
                 Span::styled(
                     format!(" · {}", truncate(&exercise.topic, 20)),
                     Style::default().fg(theme.muted),
@@ -1312,10 +1258,10 @@ fn draw_code_lab(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         .map(ListItem::new)
         .collect::<Vec<_>>();
     let list = List::new(items)
-        .block(theme.block("ejercicios"))
+        .block(legacy_block(theme, "ejercicios"))
         .highlight_style(
             Style::default()
-                .bg(theme.selection)
+                .bg(theme.elevated)
                 .add_modifier(Modifier::BOLD),
         )
         .highlight_symbol("▌ ");
@@ -1332,7 +1278,7 @@ fn code_lab_item_list(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             )
             .alignment(Alignment::Center)
             .style(theme.base())
-            .block(theme.block("code lab")),
+            .block(legacy_block(theme, "code lab")),
             area,
         );
         return;
@@ -1347,13 +1293,13 @@ fn code_lab_item_list(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
                 ItemType::Exercise => "ejercicio",
             };
             let color = if item.status.contains("repasar") {
-                theme.warning
+                theme.purple
             } else {
-                theme.accent
+                theme.primary
             };
             ListItem::new(Line::from(vec![
                 Span::styled(format!(" {kind:<9} "), Style::default().fg(theme.muted)),
-                Span::styled(truncate(&item.title, 34), Style::default().fg(theme.text)),
+                Span::styled(truncate(&item.title, 34), Style::default().fg(theme.fg)),
                 Span::styled(
                     format!(" · {}", truncate(&item.subtitle, 22)),
                     Style::default().fg(theme.muted),
@@ -1363,10 +1309,10 @@ fn code_lab_item_list(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         })
         .collect::<Vec<_>>();
     let list = List::new(items)
-        .block(theme.block("pendientes de Code Lab"))
+        .block(legacy_block(theme, "pendientes de Code Lab"))
         .highlight_style(
             Style::default()
-                .bg(theme.selection)
+                .bg(theme.elevated)
                 .add_modifier(Modifier::BOLD),
         )
         .highlight_symbol("▌ ");
@@ -1383,7 +1329,7 @@ fn draw_concept_review(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) 
             )
             .alignment(Alignment::Center)
             .style(theme.base())
-            .block(theme.block("repaso de conceptos")),
+            .block(legacy_block(theme, "repaso de conceptos")),
             area,
         );
         return;
@@ -1397,7 +1343,7 @@ fn draw_concept_review(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) 
             Span::styled(
                 concept.concept.clone(),
                 Style::default()
-                    .fg(theme.accent)
+                    .fg(theme.primary)
                     .add_modifier(Modifier::BOLD),
             ),
             Span::styled(
@@ -1417,7 +1363,7 @@ fn draw_concept_review(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) 
                 .due_at
                 .map(crate::infra::catalog::format_date)
                 .unwrap_or_else(|| "pendiente desde el inicio".to_string()),
-            Style::default().fg(theme.warning),
+            Style::default().fg(theme.primary),
         )),
     ];
     if let Some(line) = note_link_line(app, NoteItemType::Concept, concept.id, theme) {
@@ -1426,7 +1372,7 @@ fn draw_concept_review(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) 
     frame.render_widget(
         Paragraph::new(header)
             .style(theme.base())
-            .block(theme.block("concepto actual")),
+            .block(legacy_block(theme, "concepto actual")),
         rows[0],
     );
 
@@ -1437,10 +1383,10 @@ fn draw_concept_review(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) 
         .map(|item| ListItem::new(Line::from(item.concept.clone())))
         .collect::<Vec<_>>();
     let list = List::new(items)
-        .block(theme.block("cola de repaso"))
+        .block(legacy_block(theme, "cola de repaso"))
         .highlight_style(
             Style::default()
-                .bg(theme.selection)
+                .bg(theme.elevated)
                 .add_modifier(Modifier::BOLD),
         )
         .highlight_symbol("▌ ");
@@ -1455,7 +1401,7 @@ fn draw_lesson(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             Paragraph::new("No hay una lección abierta. Pulsa Esc para volver.")
                 .alignment(Alignment::Center)
                 .style(theme.base())
-                .block(theme.block("lección")),
+                .block(legacy_block(theme, "lección")),
             area,
         );
         return;
@@ -1472,10 +1418,10 @@ fn draw_lesson(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         .map(|line| {
             let style = if line.starts_with('#') {
                 Style::default()
-                    .fg(theme.accent)
+                    .fg(theme.primary)
                     .add_modifier(Modifier::BOLD)
             } else {
-                Style::default().fg(theme.text)
+                Style::default().fg(theme.fg)
             };
             Line::from(Span::styled(truncate(line, 90), style))
         })
@@ -1490,7 +1436,10 @@ fn draw_lesson(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             Paragraph::new(content)
                 .wrap(Wrap { trim: false })
                 .style(theme.base())
-                .block(theme.block(&format!("lección · {}", lesson.view.detail.lesson.title))),
+                .block(legacy_block(
+                    theme,
+                    &format!("lección · {}", lesson.view.detail.lesson.title),
+                )),
             columns[0],
         );
         draw_quiz(frame, columns[1], app, lesson, theme);
@@ -1503,7 +1452,7 @@ fn draw_lesson(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             Paragraph::new(content)
                 .wrap(Wrap { trim: false })
                 .style(theme.base())
-                .block(theme.block("contenido")),
+                .block(legacy_block(theme, "contenido")),
             rows[0],
         );
         draw_quiz(frame, rows[1], app, lesson, theme);
@@ -1522,7 +1471,7 @@ fn note_link_line(
         .map(|path| {
             Line::from(vec![
                 Span::styled("nota: ", Style::default().fg(theme.muted)),
-                Span::styled(truncate(&path, 58), Style::default().fg(theme.link)),
+                Span::styled(truncate(&path, 58), Style::default().fg(theme.blue)),
             ])
         })
 }
@@ -1537,16 +1486,16 @@ fn draw_quiz(
     let mut lines = Vec::new();
     lines.push(Line::from(Span::styled(
         truncate(&lesson.status, 60),
-        Style::default().fg(theme.warning),
+        Style::default().fg(theme.primary),
     )));
     for (index, question) in lesson.view.detail.questions.iter().enumerate() {
         let active = index == lesson.question;
         let marker = if active { "▌ " } else { "  " };
         lines.push(Line::from(vec![
-            Span::styled(marker, Style::default().fg(theme.accent)),
+            Span::styled(marker, Style::default().fg(theme.primary)),
             Span::styled(
                 truncate(&format!("{}. {}", index + 1, question.prompt), 60),
-                Style::default().fg(if active { theme.accent } else { theme.text }),
+                Style::default().fg(if active { theme.primary } else { theme.fg }),
             ),
         ]));
         for (option_index, option) in question.options.iter().enumerate() {
@@ -1556,8 +1505,8 @@ fn draw_quiz(
                 .as_ref()
                 .and_then(|result| result.answers.get(index));
             let color = match verdict {
-                Some(answer) if option_index == answer.correct_index => theme.success,
-                Some(answer) if selected && !answer.correct => theme.error,
+                Some(answer) if option_index == answer.correct_index => theme.green,
+                Some(answer) if selected && !answer.correct => theme.red,
                 _ => theme.muted,
             };
             lines.push(Line::from(vec![
@@ -1567,7 +1516,7 @@ fn draw_quiz(
                 ),
                 Span::styled(
                     truncate(&format!("{} {}", option_index + 1, option), 56),
-                    Style::default().fg(if selected { theme.text } else { theme.muted }),
+                    Style::default().fg(if selected { theme.fg } else { theme.muted }),
                 ),
             ]));
         }
@@ -1587,7 +1536,7 @@ fn draw_quiz(
         Paragraph::new(lines)
             .wrap(Wrap { trim: false })
             .style(theme.base())
-            .block(theme.block("cuestionario · Enter envía")),
+            .block(legacy_block(theme, "cuestionario · Enter envía")),
         area,
     );
 }
@@ -1598,7 +1547,7 @@ fn draw_exercise(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: 
             Paragraph::new("No hay un ejercicio abierto. Pulsa Esc para volver.")
                 .alignment(Alignment::Center)
                 .style(theme.base())
-                .block(theme.block("ejercicio")),
+                .block(legacy_block(theme, "ejercicio")),
             area,
         );
         return;
@@ -1630,19 +1579,19 @@ fn draw_exercise_detail(
 ) {
     let exercise = &workspace.exercise;
     let status_color = match workspace.progress.status {
-        ExerciseStatus::Solved => theme.success,
-        ExerciseStatus::Attempted | ExerciseStatus::NeedsReview => theme.warning,
+        ExerciseStatus::Solved => theme.green,
+        ExerciseStatus::Attempted | ExerciseStatus::NeedsReview => theme.primary,
         ExerciseStatus::NotStarted => theme.muted,
     };
     let mut lines = vec![
         Line::from(vec![
             Span::styled(
                 truncate(&exercise.title, 30),
-                Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
+                Style::default().fg(theme.fg).add_modifier(Modifier::BOLD),
             ),
             Span::styled(
                 format!(" · {}", exercise.difficulty.label()),
-                Style::default().fg(theme.accent),
+                Style::default().fg(theme.primary),
             ),
         ]),
         Line::from(Span::styled(
@@ -1653,10 +1602,10 @@ fn draw_exercise_detail(
 
     for example in exercise.examples.iter().take(2) {
         lines.push(Line::from(vec![
-            Span::styled("  → ", Style::default().fg(theme.link)),
+            Span::styled("  → ", Style::default().fg(theme.blue)),
             Span::styled(
                 truncate(&format!("{} ⇒ {}", example.input, example.output), 58),
-                Style::default().fg(theme.text),
+                Style::default().fg(theme.fg),
             ),
         ]));
     }
@@ -1689,7 +1638,7 @@ fn draw_exercise_detail(
     lines.extend(result_lines(workspace, theme));
     lines.push(Line::from(Span::styled(
         truncate(&workspace.status, 60),
-        Style::default().fg(theme.warning),
+        Style::default().fg(theme.primary),
     )));
     if let Some(line) = note_link_line(app, NoteItemType::Exercise, exercise.id, theme) {
         lines.push(line);
@@ -1698,8 +1647,8 @@ fn draw_exercise_detail(
     frame.render_widget(
         Paragraph::new(lines)
             .wrap(Wrap { trim: false })
-            .style(theme.panel())
-            .block(theme.block("enunciado")),
+            .style(theme.surface())
+            .block(legacy_block(theme, "enunciado")),
         area,
     );
 }
@@ -1719,18 +1668,14 @@ fn result_lines(workspace: &ExerciseWorkspace, theme: &Theme) -> Vec<Line<'stati
                 result.duration_ms
             ),
             Style::default().fg(if result.passed() {
-                theme.success
+                theme.green
             } else {
-                theme.error
+                theme.red
             }),
         ),
     ])];
     for case in result.cases.iter().filter(|case| case.visible).take(4) {
-        let color = if case.passed {
-            theme.success
-        } else {
-            theme.error
-        };
+        let color = if case.passed { theme.green } else { theme.red };
         lines.push(Line::from(vec![
             Span::styled(
                 if case.passed { "  ✓ " } else { "  ✗ " },
@@ -1744,7 +1689,7 @@ fn result_lines(workspace: &ExerciseWorkspace, theme: &Theme) -> Vec<Line<'stati
                     ),
                     58,
                 ),
-                Style::default().fg(theme.text),
+                Style::default().fg(theme.fg),
             ),
         ]));
     }
@@ -1763,7 +1708,7 @@ fn result_lines(workspace: &ExerciseWorkspace, theme: &Theme) -> Vec<Line<'stati
     if let Some(error) = result.first_error() {
         lines.push(Line::from(Span::styled(
             truncate(error, 58),
-            Style::default().fg(theme.error),
+            Style::default().fg(theme.red),
         )));
     }
     lines
@@ -1813,7 +1758,7 @@ fn document_list(frame: &mut Frame, area: Rect, app: &App, title: &str, theme: &
             Paragraph::new("Sin resultados.")
                 .alignment(Alignment::Center)
                 .style(theme.base())
-                .block(theme.block(title)),
+                .block(legacy_block(theme, title)),
             area,
         );
         return;
@@ -1825,10 +1770,10 @@ fn document_list(frame: &mut Frame, area: Rect, app: &App, title: &str, theme: &
         .map(|document| ListItem::new(document_line(document, theme)))
         .collect::<Vec<_>>();
     let list = List::new(items)
-        .block(theme.block(title))
+        .block(legacy_block(theme, title))
         .highlight_style(
             Style::default()
-                .bg(theme.selection)
+                .bg(theme.elevated)
                 .add_modifier(Modifier::BOLD),
         )
         .highlight_symbol("▌ ");
@@ -1840,16 +1785,16 @@ fn document_list(frame: &mut Frame, area: Rect, app: &App, title: &str, theme: &
 fn document_line(document: &Document, theme: &Theme) -> Line<'static> {
     let status_color = match document.status {
         LearningStatus::Pending => theme.muted,
-        LearningStatus::InProgress => theme.link,
-        LearningStatus::Learned => theme.success,
-        LearningStatus::NeedsReview => theme.warning,
+        LearningStatus::InProgress => theme.blue,
+        LearningStatus::Learned => theme.green,
+        LearningStatus::NeedsReview => theme.primary,
     };
     let star = if document.favorite { "★ " } else { "  " };
     Line::from(vec![
-        Span::styled(star, Style::default().fg(theme.warning)),
+        Span::styled(star, Style::default().fg(theme.primary)),
         Span::styled(
             format!("{:<40}", truncate(&document.title, 40)),
-            Style::default().fg(theme.text),
+            Style::default().fg(theme.fg),
         ),
         Span::styled(
             format!(" {:<12}", document.category),
@@ -1876,7 +1821,7 @@ fn document_preview(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         frame.render_widget(
             Paragraph::new("Selecciona un documento.")
                 .style(theme.base())
-                .block(theme.block("vista previa")),
+                .block(legacy_block(theme, "vista previa")),
             area,
         );
         return;
@@ -1885,7 +1830,7 @@ fn document_preview(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         Line::from(Span::styled(
             document.title.clone(),
             Style::default()
-                .fg(theme.accent)
+                .fg(theme.primary)
                 .add_modifier(Modifier::BOLD),
         )),
         Line::from(Span::styled(
@@ -1895,7 +1840,7 @@ fn document_preview(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         Line::from(vec![
             Span::styled(
                 document.status.label().to_string(),
-                Style::default().fg(theme.link),
+                Style::default().fg(theme.blue),
             ),
             Span::styled(" · ", Style::default().fg(theme.border)),
             Span::styled(document.location(), Style::default().fg(theme.muted)),
@@ -1924,7 +1869,7 @@ fn document_preview(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         Paragraph::new(lines)
             .wrap(Wrap { trim: false })
             .style(theme.base())
-            .block(theme.block("vista previa")),
+            .block(legacy_block(theme, "vista previa")),
         area,
     );
 }
@@ -1934,7 +1879,7 @@ fn draw_reader(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         frame.render_widget(
             Paragraph::new("No hay ninguna nota abierta.")
                 .style(theme.base())
-                .block(theme.block("lectura")),
+                .block(legacy_block(theme, "lectura")),
             area,
         );
         return;
@@ -1959,7 +1904,7 @@ fn draw_reader(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             .wrap(Wrap { trim: false })
             .scroll((reader.scroll, 0))
             .style(theme.base())
-            .block(theme.block(&title)),
+            .block(legacy_block(theme, &title)),
         area,
     );
 }
@@ -1971,12 +1916,12 @@ fn draw_prompt(frame: &mut Frame, area: Rect, prompt: &crate::app::Prompt, theme
     frame.render_widget(Clear, popup);
     frame.render_widget(
         Paragraph::new(Line::from(vec![
-            Span::styled("  > ", Style::default().fg(theme.accent)),
-            Span::styled(prompt.input.clone(), Style::default().fg(theme.text)),
-            Span::styled("_", Style::default().fg(theme.accent)),
+            Span::styled("  > ", Style::default().fg(theme.primary)),
+            Span::styled(prompt.input.clone(), Style::default().fg(theme.fg)),
+            Span::styled("_", Style::default().fg(theme.primary)),
         ]))
-        .style(theme.panel())
-        .block(theme.block(prompt.title)),
+        .style(theme.surface())
+        .block(legacy_block(theme, prompt.title)),
         popup,
     );
 }
@@ -1988,7 +1933,7 @@ fn draw_help(frame: &mut Frame, area: Rect, theme: &Theme) {
         Line::from(Span::styled(
             "navegación",
             Style::default()
-                .fg(theme.accent)
+                .fg(theme.primary)
                 .add_modifier(Modifier::BOLD),
         )),
         Line::from("  1-8        cambiar de pantalla"),
@@ -2004,7 +1949,7 @@ fn draw_help(frame: &mut Frame, area: Rect, theme: &Theme) {
         Line::from(Span::styled(
             "lectura y repaso",
             Style::default()
-                .fg(theme.accent)
+                .fg(theme.primary)
                 .add_modifier(Modifier::BOLD),
         )),
         Line::from("  s          cambiar estado de aprendizaje"),
@@ -2018,7 +1963,7 @@ fn draw_help(frame: &mut Frame, area: Rect, theme: &Theme) {
         Line::from(Span::styled(
             "code lab",
             Style::default()
-                .fg(theme.accent)
+                .fg(theme.primary)
                 .add_modifier(Modifier::BOLD),
         )),
         Line::from("  7          abrir Code Lab"),
@@ -2039,8 +1984,8 @@ fn draw_help(frame: &mut Frame, area: Rect, theme: &Theme) {
     ];
     frame.render_widget(
         Paragraph::new(lines)
-            .style(theme.panel())
-            .block(theme.block("ayuda")),
+            .style(theme.surface())
+            .block(legacy_block(theme, "ayuda")),
         popup,
     );
 }
@@ -2060,6 +2005,19 @@ fn truncate(value: &str, max: usize) -> String {
     let mut result: String = value.chars().take(max.saturating_sub(1)).collect();
     result.push('…');
     result
+}
+
+fn legacy_block(theme: &Theme, title: &str) -> Block<'static> {
+    Block::default()
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(theme.border))
+        .title(Span::styled(
+            format!(" {title} "),
+            Style::default()
+                .fg(theme.primary)
+                .add_modifier(Modifier::BOLD),
+        ))
+        .style(theme.base())
 }
 
 #[cfg(test)]
