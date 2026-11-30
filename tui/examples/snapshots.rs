@@ -19,9 +19,9 @@ use basic::config::Config;
 use basic::domain::LearnMode;
 use basic::infra::sqlite::Database;
 use basic::paths::Paths;
-use basic::ui::{self, snapshot};
+use basic::ui::{self, ConfirmAction, Overlay, PaletteState, UiState, snapshot};
 
-type Scene = (&'static str, fn(&mut App));
+type Scene = (&'static str, fn(&mut App, &mut UiState));
 
 fn main() -> anyhow::Result<()> {
     let mut args = std::env::args().skip(1);
@@ -64,21 +64,21 @@ fn main() -> anyhow::Result<()> {
     config.database = copy.clone();
 
     let scenes: Vec<Scene> = vec![
-        ("dashboard", |_| {}),
-        ("explore", |app| app.set_screen(Screen::Explore).unwrap()),
-        ("search", |app| {
+        ("dashboard", |_, _| {}),
+        ("explore", |app, _| app.set_screen(Screen::Explore).unwrap()),
+        ("search", |app, _| {
             app.set_screen(Screen::Explore).unwrap();
             for character in "rust".chars() {
                 app.search_push(character);
             }
         }),
-        ("search-empty", |app| {
+        ("search-empty", |app, _| {
             app.set_screen(Screen::Explore).unwrap();
             for character in "zzzqqq".chars() {
                 app.search_push(character);
             }
         }),
-        ("reader", |app| {
+        ("reader", |app, _| {
             app.set_screen(Screen::Explore).unwrap();
             let id = app
                 .documents
@@ -90,20 +90,20 @@ fn main() -> anyhow::Result<()> {
             }
             app.reader_scroll(0);
         }),
-        ("learn", |app| app.set_screen(Screen::Learn).unwrap()),
-        ("learn-codelab", |app| {
+        ("learn", |app, _| app.set_screen(Screen::Learn).unwrap()),
+        ("learn-codelab", |app, _| {
             app.set_screen(Screen::Learn).unwrap();
             app.set_learn_mode(LearnMode::CodeLab).unwrap();
         }),
-        ("review", |app| app.set_screen(Screen::Review).unwrap()),
-        ("pomodoro", |app| app.set_screen(Screen::Pomodoro).unwrap()),
-        ("stats", |app| app.set_screen(Screen::Stats).unwrap()),
-        ("codelab", |app| app.open_code_lab_screen().unwrap()),
-        ("exercise", |app| {
+        ("review", |app, _| app.set_screen(Screen::Review).unwrap()),
+        ("pomodoro", |app, _| app.set_screen(Screen::Pomodoro).unwrap()),
+        ("stats", |app, _| app.set_screen(Screen::Stats).unwrap()),
+        ("codelab", |app, _| app.open_code_lab_screen().unwrap()),
+        ("exercise", |app, _| {
             app.open_code_lab_screen().unwrap();
             app.open_selected_exercise().unwrap();
         }),
-        ("exercise-result", |app| {
+        ("exercise-result", |app, _| {
             app.open_code_lab_screen().unwrap();
             app.open_selected_exercise().unwrap();
             let workspace = app.code_lab.workspace.as_ref().unwrap();
@@ -152,7 +152,7 @@ fn main() -> anyhow::Result<()> {
             )
             .unwrap();
         }),
-        ("lesson", |app| {
+        ("lesson", |app, _| {
             app.refresh_code_lab().unwrap();
             let id = basic::code_lab::app::CodeLabService::new(&mut app.database)
                 .lessons()
@@ -161,9 +161,37 @@ fn main() -> anyhow::Result<()> {
             app.open_lesson(id).unwrap();
             app.select_lesson_answer(1);
         }),
-        ("concepts", |app| app.open_concept_review_screen().unwrap()),
-        ("help", |app| app.help_visible = true),
-        ("prompt", |app| {
+        ("concepts", |app, _| app.open_concept_review_screen().unwrap()),
+        ("help", |app, _| app.help_visible = true),
+        ("leader", |_, ui| ui.overlay = Overlay::Leader),
+        ("palette", |app, ui| {
+            ui.overlay = Overlay::Palette(PaletteState {
+                query: "suma".into(),
+                results: app.quick_search("suma").unwrap(),
+                selected: 0,
+            })
+        }),
+        ("confirm", |app, ui| {
+            app.open_code_lab_screen().unwrap();
+            app.open_selected_exercise().unwrap();
+            ui.observe(app);
+            ui.editing = false;
+            ui.overlay = Overlay::Confirm(ConfirmAction::RevealSolution);
+        }),
+        ("exercise-normal", |app, ui| {
+            app.open_code_lab_screen().unwrap();
+            app.open_selected_exercise().unwrap();
+            ui.observe(app);
+            ui.editing = false;
+            ui.hints_revealed = 1;
+            ui.exercise_pane = basic::ui::ExercisePane::Problem;
+        }),
+        ("pomodoro-running", |app, _| {
+            app.set_screen(Screen::Pomodoro).unwrap();
+            app.toggle_pomodoro().unwrap();
+            app.pomodoro.remaining_seconds = 17 * 60 + 42;
+        }),
+        ("prompt", |app, _| {
             app.start_new_note_prompt();
             for character in "learning/rust/ownership.md".chars() {
                 app.prompt_push(character);
@@ -185,8 +213,9 @@ fn main() -> anyhow::Result<()> {
         for (width, height) in &sizes {
             let database = Database::open(&copy)?;
             let mut app = App::new(config.clone(), database)?;
-            setup(&mut app);
-            let buffer = ui::render_buffer(&app, *width, *height);
+            let mut state = UiState::default();
+            setup(&mut app, &mut state);
+            let buffer = ui::render_with(&app, &mut state, *width, *height);
             let file = out.join(format!("{name}-{width}x{height}.html"));
             std::fs::write(&file, snapshot::buffer_to_html(&buffer, name))?;
             std::fs::write(

@@ -1,0 +1,673 @@
+//! Traducción de teclas a acciones. El orden de prioridad es:
+//! confirmaciones → búsqueda global → menú de acciones → ayuda → ventana de
+//! nota → filtro de Explorar → pantalla actual → atajos globales.
+
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+use crate::app::{App, ExploreFilter, Screen};
+use crate::code_lab::domain::{Difficulty, NoteItemType};
+use crate::code_lab::ui::editor::CodeEditor;
+use crate::domain::{LearnMode, ReviewRating};
+use crate::infra::index;
+
+use super::keymap::{self, LeaderAction, SECTIONS};
+use super::{ConfirmAction, ExercisePane, LessonPane, Overlay, PaletteState, UiState};
+
+pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<()> {
+    let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+
+    match &mut ui.overlay {
+        Overlay::Confirm(action) => {
+            let action = *action;
+            match key.code {
+                KeyCode::Enter | KeyCode::Char('y' | 's' | 'S' | 'Y') => {
+                    ui.overlay = Overlay::None;
+                    run_confirmed(app, ui, action)?;
+                }
+                KeyCode::Esc | KeyCode::Char('n' | 'N' | 'q') => ui.overlay = Overlay::None,
+                _ => {}
+            }
+            return Ok(());
+        }
+        Overlay::Palette(palette) => {
+            match key.code {
+                KeyCode::Esc => ui.overlay = Overlay::None,
+                KeyCode::Enter => {
+                    let target = palette
+                        .results
+                        .get(palette.selected)
+                        .map(|result| result.target.clone());
+                    ui.overlay = Overlay::None;
+                    if let Some(target) = target {
+                        app.open_quick(&target)?;
+                    }
+                }
+                KeyCode::Up => palette.selected = palette.selected.saturating_sub(1),
+                KeyCode::Char('p' | 'k') if ctrl => {
+                    palette.selected = palette.selected.saturating_sub(1)
+                }
+                KeyCode::Down => {
+                    palette.selected =
+                        (palette.selected + 1).min(palette.results.len().saturating_sub(1))
+                }
+                KeyCode::Char('n' | 'j') if ctrl => {
+                    palette.selected =
+                        (palette.selected + 1).min(palette.results.len().saturating_sub(1))
+                }
+                KeyCode::Backspace => {
+                    palette.query.pop();
+                    palette.results = app.quick_search(&palette.query)?;
+                    palette.selected = 0;
+                }
+                KeyCode::Char(character) if !ctrl => {
+                    palette.query.push(character);
+                    palette.results = app.quick_search(&palette.query)?;
+                    palette.selected = 0;
+                }
+                _ => {}
+            }
+            return Ok(());
+        }
+        Overlay::Leader => {
+            ui.overlay = Overlay::None;
+            if let KeyCode::Char(character) = key.code
+                && let Some(action) = keymap::leader_action(character)
+            {
+                run_leader(app, ui, action)?;
+            }
+            return Ok(());
+        }
+        Overlay::None => {}
+    }
+
+    if app.help_visible {
+        if matches!(key.code, KeyCode::Esc | KeyCode::Char('?' | 'q')) {
+            app.help_visible = false;
+        }
+        return Ok(());
+    }
+
+    if app.prompt.is_some() {
+        match key.code {
+            KeyCode::Esc => app.prompt_cancel(),
+            KeyCode::Enter => {
+                if let Err(error) = app.prompt_submit() {
+                    app.status = format!("No se pudo crear la nota: {error}");
+                }
+            }
+            KeyCode::Backspace => app.prompt_pop(),
+            KeyCode::Char(character) => app.prompt_push(character),
+            _ => {}
+        }
+        return Ok(());
+    }
+
+    if app.search_mode {
+        match key.code {
+            KeyCode::Esc => app.search_clear(),
+            KeyCode::Enter => {
+                app.search_mode = false;
+                app.open_selected()?;
+            }
+            KeyCode::Backspace => app.search_pop(),
+            KeyCode::Up => app.move_selection(-1),
+            KeyCode::Down => app.move_selection(1),
+            KeyCode::Tab => app.search_mode = false,
+            KeyCode::Char(character) => app.search_push(character),
+            _ => {}
+        }
+        return Ok(());
+    }
+
+    if ctrl && key.code == KeyCode::Char('k') {
+        open_palette(app, ui)?;
+        return Ok(());
+    }
+
+    let handled = match app.screen {
+        Screen::Dashboard => dashboard(app, ui, key)?,
+        Screen::Explore => explore(app, ui, key)?,
+        Screen::Reader => reader(app, key)?,
+        Screen::Learn => learn(app, key)?,
+        Screen::Review => review(app, key)?,
+        Screen::ConceptReview => concepts(app, key)?,
+        Screen::CodeLab => code_lab(app, key)?,
+        Screen::Exercise => exercise(app, ui, key)?,
+        Screen::Lesson => lesson(app, ui, key)?,
+        Screen::Pomodoro => pomodoro(app, ui, key)?,
+        Screen::Stats => false,
+    };
+    if handled {
+        return Ok(());
+    }
+    global(app, ui, key)
+}
+
+/// Atajos disponibles en todas las pantallas.
+fn global(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<()> {
+    match key.code {
+        KeyCode::Char(character @ '1'..='7') if !keymap::digits_are_local(app.screen) => {
+            go(app, SECTIONS[character as usize - '1' as usize].0)?;
+        }
+        KeyCode::Char('H') => step_section(app, -1)?,
+        KeyCode::Char('L') => step_section(app, 1)?,
+        KeyCode::Tab => step_section(app, 1)?,
+        KeyCode::BackTab => step_section(app, -1)?,
+        KeyCode::Char(' ') => ui.overlay = Overlay::Leader,
+        KeyCode::Char('/') => open_palette(app, ui)?,
+        KeyCode::Char('?') => app.help_visible = true,
+        KeyCode::Char('q') => request_quit(app, ui),
+        KeyCode::Esc => app.back()?,
+        KeyCode::Char('p') => app.toggle_pomodoro()?,
+        KeyCode::Char('n') => app.start_new_note_prompt(),
+        KeyCode::Char('i') => reindex(app)?,
+        _ => {}
+    }
+    Ok(())
+}
+
+fn go(app: &mut App, screen: Screen) -> anyhow::Result<()> {
+    if screen == Screen::CodeLab {
+        app.open_code_lab_screen()?;
+    } else {
+        app.set_screen(screen)?;
+    }
+    Ok(())
+}
+
+fn step_section(app: &mut App, delta: isize) -> anyhow::Result<()> {
+    let current = keymap::section_index(app.screen) as isize;
+    let next = (current + delta).rem_euclid(SECTIONS.len() as isize) as usize;
+    go(app, SECTIONS[next].0)
+}
+
+fn open_palette(app: &mut App, ui: &mut UiState) -> anyhow::Result<()> {
+    ui.overlay = Overlay::Palette(PaletteState {
+        query: String::new(),
+        results: app.quick_search("")?,
+        selected: 0,
+    });
+    Ok(())
+}
+
+fn request_quit(app: &mut App, ui: &mut UiState) {
+    let dirty = ui.editor.as_ref().is_some_and(CodeEditor::dirty);
+    if app.pomodoro.running || dirty {
+        ui.overlay = Overlay::Confirm(ConfirmAction::Quit);
+    } else {
+        app.should_quit = true;
+    }
+}
+
+fn reindex(app: &mut App) -> anyhow::Result<()> {
+    match index::index_vault(&mut app.database, &app.config) {
+        Ok(report) => {
+            app.status = format!("Vault indexado: {}", report.summary());
+            app.refresh()?;
+        }
+        Err(error) => app.status = format!("No se pudo indexar: {error}"),
+    }
+    Ok(())
+}
+
+fn run_leader(app: &mut App, ui: &mut UiState, action: LeaderAction) -> anyhow::Result<()> {
+    match action {
+        LeaderAction::Go(screen) => go(app, screen)?,
+        LeaderAction::Search => open_palette(app, ui)?,
+        LeaderAction::NewNote => app.start_new_note_prompt(),
+        LeaderAction::Reindex => reindex(app)?,
+        LeaderAction::Pomodoro => app.toggle_pomodoro()?,
+        LeaderAction::Help => app.help_visible = true,
+        LeaderAction::Quit => request_quit(app, ui),
+    }
+    Ok(())
+}
+
+fn run_confirmed(app: &mut App, ui: &mut UiState, action: ConfirmAction) -> anyhow::Result<()> {
+    match action {
+        ConfirmAction::Quit => app.should_quit = true,
+        ConfirmAction::ResetPomodoro => app.reset_pomodoro()?,
+        ConfirmAction::SkipPomodoro => app.skip_pomodoro()?,
+        ConfirmAction::RevealSolution => toggle_solution(app, ui)?,
+    }
+    Ok(())
+}
+
+fn toggle_solution(app: &mut App, ui: &mut UiState) -> anyhow::Result<()> {
+    app.toggle_solution()?;
+    let solution = app
+        .code_lab
+        .workspace
+        .as_ref()
+        .and_then(|workspace| workspace.solution.clone());
+    if let (Some(editor), Some(solution)) = (ui.editor.as_mut(), solution) {
+        editor.set_code(&solution);
+        app.status = "Solución cargada en el editor; no cuenta como intento.".to_string();
+    }
+    Ok(())
+}
+
+// ── Pantallas ───────────────────────────────────────────────────────────
+
+fn dashboard(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bool> {
+    let targets = super::screens::dashboard::continue_targets(app);
+    match key.code {
+        KeyCode::Char('j') | KeyCode::Down if !targets.is_empty() => {
+            ui.dashboard_index = (ui.dashboard_index + 1) % targets.len();
+        }
+        KeyCode::Char('k') | KeyCode::Up if !targets.is_empty() => {
+            ui.dashboard_index = (ui.dashboard_index + targets.len() - 1) % targets.len();
+        }
+        KeyCode::Enter => {
+            if let Some((target, _)) =
+                targets.get(ui.dashboard_index.min(targets.len().saturating_sub(1)))
+            {
+                let target = target.clone();
+                app.open_quick(&target)?;
+            } else {
+                app.status = "No hay nada que continuar todavía.".to_string();
+            }
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+/// Filtros de la barra lateral de Explorar, en orden.
+pub fn explore_filters(app: &App) -> Vec<ExploreFilter> {
+    let mut filters = vec![ExploreFilter::All, ExploreFilter::Favorites];
+    filters.extend(
+        app.stats
+            .categories
+            .iter()
+            .map(|(category, _)| ExploreFilter::Category(category.clone())),
+    );
+    filters
+}
+
+fn explore(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bool> {
+    if ui.explore_sidebar {
+        let filters = explore_filters(app);
+        match key.code {
+            KeyCode::Char('j') | KeyCode::Down => {
+                ui.category_index = (ui.category_index + 1) % filters.len();
+                app.set_explore_filter(filters[ui.category_index].clone())?;
+            }
+            KeyCode::Char('k') | KeyCode::Up => {
+                ui.category_index = (ui.category_index + filters.len() - 1) % filters.len();
+                app.set_explore_filter(filters[ui.category_index].clone())?;
+            }
+            KeyCode::Enter | KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => {
+                ui.explore_sidebar = false;
+            }
+            KeyCode::Char('/') => {
+                ui.explore_sidebar = false;
+                app.search_mode = true;
+            }
+            _ => return Ok(false),
+        }
+        return Ok(true);
+    }
+    match key.code {
+        KeyCode::Char('/') => {
+            app.search_mode = true;
+            app.status = "Escribe para filtrar; Esc limpia.".to_string();
+        }
+        KeyCode::Tab | KeyCode::Left | KeyCode::Char('h') => ui.explore_sidebar = true,
+        _ => return list_keys(app, key),
+    }
+    Ok(true)
+}
+
+/// Movimiento y apertura comunes en listas de documentos.
+fn list_keys(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
+    match key.code {
+        KeyCode::Char('j') | KeyCode::Down => app.move_selection(1),
+        KeyCode::Char('k') | KeyCode::Up => app.move_selection(-1),
+        KeyCode::PageDown => app.move_selection(10),
+        KeyCode::PageUp => app.move_selection(-10),
+        KeyCode::Char('g') => app.selected = 0,
+        KeyCode::Char('G') => app.selected = app.documents.len().saturating_sub(1),
+        KeyCode::Enter => app.open_selected()?,
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+fn reader(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
+    match key.code {
+        KeyCode::Char('j') | KeyCode::Down => app.reader_scroll(1),
+        KeyCode::Char('k') | KeyCode::Up => app.reader_scroll(-1),
+        KeyCode::PageDown | KeyCode::Char('d') => app.reader_scroll(15),
+        KeyCode::PageUp | KeyCode::Char('u') => app.reader_scroll(-15),
+        KeyCode::Char('g') => app.reader_scroll(-1_000_000),
+        KeyCode::Char('G') => app.reader_scroll(1_000_000),
+        KeyCode::Char(']') => app.open_adjacent(1)?,
+        KeyCode::Char('[') => app.open_adjacent(-1)?,
+        KeyCode::Char('s') => app.cycle_reader_status()?,
+        KeyCode::Char('f') => app.toggle_favorite()?,
+        KeyCode::Char('e') => app.request_editor(),
+        KeyCode::Char('c') => app.open_note_source()?,
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+fn learn(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
+    let modes = LearnMode::ALL;
+    let index = modes
+        .iter()
+        .position(|mode| *mode == app.learn_mode)
+        .unwrap_or(0);
+    match key.code {
+        KeyCode::Right | KeyCode::Char('l') => {
+            app.set_learn_mode(modes[(index + 1) % modes.len()])?
+        }
+        KeyCode::Left | KeyCode::Char('h') => {
+            app.set_learn_mode(modes[(index + modes.len() - 1) % modes.len()])?
+        }
+        _ if app.learn_mode == LearnMode::CodeLab => match key.code {
+            KeyCode::Char('j') | KeyCode::Down => app.move_learning_selection(1),
+            KeyCode::Char('k') | KeyCode::Up => app.move_learning_selection(-1),
+            KeyCode::Char('g') => app.selected = 0,
+            KeyCode::Char('G') => app.selected = app.code_lab.items.len().saturating_sub(1),
+            KeyCode::Enter => app.open_learning_item()?,
+            _ => return Ok(false),
+        },
+        _ => return list_keys(app, key),
+    }
+    Ok(true)
+}
+
+fn review(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
+    if let KeyCode::Char(character) = key.code
+        && let Some(rating) = ReviewRating::from_key(character)
+    {
+        app.rate_review(rating)?;
+        return Ok(true);
+    }
+    let len = app.review_queue.len();
+    match key.code {
+        KeyCode::Right | KeyCode::Char('l') => app.open_concept_review_screen()?,
+        KeyCode::Char('j') | KeyCode::Down if len > 0 => {
+            app.review_index = (app.review_index + 1) % len
+        }
+        KeyCode::Char('k') | KeyCode::Up if len > 0 => {
+            app.review_index = (app.review_index + len - 1) % len
+        }
+        KeyCode::Enter => {
+            if let Some(document) = app.review_queue.get(app.review_index) {
+                let id = document.id;
+                app.open_document(id)?;
+            }
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+fn concepts(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
+    if let KeyCode::Char(character) = key.code
+        && let Some(rating) = ReviewRating::from_key(character)
+    {
+        app.rate_current_concept(rating)?;
+        return Ok(true);
+    }
+    match key.code {
+        KeyCode::Left | KeyCode::Char('h') => app.set_screen(Screen::Review)?,
+        KeyCode::Char('j') | KeyCode::Down => app.move_concept_selection(1),
+        KeyCode::Char('k') | KeyCode::Up => app.move_concept_selection(-1),
+        KeyCode::Char('n') => {
+            if let Some(concept) = app.code_lab.concepts.get(app.code_lab.concept_index) {
+                let id = concept.id;
+                app.start_code_lab_note_prompt(NoteItemType::Concept, id)?;
+            }
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+fn code_lab(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
+    let index = Difficulty::ALL
+        .iter()
+        .position(|difficulty| *difficulty == app.code_lab.difficulty)
+        .unwrap_or(0);
+    match key.code {
+        KeyCode::Right | KeyCode::Char('l') => {
+            app.set_difficulty(Difficulty::ALL[(index + 1) % 3])?
+        }
+        KeyCode::Left | KeyCode::Char('h') => {
+            app.set_difficulty(Difficulty::ALL[(index + 2) % 3])?
+        }
+        KeyCode::Char('j') | KeyCode::Down => app.move_exercise_selection(1),
+        KeyCode::Char('k') | KeyCode::Up => app.move_exercise_selection(-1),
+        KeyCode::Char('g') => app.code_lab.selected = 0,
+        KeyCode::Char('G') => {
+            app.code_lab.selected = app.code_lab.exercises.len().saturating_sub(1)
+        }
+        KeyCode::Enter => app.open_selected_exercise()?,
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+fn exercise(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bool> {
+    if app.code_lab.workspace.is_none() {
+        app.back()?;
+        return Ok(true);
+    }
+    let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+
+    // Atajos que funcionan tanto editando como en modo normal.
+    match key.code {
+        KeyCode::Char('s') if ctrl => {
+            save(app, ui)?;
+            return Ok(true);
+        }
+        KeyCode::Enter if ctrl => {
+            run(app, ui);
+            return Ok(true);
+        }
+        KeyCode::F(5) => {
+            run(app, ui);
+            return Ok(true);
+        }
+        KeyCode::F(6) => {
+            ui.output_expanded = !ui.output_expanded;
+            return Ok(true);
+        }
+        KeyCode::Char('v') if ctrl => {
+            reveal_solution(app, ui)?;
+            return Ok(true);
+        }
+        KeyCode::Char('n') if ctrl => {
+            note_for_exercise(app)?;
+            return Ok(true);
+        }
+        _ => {}
+    }
+
+    if ui.editing {
+        if key.code == KeyCode::Esc {
+            ui.editing = false;
+            return Ok(true);
+        }
+        if let Some(editor) = ui.editor.as_mut() {
+            editor.handle_key(key);
+        }
+        return Ok(true);
+    }
+
+    match key.code {
+        KeyCode::Char('i') | KeyCode::Char('a') => {
+            ui.exercise_pane = ExercisePane::Editor;
+            ui.editing = true;
+        }
+        KeyCode::Enter if ui.exercise_pane == ExercisePane::Editor => ui.editing = true,
+        KeyCode::Tab => {
+            ui.exercise_pane = match ui.exercise_pane {
+                ExercisePane::Problem => ExercisePane::Editor,
+                ExercisePane::Editor => ExercisePane::Output,
+                ExercisePane::Output => ExercisePane::Problem,
+            };
+            if ui.exercise_pane == ExercisePane::Output {
+                ui.output_expanded = true;
+            }
+        }
+        KeyCode::BackTab => {
+            ui.exercise_pane = match ui.exercise_pane {
+                ExercisePane::Problem => ExercisePane::Output,
+                ExercisePane::Editor => ExercisePane::Problem,
+                ExercisePane::Output => ExercisePane::Editor,
+            };
+            if ui.exercise_pane == ExercisePane::Output {
+                ui.output_expanded = true;
+            }
+        }
+        KeyCode::Char('r') => run(app, ui),
+        KeyCode::Char('s') => save(app, ui)?,
+        KeyCode::Char('o') => ui.output_expanded = !ui.output_expanded,
+        KeyCode::Char('h') => {
+            let total = app
+                .code_lab
+                .workspace
+                .as_ref()
+                .map(|workspace| workspace.exercise.hints.len())
+                .unwrap_or(0);
+            if ui.hints_revealed < total {
+                ui.hints_revealed += 1;
+                app.status = format!("Pista {} de {total}.", ui.hints_revealed);
+            } else {
+                app.status = "No hay más pistas.".to_string();
+            }
+        }
+        KeyCode::Char('v') => reveal_solution(app, ui)?,
+        KeyCode::Char('n') => note_for_exercise(app)?,
+        KeyCode::Char('j') | KeyCode::Down => scroll_exercise(ui, 1, key),
+        KeyCode::Char('k') | KeyCode::Up => scroll_exercise(ui, -1, key),
+        KeyCode::PageDown => scroll_exercise(ui, 10, key),
+        KeyCode::PageUp => scroll_exercise(ui, -10, key),
+        KeyCode::Char('q') => request_quit(app, ui),
+        KeyCode::Esc => app.back()?,
+        // El resto de teclas globales siguen disponibles en modo normal.
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+fn scroll_exercise(ui: &mut UiState, delta: i32, key: KeyEvent) {
+    let apply = |value: &mut u16| *value = (*value as i32 + delta).max(0) as u16;
+    match ui.exercise_pane {
+        ExercisePane::Problem => apply(&mut ui.problem_scroll),
+        ExercisePane::Output => apply(&mut ui.output_scroll),
+        ExercisePane::Editor => {
+            // En modo normal, j/k mueven el cursor sin escribir.
+            let code = match key.code {
+                KeyCode::Char('j') => KeyCode::Down,
+                KeyCode::Char('k') => KeyCode::Up,
+                other => other,
+            };
+            if let Some(editor) = ui.editor.as_mut() {
+                editor.handle_key(KeyEvent::new(code, KeyModifiers::empty()));
+            }
+        }
+    }
+}
+
+fn save(app: &mut App, ui: &mut UiState) -> anyhow::Result<()> {
+    let code = ui.editor.as_ref().map(CodeEditor::code).unwrap_or_default();
+    app.save_exercise_code(&code)?;
+    if let Some(editor) = ui.editor.as_mut() {
+        editor.mark_saved();
+    }
+    Ok(())
+}
+
+fn run(app: &mut App, ui: &mut UiState) {
+    let code = ui.editor.as_ref().map(CodeEditor::code).unwrap_or_default();
+    app.request_exercise_run(&code);
+    if let Some(editor) = ui.editor.as_mut() {
+        editor.mark_saved();
+    }
+    ui.output_expanded = true;
+}
+
+fn reveal_solution(app: &mut App, ui: &mut UiState) -> anyhow::Result<()> {
+    let visible = app
+        .code_lab
+        .workspace
+        .as_ref()
+        .is_some_and(|workspace| workspace.solution.is_some());
+    if visible {
+        app.toggle_solution()?;
+        app.status = "Solución oculta; el editor conserva el código actual.".to_string();
+    } else {
+        ui.overlay = Overlay::Confirm(ConfirmAction::RevealSolution);
+    }
+    Ok(())
+}
+
+fn note_for_exercise(app: &mut App) -> anyhow::Result<()> {
+    if let Some(workspace) = &app.code_lab.workspace {
+        let id = workspace.exercise.id;
+        app.start_code_lab_note_prompt(NoteItemType::Exercise, id)?;
+    }
+    Ok(())
+}
+
+fn lesson(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bool> {
+    match key.code {
+        KeyCode::Char(character @ '1'..='4') => {
+            app.select_lesson_answer(character as usize - '1' as usize);
+        }
+        KeyCode::Tab | KeyCode::BackTab => {
+            ui.lesson_pane = match ui.lesson_pane {
+                LessonPane::Content => LessonPane::Quiz,
+                LessonPane::Quiz => LessonPane::Content,
+            };
+        }
+        KeyCode::Char('j') | KeyCode::Down => match ui.lesson_pane {
+            LessonPane::Quiz => app.move_lesson_question(1),
+            LessonPane::Content => app.scroll_lesson_content(1),
+        },
+        KeyCode::Char('k') | KeyCode::Up => match ui.lesson_pane {
+            LessonPane::Quiz => app.move_lesson_question(-1),
+            LessonPane::Content => app.scroll_lesson_content(-1),
+        },
+        KeyCode::PageDown => app.scroll_lesson_content(10),
+        KeyCode::PageUp => app.scroll_lesson_content(-10),
+        KeyCode::Enter => app.submit_lesson_quiz()?,
+        KeyCode::Char('n') => {
+            if let Some(lesson) = &app.code_lab.lesson {
+                let id = lesson.view.detail.lesson.id;
+                app.start_code_lab_note_prompt(NoteItemType::Lesson, id)?;
+            }
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+fn pomodoro(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bool> {
+    let active = app.pomodoro.session_id.is_some();
+    match key.code {
+        KeyCode::Char(' ') | KeyCode::Enter => app.toggle_pomodoro()?,
+        KeyCode::Char('x') => {
+            if active || app.pomodoro.cycle > 0 {
+                ui.overlay = Overlay::Confirm(ConfirmAction::ResetPomodoro);
+            } else {
+                app.reset_pomodoro()?;
+            }
+        }
+        KeyCode::Char('s') | KeyCode::Char('>') => {
+            if active {
+                ui.overlay = Overlay::Confirm(ConfirmAction::SkipPomodoro);
+            } else {
+                app.skip_pomodoro()?;
+            }
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
