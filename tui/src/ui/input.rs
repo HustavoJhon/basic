@@ -655,6 +655,9 @@ fn lesson(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bool
         }
         _ => return Ok(false),
     }
+    if let Some(lesson) = &mut app.code_lab.lesson {
+        lesson.content_scroll = lesson.content_scroll.min(ui.lesson_max.get());
+    }
     Ok(true)
 }
 

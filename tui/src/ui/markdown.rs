@@ -336,7 +336,7 @@ impl<'a> Renderer<'a> {
             }
             Event::Code(code) => {
                 let style = Style::default().fg(self.theme.aqua).bg(self.theme.surface);
-                self.push_text(&format!(" {code} "), style);
+                self.push_text(&code, style);
             }
             Event::SoftBreak => self.push_text(" ", self.inline_style()),
             Event::HardBreak => self.flush(),

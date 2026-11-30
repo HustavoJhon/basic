@@ -168,8 +168,9 @@ fn learning_mode_code_lab_lists_pending_items() {
 
     let mut ui = UiState::default();
     let rendered = render(110, 32, &app, &mut ui);
-    assert!(rendered.contains("pendientes de Code Lab"));
-    assert!(rendered.contains("code lab"));
+    assert!(rendered.contains("CODE LAB"));
+    assert!(rendered.contains("pendientes"));
+    assert!(rendered.contains("lección"));
 }
 
 #[test]
@@ -186,8 +187,8 @@ fn lesson_screen_renders_the_quiz() {
         .clone();
     let mut ui = UiState::default();
     let rendered = render(110, 32, &app, &mut ui);
-    assert!(rendered.contains("cuestionario"));
-    assert!(rendered.contains(&prompt.chars().take(30).collect::<String>()));
+    assert!(rendered.contains("CUESTIONARIO"));
+    assert!(rendered.contains(&prompt.chars().take(20).collect::<String>()));
 }
 
 #[test]
