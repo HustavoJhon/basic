@@ -1,27 +1,50 @@
-1. `diskpart`
+# Eliminar entrada de Linux del arranque (dual boot UEFI)
 
-2. listado de de discos `list disk`
+Guía rápida para quitar la entrada de arranque de Linux en un equipo con UEFI y Windows. **Haz respaldo antes**: tocar el arranque/particiones puede dejar el sistema sin iniciar.
 
-3. si tiene en el la columan Gpt el * es que es gpt
+## 1. Identificar la partición EFI (Windows)
 
-4. win + x > disk management
+En PowerShell/CMD como administrador:
 
-5. eliminar disco con la particion de linux
+```bat
+diskpart
+list disk
+sel disk 0
+list part
+sel part 1
+assign letter=Z:
+exit
+```
 
-6. seleccionamos el disco para el boot `sel disk 0`
+Notas:
+- Si en `list disk` la columna `Gpt` tiene `*`, el disco usa GPT (UEFI).
+- La partición EFI suele ser pequeña (100–300 MB) y tipo "System".
+- También puedes ubicarla en `Win + X` → Administración de discos.
 
-7. seleccionarmos la particion efi `sel part 1`
+## 2. Recrear el cargador de Windows en la EFI
 
-8. asignar una letra `assign letter z:`
+En CMD como administrador:
 
-9. salimos de diskpart con `exit`
+```bat
+bcdboot C:\Windows /s Z: /f UEFI
+```
 
-> open teminal cmd > run administrator
+## 3. (Opcional) Eliminar la entrada de firmware de Linux
 
-10. seleccionamos el boot `bcdboot c:\windows /s z: /f all`
+Listar entradas:
 
-11. listamos todos los firmware `bcdedit.exe /enum firmware`
+```bat
+bcdedit /enum firmware
+```
 
-12. copiamos el identifier incluido con llaves
+Copia el `identifier` (incluye llaves) de la entrada de Linux y elimínala:
 
-13. eliminar con el comando en cmd con administrador `bcdedit.exe /delete {id}`
+```bat
+bcdedit /delete {IDENTIFICADOR}
+```
+
+## 4. Quitar la partición de Linux
+
+Desde Administración de discos, elimina las particiones de Linux y reutiliza el espacio (o déjalo sin asignar).
+
+> Verifica que Windows arranque correctamente antes de borrar particiones.
