@@ -30,21 +30,21 @@
 ## __Sobre Javascript__
 *JavaScript es el lenguaje de la web. Si necesitas programar en un navegador web,necesitas JavaScript. Bien es cierto que puedes utilizar otros lenguajes, como Dart, pero el estándar es JavaScript.*<br>
 
-Gracias a él tenemos aplicaciones como Gmail, o Twitter, que son fuertementedinámicas y hacen que la experiencia de uso sea mucho mejor que antaño, cuando las páginas web tenían que recargarse cada vez que realizábamos una acción. <br>
+Gracias a él tenemos aplicaciones como Gmail, o Twitter, que son fuertemente dinámicas y hacen que la experiencia de uso sea mucho mejor que antaño, cuando las páginas web tenían que recargarse cada vez que realizábamos una acción. <br>
 
-Es un lenguaje muy demandado en la industria hoy en día, ya que además de utilizarseen el navegador, también puede usarse en el lado del servidor (Node.js). Con la multitud de frameworks que existen pueden crearse Single Page Applications que emulan laexperiencia de una aplicación móvil en el navegador. También pueden crearseaplicaciones híbridas con herramientas como Ionic y Cordova. ¿Has oído hablar deldesarrollo basado en componentes? Te sonarán entonces Polymer y/o React. Con React Native puedes crear aplicaciones nativas para iOS y Android con únicamente JavaScript. ¿Aplicaciones Isomórficas? Hoy en día todo es posible con JavaScript.<br>
+Es un lenguaje muy demandado en la industria hoy en día, ya que además de utilizarse en el navegador, también puede usarse en el lado del servidor (Node.js). Con la multitud de frameworks que existen pueden crearse Single Page Applications que emulan laexperiencia de una aplicación móvil en el navegador. También pueden crearseaplicaciones híbridas con herramientas como Ionic y Cordova. ¿Has oído hablar deldesarrollo basado en componentes? Te sonarán entonces Polymer y/o React. Con React Native puedes crear aplicaciones nativas para iOS y Android con únicamente JavaScript. ¿Aplicaciones Isomórficas? Hoy en día todo es posible con JavaScript.<br>
 
-Para enseñarte desde las bases hasta las más recientes novedades y patrones de diseño utilizando JavaScript puro (También llamado Vanilla JS). Una vez conoces las bases dellenguaje, ya puedes adentrarte en cualquier herramienta del mundo web.
+Para enseñarte desde las bases hasta las más recientes novedades y patrones de diseño utilizando JavaScript puro (También llamado Vanilla JS). Una vez conoces las bases del lenguaje, ya puedes adentrarte en cualquier herramienta del mundo web.
 
-0. Introduccion Que es JavaScript?
-    - Lenguaje de programacion
+0. Introducción: ¿Qué es JavaScript?
+    - Lenguaje de programación
     - Interpretado
-    - Orientado a ojetos
+    - Orientado a objetos
     - Imperativo
     - Case sensitive (Upper and Lower Case)
     - Basado en prototipos / instancias /classless.
-    - Tipado debil
-    - Lenguaje dinamico.
+    - Tipado débil
+    - Lenguaje dinámico.
     - ECMASCRIPT(5.1 y 6, 7, 8, Next)
 
 1. Editores de Texto
@@ -60,11 +60,11 @@ Para enseñarte desde las bases hasta las más recientes novedades y patrones de
 2. Para que se usa?
     - Dinamismo de los sitios web
     - Servidor en NodeJS
-    - Tecnologias Frontend como Angular, Reac o Vue.JS
+    - Tecnologías frontend como Angular, React o Vue.js
     <br>
     **Otros usos no tan comunes:**
-    - Inteligencia artificila
-    - Placas electronicas (Jhonny File)
+    - Inteligencia artificial
+    - Placas electrónicas (Johnny-Five)
     - Mobile Apps
     - Desktop Apps
     - Etc...
@@ -82,7 +82,7 @@ En 1997 se crea un comité (llamado TC39) para crear un estándar de JavaScript 
 JavaScript fue diseñado para añadir efectos y animaciones a los sitios web, pero ha ido evolucionando mucho lo largo de los años, convirtiéndose en un lenguaje multipropósito. Es a partir de 2005, con la llegada de GMail y su uso de la tecnología AJAX, Asynchronous JavaScript And XML (gracias al objeto XMLHttpRequest creado por Microsoft para Internet Explorer 5.0), lo que lanzó su popularidad.
 
 ### ___Node.js___
-En 2009, Ryan Dahl creó Node.js. Node es un entorno de ejecución para JavaScript en el servidor a partir del motor V8 de renderizado de JavaScript que utiliza el navegador Chrome de Google. Node facilita la creación de aplicaciones de servidor altamente escalables. Hoy en día es muy popular para el desarrollo de Microservicios, APIs, aplicaciones web Full-stack, isomórficas, etc... Su comunidad es muy grande, y su sistema de paquetes y librerias NPM, Node Package Manager, (Aunque hoy en día ya no solo engloba paquetes de Node, tambien para JavaScript del lado cliente) ha superado los 150.000 módulos, conviertiéndolo en el más grande de todos por delante de Java, Ruby, PHP, etc...
+En 2009, Ryan Dahl creó Node.js. Node es un entorno de ejecución para JavaScript en el servidor a partir del motor V8 de renderizado de JavaScript que utiliza el navegador Chrome de Google. Node facilita la creación de aplicaciones de servidor altamente escalables. Hoy en día es muy popular para el desarrollo de Microservicios, APIs, aplicaciones web Full-stack, isomórficas, etc... Su comunidad es muy grande, y su sistema de paquetes y librerías npm, Node Package Manager, (Aunque hoy en día ya no solo engloba paquetes de Node, también para JavaScript del lado cliente) ha superado los 150.000 módulos, conviertiéndolo en el más grande de todos por delante de Java, Ruby, PHP, etc...
 
 
 ## Indice:
