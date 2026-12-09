@@ -1,7 +1,7 @@
 
 > ## Que es?
-> * ECMAScript es el nombre del estandar internacional que define JavaScript.
-> * Definifo por un comite tecnico (TC-39) de ecma internacional.
+> * ECMAScript es el nombre del estándar internacional que define JavaScript.
+> * Definido por un comité técnico (TC-39) de Ecma International.
 > * Identificado como Ecma-262 y ISO/IEC 16262.
 > * No es parte de la W3C.
 
@@ -30,13 +30,13 @@ Es un compilador de JavaScript, te permite usar el JavaScript del futuro, **HOY*
 * [CLI Tools](https://babeljs.io/docs/en/babel-cli/)
 * [Plugins Babel](https://babeljs.io/docs/en/plugins/)
 
-Instalacion de paquetes:
+Instalación de paquetes:
 
 ```js
     npm install -D babel-cli babel-core babel-preset-env
 ```
 
-Crear el archivo de configuracion .babelrc
+Crear el archivo de configuración `.babelrc`
 
 ```js
 {
@@ -45,7 +45,7 @@ Crear el archivo de configuracion .babelrc
 }
 ```
 
-Crear el script necesario para compilar ES con Babel en el archivo .package.json:
+Crear el script necesario para compilar ES6 con Babel en `package.json`:
 
 ```js
 {
