@@ -1,12 +1,15 @@
-# Arquitectura Hexagonal en .NET
+# Arquitectura Hexagonal
 
 ## ¿Qué es la Arquitectura Hexagonal?
-La **Arquitectura Hexagonal**, también conocida como **Clean Architecture**, es un patrón de diseño de software que busca desacoplar la lógica de negocio de los detalles de implementación. Promueve la independencia de los frameworks y la facilidad para realizar pruebas.
+La **Arquitectura Hexagonal** (también llamada *Ports and Adapters*) es un patrón que busca desacoplar la lógica de negocio de los detalles de implementación. La idea central es que el dominio no dependa de frameworks, bases de datos ni transporte; esos detalles se conectan mediante puertos (interfaces) y adaptadores (implementaciones).
 
-## Principios Clave
-- **Independencia de la Tecnología**: La lógica de negocio no depende de frameworks, bases de datos u otros detalles externos.
-- **Facilidad de Pruebas**: Permite probar la lógica de negocio sin depender de interfaces externas.
-- **Separación de Responsabilidades**: Divide la aplicación en capas, cada una con responsabilidades específicas.
+> Nota: suele compararse con Clean Architecture u Onion Architecture porque comparten el mismo objetivo (dependencias hacia el dominio), pero no son exactamente el mismo patrón.
+
+## Principios clave
+- **Independencia de la tecnología**: la lógica de negocio no depende de frameworks, bases de datos u otros detalles externos.
+- **Facilidad de pruebas**: la lógica de negocio se puede probar sin infraestructura real.
+- **Separación de responsabilidades**: cada capa tiene un rol claro y límites explícitos.
+- **Dependencias hacia adentro**: la infraestructura depende del dominio/aplicación, nunca al revés.
 
 ## Capas de la Arquitectura Hexagonal
 
