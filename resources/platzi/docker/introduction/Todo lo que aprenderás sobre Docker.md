@@ -1,2 +1,5 @@
-Docker es un programa de codigo abierto que permite que una aplicacion Linux y sus dependencias se empaqueten como un contenedor.
-La virtualizacion basada en contenedores aisla las apliacciones esntre si en un sistema operativo(OS) compartido. Este enfoque estandariza la entrega del programa de la apalicacion, permitiendo que las aplicaciones se ejecuten en cualquier entorno Linux, ya sea fisico o virtual. Dado que comparten el mismo sistema operativo, los contenedores son portatiles entre diferentes distribuciones de Linux, y son significativamente mas pque;os que las imagenes de maquinas virtuales (VM)
+# Todo lo que aprenderás sobre Docker
+
+Notas del curso de Docker en Platzi.
+
+- [Slides del curso (PDF)](../slides-curso-docker_d04a71e1-4aa5-4b52-9dea-ba3ad2724202.pdf)
