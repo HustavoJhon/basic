@@ -129,9 +129,10 @@ basic/
 | Documento | Contenido |
 |---|---|
 | [`tui/README.md`](tui/README.md) | Instalación, comandos, atajos, configuración y arquitectura |
+| [`docs/README.md`](docs/README.md) | Índice de la documentación de diseño |
 | [`docs/design/F0-audit.md`](docs/design/F0-audit.md) | Auditoría inicial y arquitectura aprobada |
-| [`docs/design/F12-audit.md`](docs/design/F12-audit.md) | Estabilización de F2–F11 y hoja de ruta |
-| [`docs/design/`](docs/design/) | Diseño de las fases F13–F22 |
+| [`docs/design/F12-audit.md`](docs/design/F12-audit.md) | Estabilización y hoja de ruta |
+| [`docs/design/`](docs/design/) | Diseño de las fases F13–F23 |
 
 ---
 
@@ -194,6 +195,7 @@ prácticas para estructurar código escalable.
 - **Comandos**: los esenciales del día a día.
 - **Seguridad**: hardening, permisos y buenas prácticas.
 - **Vim/Neovim**: productividad en el editor.
+
 
 ---
 
