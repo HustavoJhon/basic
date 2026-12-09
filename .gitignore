@@ -1,7 +1,16 @@
 .fake
 .obsidian
 tui/target/
+
+# SQLite
 *.db
 *.db-wal
 *.db-shm
 *.db-journal
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
