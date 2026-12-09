@@ -37,6 +37,17 @@ La **Arquitectura Hexagonal** (también llamada *Ports and Adapters*) es un patr
   - Conecta las interfaces externas con el núcleo de la aplicación.
   - Utiliza métodos HTTP para gestionar solicitudes (GET, POST, PUT, DELETE).
 
+## Cuándo conviene
+
+- Cuando el dominio tiene reglas de negocio que vale la pena proteger de cambios de framework o base de datos.
+- Cuando necesitas pruebas unitarias del núcleo sin levantar infraestructura.
+- Cuando la aplicación tendrá más de un adaptador de entrada/salida (HTTP, CLI, colas, etc.).
+
+## Cuándo puede ser excesiva
+
+- En scripts pequeños o CRUDs muy simples donde la indirección agrega más costo que beneficio.
+- En prototipos desechables donde la velocidad inicial importa más que la evolución.
+
 ## Ejemplo de Estructura de Directorios en .NET
 ```plaintext
 src/
