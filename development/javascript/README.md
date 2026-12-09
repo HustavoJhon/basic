@@ -22,11 +22,7 @@
 │   └── Modules
 │
 ├── 3 POO
-│   ├──
-│   ├──
-│   ├──
-│   ├──
-│   └──
+│   └── (en progreso)
 ```
 
 > Aprendiendo las bases del lenguje web mas demandado. Desde cero hasta ECMAScript6 <br>
