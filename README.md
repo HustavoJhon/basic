@@ -173,28 +173,26 @@ prácticas para estructurar código escalable.
 
 | Tema | Descripción |
 |---|---|
-| **API** | REST, GraphQL, consumo de servicios RESTful |
-| **JAVA** | Fundamentos, POO, Spring Boot |
-| **JAVASCRIPT** | Desde cero hasta conceptos avanzados (ES6+) |
-| **ROCKETBOT** | Automatización de tareas y procesos |
+| **API** | Conceptos y notas sobre APIs REST |
+| **JavaScript** | Desde fundamentos hasta ejercicios prácticos (ES6+) |
+| **PHP** | Ejercicios y una plantilla web de práctica |
+| **Rocketbot** | Automatización de tareas y procesos |
 
 ### Learning
 
-- **Blockchain**: contratos inteligentes, Ethereum, wallets.
-- **LaTeX**: documentación técnica profesional.
-- **Recursos**: enlaces útiles para seguir aprendiendo.
+- **Blockchain**: fundamentos y notas introductorias.
+- **LaTeX**: composición tipográfica y documentación técnica.
 
 ### Tools
 
-- **Docker**: contenedores, Compose, networking.
-- **Git**: versionado, branching, estrategias de merge.
-- **GitHub**: Actions, Codespaces, colaboración.
+- **Docker**: contenedores y comandos básicos.
+- **Git**: control de versiones.
+- **GitHub**: colaboración y plataforma.
 
 ### Linux
 
 - **Comandos**: los esenciales del día a día.
-- **Seguridad**: hardening, permisos, SSH.
-- **Termux**: Linux en Android.
+- **Seguridad**: hardening, permisos y buenas prácticas.
 - **Vim/Neovim**: productividad en el editor.
 
 ---
