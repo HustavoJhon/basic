@@ -9,7 +9,7 @@
 - Cookie-Editor
 - SSL Cheker
 
-dnsclumpster.com | Networking Arquitecture
+dnsclumpster.com | Networking Architecture
 
 ### Dorking
 
