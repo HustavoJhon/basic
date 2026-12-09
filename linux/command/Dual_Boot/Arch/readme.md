@@ -1,6 +1,8 @@
-# How to Dual Boot Arch Linux and Windows 11 (2024)
+# Dual boot Arch Linux y Windows 11
 
+Notas y enlaces de referencia para instalar Arch Linux junto a Windows 11.
 
-1. **hard** [kskroyal.com](https://kskroyal.com/arch-win11-dualboot-2024/)
-https://kskroyal.com/arch-win11-dualboot-2024/
-2. **easy** [kskroyal.com](https://youtu.be/4dKzYmhcGEU?si=AGuSUMWWtwMU_jUu)
+## Recursos
+
+- [Guía (kskroyal.com)](https://kskroyal.com/arch-win11-dualboot-2024/)
+- [Video guía](https://youtu.be/4dKzYmhcGEU?si=AGuSUMWWtwMU_jUu)
