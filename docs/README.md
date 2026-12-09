@@ -1,0 +1,22 @@
+# Documentación
+
+Este directorio reúne documentación de diseño y decisiones del proyecto.
+
+## Diseño
+
+La carpeta [`design/`](design/) contiene auditorías y notas por fase:
+
+- [F0-audit.md](design/F0-audit.md): auditoría inicial y arquitectura aprobada.
+- [F2-F10-implementation.md](design/F2-F10-implementation.md): implementación de las fases F2–F10.
+- [F12-audit.md](design/F12-audit.md): estabilización y hoja de ruta.
+- [F13-code-lab-domain.md](design/F13-code-lab-domain.md): dominio de Code Lab.
+- [F14-code-editor.md](design/F14-code-editor.md): editor de código.
+- [F15-csharp-runner.md](design/F15-csharp-runner.md): ejecución de C#.
+- [F16-lessons.md](design/F16-lessons.md): lecciones.
+- [F17-easy-exercises.md](design/F17-easy-exercises.md): ejercicios fáciles.
+- [F18-difficulty.md](design/F18-difficulty.md): dificultad.
+- [F19-review-and-stats.md](design/F19-review-and-stats.md): repaso y estadísticas.
+- [F20-vault-notes.md](design/F20-vault-notes.md): notas en el vault.
+- [F21-note-backlinks.md](design/F21-note-backlinks.md): backlinks de notas.
+- [F22-daily-goals.md](design/F22-daily-goals.md): objetivos diarios.
+- [F23-tui-redesign.md](design/F23-tui-redesign.md): rediseño de la TUI.
