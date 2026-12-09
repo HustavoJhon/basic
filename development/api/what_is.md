@@ -30,6 +30,15 @@ Una API REST es un estilo arquitectónico específico que utiliza HTTP para la c
 - **Escalabilidad**: Permite construir aplicaciones escalables y de alto rendimiento.
 - **Flexibilidad**: Se puede utilizar en diferentes plataformas y lenguajes de programación.
 
+### Códigos de estado HTTP comunes
+- `200 OK`: la solicitud se procesó correctamente.
+- `201 Created`: se creó un recurso nuevo.
+- `400 Bad Request`: la solicitud es inválida.
+- `401 Unauthorized`: falta autenticación o no es válida.
+- `403 Forbidden`: autenticado, pero sin permiso.
+- `404 Not Found`: el recurso no existe.
+- `500 Internal Server Error`: error inesperado en el servidor.
+
 ## Usos Comunes de APIs
 - Integración de sistemas y servicios.
 - Desarrollo de aplicaciones móviles.
