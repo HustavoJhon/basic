@@ -6,12 +6,12 @@
 ├── 0 Introduction
 │   ├── Rules
 │   ├── History
-│   ├── EMACScript
+│   ├── ECMAScript
 │   └── Resources
 │
 ├── 1 Fundamentals
 │   ├── Variables
-│   ├── Type of data
+│   ├── Tipos de datos
 │   └── Arrays
 │
 ├── 2 Control Structure
@@ -25,7 +25,7 @@
 │   └── (en progreso)
 ```
 
-> Aprendiendo las bases del lenguje web mas demandado. Desde cero hasta ECMAScript6 <br>
+> Aprendiendo las bases del lenguaje web más demandado, desde cero hasta ES6+.
 
 ## __Sobre Javascript__
 *JavaScript es el lenguaje de la web. Si necesitas programar en un navegador web,necesitas JavaScript. Bien es cierto que puedes utilizar otros lenguajes, como Dart, pero el estándar es JavaScript.*<br>
