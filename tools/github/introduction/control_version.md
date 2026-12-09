@@ -1,22 +1,16 @@
-# Control de versiones de proyectos de software
+# Control de versiones
 
-- Multiples archivos
-- Trabajo en equipo
-- Proyectos grandes
+El control de versiones permite registrar y gestionar los cambios de un proyecto a lo largo del tiempo.
 
-**Permite:**
+## ¿Por qué usarlo?
 
-- Acceso a las versiones del proyecto.
-- Facilitar el trabajo en equipo.
-- Aumenta la productividad.
-- Tener copias de seguridad.
-- Solucionar errores con mas facilidad.
+- Historial de cambios y versiones del proyecto.
+- Trabajo en equipo sobre los mismos archivos.
+- Copias de seguridad y trazabilidad.
+- Facilita revertir errores y comparar cambios.
 
-### Tiposde control de versiones
+## Tipos
 
-1. Control de versiones local.
-2. Control de versiones centralizado.
-    - Servidor local
-3. Control de versiones distribuido.
-    - Servidor en la nuve(github)
-
+1. **Local**: el historial se guarda solo en una máquina.
+2. **Centralizado**: un servidor central almacena el historial (ej. SVN).
+3. **Distribuido**: cada clon tiene el historial completo (ej. Git).
