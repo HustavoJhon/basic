@@ -1,14 +1,61 @@
 # Docker
 
-Docker es un **proyecto de codigo** abierto que automatiza la implementacion de aplicaciones dentro de **los contenedores de software**. Estos contenedores de aplicaciones son similares a las maquinas virtuales ligeras, ya que se pueden ejecutar de forma aislada entre si y con el host en ejecucion.
+Docker es una plataforma para empaquetar y ejecutar aplicaciones en contenedores. Un contenedor agrupa la aplicación con sus dependencias y se ejecuta de forma aislada en el host.
 
-Docker requiere que las funciones presentes en los kernels de linux recientes funcionen correctamente, por lo tanto, en Mac OSX y Windows host se requiere una maquina virtual que ejecute linux para que la ventana acoplable funcione correctamente. Actualmente , el metodo principal de instalacion y configuracion de esta maquina virtual es a travez de **Docker Toolbox** que usa VirtualBox internamente, pero hay planes para integrar esta funcionalidad en la propia venta acoplable, utilizando las caracteristicas de virtualizacion nativa del sistema operativo. En los sistemas Linux, la ventana acoplabla se ejecuta de forma nativa en el propio host.
+> Nota: en Linux, Docker se ejecuta de forma nativa. En otros sistemas puede usar una capa de virtualización.
 
-<details>
-<summary>Instalacion de docker en Ubuntu Linux</summary>
-Docker es compatible con las siguientes versiones de 64 bits de Ubuntu Linux:
+## Conceptos básicos
 
-**Prerrequisitos**
-- Docker solo funciona en una instalacion de Linux de 64 bits.
-- Docker requiere la version
-</details>
+- **Imagen**: plantilla inmutable (por ejemplo, `nginx:latest`).
+- **Contenedor**: instancia en ejecución de una imagen.
+- **Dockerfile**: receta para construir una imagen.
+- **Volumen**: almacenamiento persistente fuera del ciclo de vida del contenedor.
+- **Puerto**: mapeo entre el puerto del host y el del contenedor.
+
+## Comandos frecuentes
+
+```bash
+# Ver versión
+docker --version
+
+# Listar contenedores
+docker ps
+docker ps -a
+
+# Listar imágenes
+docker images
+
+# Ejecutar un contenedor interactivo
+docker run --rm -it ubuntu:24.04 bash
+
+# Ejecutar en segundo plano y publicar un puerto
+docker run -d --name web -p 8080:80 nginx:latest
+
+# Ver logs
+docker logs -f web
+
+# Detener y eliminar
+docker stop web
+docker rm web
+
+# Eliminar una imagen
+docker rmi nginx:latest
+```
+
+## Docker Compose (resumen)
+
+```bash
+# Levantar servicios definidos en docker-compose.yml
+docker compose up -d
+
+# Ver estado
+docker compose ps
+
+# Bajar servicios
+docker compose down
+```
+
+## Recursos
+
+- [Documentación oficial](https://docs.docker.com/)
+- [Referencia de Dockerfile](https://docs.docker.com/reference/dockerfile/)
