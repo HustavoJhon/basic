@@ -196,6 +196,7 @@ prácticas para estructurar código escalable.
 - **Seguridad**: hardening, permisos y buenas prácticas.
 - **Vim/Neovim**: productividad en el editor.
 
+> Cada sección tiene su propio índice en `README.md` dentro de su carpeta (`development/`, `linux/`, `tools/`, `learning/`, `resources/`, `arquitecture/`, `docs/`).
 
 ---
 
