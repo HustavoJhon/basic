@@ -103,13 +103,12 @@ basic/
 ├── arquitecture/          # patrones y principios de arquitectura
 ├── development/           # lenguajes y frameworks
 │   ├── api/               # diseño y consumo de APIs
-│   ├── java/              # fundamentos de Java
 │   ├── javascript/        # JavaScript moderno (ES6+)
+│   ├── php/               # ejercicios y plantillas en PHP
 │   └── rocketbot/         # automatización con Rocketbot
 ├── learning/              # tecnologías emergentes y especializadas
 │   ├── blockchain/        # fundamentos de blockchain
-│   ├── latex/             # composición tipográfica
-│   └── resources/         # recursos de aprendizaje
+│   └── latex/             # composición tipográfica
 ├── tools/                 # herramientas de desarrollo
 │   ├── docker/            # contenedores y Docker Compose
 │   ├── git/               # control de versiones
@@ -117,9 +116,8 @@ basic/
 ├── linux/                 # administración Linux
 │   ├── command/           # comandos esenciales
 │   ├── security/          # seguridad en sistemas
-│   ├── termux/            # Termux en Android
 │   └── vim/               # editor Vim/Neovim
-├── resources/             # material de apoyo
+├── resources/             # material de apoyo (notas, cursos, PDFs)
 ├── assets/                # imágenes del repositorio
 └── .github/workflows/     # CI: fmt, clippy, tests y build release
 ```
