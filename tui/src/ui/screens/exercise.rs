@@ -397,7 +397,7 @@ fn editor(
     if code_editor.dirty() {
         left.push(Span::styled(
             format!("  {} sin guardar", glyph::DOT),
-            Style::default().fg(theme.primary),
+            Style::default().fg(theme.warning),
         ));
     }
     if workspace.solution.is_some() {

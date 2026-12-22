@@ -90,7 +90,7 @@ fn kpis(frame: &mut Frame, area: Rect, app: &App, theme: &Theme, breakpoint: Bre
         (
             format!("{} días", app.stats.streak_days),
             "racha",
-            theme.primary,
+            theme.warning,
         ),
         (
             format!("{} días", longest_streak(&app.activity)),
@@ -182,7 +182,7 @@ fn weekly(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         theme,
         &minutes,
         &labels,
-        mix(theme.green, theme.bg, 0.7),
+        theme.chart,
         Some(weeks - 1),
         bar_width,
     );

@@ -356,7 +356,7 @@ fn quiz(
 fn status_style(lesson: &LessonWorkspace, theme: &Theme) -> Style {
     match &lesson.result {
         Some(result) if result.perfect() => theme.success().add_modifier(Modifier::BOLD),
-        Some(_) => Style::default().fg(theme.primary),
+        Some(_) => Style::default().fg(theme.warning),
         None => theme.muted(),
     }
 }

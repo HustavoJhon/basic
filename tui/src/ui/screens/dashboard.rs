@@ -292,7 +292,7 @@ fn draw_week(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         theme,
         &values,
         &labels,
-        crate::ui::theme::mix(theme.green, theme.bg, 0.7),
+        theme.chart,
         Some(values.len().saturating_sub(1)),
         2,
     );

@@ -249,7 +249,7 @@ impl Default for UiState {
 impl UiState {
     /// Sincroniza el estado visual con la aplicación antes de dibujar.
     pub fn observe(&mut self, app: &App) {
-        let theme = Theme::gruvbox_dark();
+        let theme = Theme::named(&app.config.theme);
         match &app.code_lab.workspace {
             Some(workspace) if self.editor_exercise_id != Some(workspace.exercise.id) => {
                 self.editor = Some(CodeEditor::new(
@@ -400,7 +400,7 @@ fn open_editor(
 }
 
 fn draw(frame: &mut Frame, app: &App, ui: &UiState) {
-    let theme = Theme::gruvbox_dark();
+    let theme = Theme::named(&app.config.theme);
     let area = frame.area();
     components::fill(frame, area, theme.base());
 

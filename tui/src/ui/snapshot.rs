@@ -16,9 +16,9 @@ pub fn buffer_to_html(buffer: &Buffer, title: &str) -> String {
     let _ = write!(
         html,
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>{}</title>\
-         <style>body{{margin:0;background:#1d2021;padding:16px}}\
+         <style>body{{margin:0;background:#0f0b18;padding:16px}}\
          pre{{margin:0;font-family:'JetBrains Mono','DejaVu Sans Mono',monospace;\
-         font-size:14px;line-height:18px;display:inline-block;background:#282828}}\
+         font-size:14px;line-height:18px;display:inline-block;background:#181225}}\
          span{{white-space:pre;display:inline-block;height:18px;vertical-align:top}}</style></head><body><pre>",
         escape(title)
     );
@@ -26,8 +26,8 @@ pub fn buffer_to_html(buffer: &Buffer, title: &str) -> String {
         let mut x = area.left();
         while x < area.right() {
             let cell = &buffer[(x, y)];
-            let fg = css(cell.fg, "#ebdbb2");
-            let bg = css(cell.bg, "#282828");
+            let fg = css(cell.fg, "#f3effa");
+            let bg = css(cell.bg, "#181225");
             let mut style = format!("color:{fg};background:{bg}");
             if cell.modifier.contains(Modifier::BOLD) {
                 style.push_str(";font-weight:bold");

@@ -150,7 +150,7 @@ fn categories(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Th
             let (label, count, color) = match filter {
                 ExploreFilter::All => ("Todo".to_string(), Some(app.stats.total), theme.fg),
                 ExploreFilter::Favorites => {
-                    (format!("{} Favoritos", glyph::STAR), None, theme.primary)
+                    (format!("{} Favoritos", glyph::STAR), None, theme.warning)
                 }
                 ExploreFilter::Category(category) => {
                     let count = app
@@ -198,7 +198,7 @@ pub fn document_row(document: &Document, theme: &Theme, wide: bool) -> Row {
     if document.favorite {
         left.push(Span::styled(
             format!(" {}", glyph::STAR),
-            Style::default().fg(theme.primary),
+            Style::default().fg(theme.warning),
         ));
     }
     let mut right = vec![Span::styled(document.location(), theme.faint())];

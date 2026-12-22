@@ -1,4 +1,4 @@
-//! Tokens de diseño: paleta Gruvbox, estilos semánticos y glifos.
+//! Tokens de diseño: paletas, estilos semánticos y glifos.
 //!
 //! Las pantallas no eligen colores: piden un significado (`success`,
 //! `selected`, `status_color`…) y el tema decide cómo se ve. Así el color
@@ -40,9 +40,46 @@ pub struct Theme {
     pub purple: Color,
     /// Tipos y constantes en el resaltado de sintaxis.
     pub orange: Color,
+    /// Avisos, dificultad media y calificación difícil.
+    pub warning: Color,
+    /// Marca y dato destacado en los gráficos.
+    pub highlight: Color,
+    /// Series de los gráficos y heatmap.
+    pub chart: Color,
 }
 
 impl Theme {
+    /// Tema por nombre; un nombre desconocido usa el predeterminado.
+    pub fn named(name: &str) -> Self {
+        match name {
+            "gruvbox-dark" => Self::gruvbox_dark(),
+            _ => Self::sentry(),
+        }
+    }
+
+    /// Violeta profundo con acentos lavanda y rosa, inspirado en Sentry.
+    pub fn sentry() -> Self {
+        Self {
+            bg: Color::Rgb(0x18, 0x12, 0x25),
+            surface: Color::Rgb(0x22, 0x1a, 0x35),
+            elevated: Color::Rgb(0x36, 0x29, 0x54),
+            border: Color::Rgb(0x4a, 0x3c, 0x69),
+            fg: Color::Rgb(0xf3, 0xef, 0xfa),
+            muted: Color::Rgb(0xb3, 0xa8, 0xc9),
+            faint: Color::Rgb(0x85, 0x79, 0xa1),
+            primary: Color::Rgb(0xa7, 0x8b, 0xfa),
+            green: Color::Rgb(0x4a, 0xde, 0xa0),
+            blue: Color::Rgb(0x6c, 0xb6, 0xff),
+            aqua: Color::Rgb(0x5e, 0xdc, 0xe0),
+            red: Color::Rgb(0xff, 0x5c, 0x6c),
+            purple: Color::Rgb(0xff, 0x7a, 0xc6),
+            orange: Color::Rgb(0xff, 0x9a, 0x5a),
+            warning: Color::Rgb(0xfd, 0xc0, 0x3f),
+            highlight: Color::Rgb(0xff, 0x55, 0xb0),
+            chart: Color::Rgb(0x8b, 0x6c, 0xff),
+        }
+    }
+
     pub fn gruvbox_dark() -> Self {
         Self {
             bg: Color::Rgb(0x28, 0x28, 0x28),
@@ -59,6 +96,9 @@ impl Theme {
             red: Color::Rgb(0xfb, 0x49, 0x34),
             purple: Color::Rgb(0xd3, 0x86, 0x9b),
             orange: Color::Rgb(0xfe, 0x80, 0x19),
+            warning: Color::Rgb(0xfa, 0xbd, 0x2f),
+            highlight: Color::Rgb(0xfa, 0xbd, 0x2f),
+            chart: Color::Rgb(0xb8, 0xbb, 0x26),
         }
     }
 
@@ -190,7 +230,7 @@ impl Theme {
     pub fn difficulty(&self, difficulty: Difficulty) -> Color {
         match difficulty {
             Difficulty::Easy => self.green,
-            Difficulty::Medium => self.primary,
+            Difficulty::Medium => self.warning,
             Difficulty::Hard => self.red,
         }
     }
@@ -199,17 +239,17 @@ impl Theme {
     pub fn heat(&self, level: u8) -> Color {
         match level {
             0 => self.surface,
-            1 => mix(self.green, self.bg, 0.30),
-            2 => mix(self.green, self.bg, 0.52),
-            3 => mix(self.green, self.bg, 0.76),
-            _ => self.green,
+            1 => mix(self.chart, self.bg, 0.30),
+            2 => mix(self.chart, self.bg, 0.52),
+            3 => mix(self.chart, self.bg, 0.76),
+            _ => self.chart,
         }
     }
 }
 
 impl Default for Theme {
     fn default() -> Self {
-        Self::gruvbox_dark()
+        Self::sentry()
     }
 }
 
@@ -256,6 +296,7 @@ pub mod glyph {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::THEMES;
 
     #[test]
     fn mix_blends_rgb_channels() {
@@ -265,10 +306,51 @@ mod tests {
 
     #[test]
     fn heat_levels_are_distinct() {
-        let theme = Theme::gruvbox_dark();
-        let levels: Vec<_> = (0..5).map(|level| theme.heat(level)).collect();
-        for (index, color) in levels.iter().enumerate() {
-            assert!(!levels[index + 1..].contains(color));
+        for theme in THEMES.map(Theme::named) {
+            let levels: Vec<_> = (0..5).map(|level| theme.heat(level)).collect();
+            for (index, color) in levels.iter().enumerate() {
+                assert!(!levels[index + 1..].contains(color));
+            }
+        }
+    }
+
+    #[test]
+    fn themes_resolve_by_name_with_a_default() {
+        assert_eq!(
+            Theme::named("gruvbox-dark").bg,
+            Color::Rgb(0x28, 0x28, 0x28)
+        );
+        assert_eq!(Theme::named("sentry").bg, Theme::default().bg);
+        assert_eq!(Theme::named("desconocido").bg, Theme::default().bg);
+    }
+
+    /// Contraste WCAG entre dos colores RGB.
+    fn contrast(a: Color, b: Color) -> f64 {
+        let luminance = |color: Color| {
+            let Color::Rgb(r, g, b) = color else {
+                panic!("se esperaba un color RGB")
+            };
+            let [r, g, b] = [r, g, b].map(|channel| {
+                let value = channel as f64 / 255.0;
+                if value <= 0.04045 {
+                    value / 12.92
+                } else {
+                    ((value + 0.055) / 1.055).powf(2.4)
+                }
+            });
+            0.2126 * r + 0.7152 * g + 0.0722 * b
+        };
+        let (a, b) = (luminance(a), luminance(b));
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
+    #[test]
+    fn sentry_text_is_readable_on_its_backgrounds() {
+        let theme = Theme::sentry();
+        for background in [theme.bg, theme.surface, theme.elevated] {
+            assert!(contrast(theme.fg, background) >= 7.0);
+            assert!(contrast(theme.muted, background) >= 4.5);
+            assert!(contrast(theme.faint, background) >= 3.0);
         }
     }
 }

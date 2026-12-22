@@ -132,7 +132,7 @@ pub fn status_bar(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme:
         let (symbol, color) = match notice.severity {
             Severity::Info => (glyph::SEP, theme.muted),
             Severity::Success => (glyph::CHECK, theme.green),
-            Severity::Warning => ("!", theme.primary),
+            Severity::Warning => ("!", theme.warning),
             Severity::Error => (glyph::CROSS, theme.red),
         };
         left.push(Span::styled(
@@ -151,7 +151,7 @@ pub fn status_bar(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme:
     } else if Breakpoint::of(area.width) == Breakpoint::Tiny {
         left.push(Span::styled(
             "ventana estrecha: amplíala a 80+ columnas",
-            Style::default().fg(theme.primary),
+            Style::default().fg(theme.warning),
         ));
     } else if let Some(context) = context_line(app) {
         left.push(Span::styled(context, theme.faint()));

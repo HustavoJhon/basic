@@ -122,7 +122,7 @@ impl CodeEditor {
     }
 
     /// Dibuja numeración y código resaltado. Con `editing`, el cursor es un
-    /// bloque amarillo; en modo normal, un contorno discreto. Sin `focused`,
+    /// bloque de acento; en modo normal, un contorno discreto. Sin `focused`,
     /// la línea actual no se resalta.
     pub fn render(&self, frame: &mut Frame<'_>, area: Rect, focused: bool, editing: bool) {
         if area.width < 4 || area.height == 0 {
@@ -304,7 +304,7 @@ mod tests {
     use super::*;
 
     fn theme() -> Theme {
-        Theme::gruvbox_dark()
+        Theme::default()
     }
 
     fn key(code: KeyCode, modifiers: KeyModifiers) -> KeyEvent {

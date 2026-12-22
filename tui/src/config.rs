@@ -9,6 +9,9 @@ use crate::error::BasicError;
 use crate::infra::fs::atomic_write;
 use crate::paths::{Paths, expand_tilde};
 
+/// Temas disponibles para la TUI; el primero es el predeterminado.
+pub const THEMES: [&str; 2] = ["sentry", "gruvbox-dark"];
+
 /// Configuración completa de BASIC.
 ///
 /// Todos los campos tienen valores por defecto razonables para que el archivo
@@ -23,7 +26,7 @@ pub struct Config {
     pub database: PathBuf,
     /// Editor externo usado por `basic edit` en fases posteriores.
     pub editor: String,
-    /// Tema de la TUI (Gruvbox en F2).
+    /// Tema de la TUI: `sentry` o `gruvbox-dark`.
     pub theme: String,
     /// Estilo de enlaces generado al crear notas.
     pub link_style: LinkStyle,
@@ -41,7 +44,7 @@ impl Default for Config {
             vault: PathBuf::new(),
             database: PathBuf::new(),
             editor: "nvim".to_string(),
-            theme: "gruvbox-dark".to_string(),
+            theme: "sentry".to_string(),
             link_style: LinkStyle::Markdown,
             frontmatter: true,
             scan: ScanConfig::default(),
@@ -138,6 +141,8 @@ impl Config {
         }
         if self.theme.trim().is_empty() {
             issues.push("theme no puede estar vacío".to_string());
+        } else if !THEMES.contains(&self.theme.as_str()) {
+            issues.push(format!("theme debe ser uno de: {}", THEMES.join(", ")));
         }
 
         if self.scan.exclude.is_empty() {
@@ -404,6 +409,21 @@ mod tests {
     }
 
     #[test]
+    fn unknown_themes_are_reported() {
+        let mut config = Config {
+            vault: "/vault".into(),
+            database: "/basic.db".into(),
+            ..Config::default()
+        };
+        for theme in THEMES {
+            config.theme = theme.to_string();
+            assert!(config.validate().is_empty());
+        }
+        config.theme = "sentri".to_string();
+        assert_eq!(config.validate().len(), 1);
+    }
+
+    #[test]
     fn minimal_file_inherits_defaults_and_database_path() {
         let paths = test_paths();
         let mut config: Config = toml::from_str("vault = \"~/vault\"\n").unwrap();
@@ -412,7 +432,7 @@ mod tests {
         assert_eq!(config.vault, Path::new("/home/test/vault"));
         assert_eq!(config.database, paths.database);
         assert_eq!(config.editor, "nvim");
-        assert_eq!(config.theme, "gruvbox-dark");
+        assert_eq!(config.theme, "sentry");
         assert_eq!(config.link_style, LinkStyle::Markdown);
         assert_eq!(config.pomodoro.focus_minutes, 25);
         assert_eq!(config.ui.icons, IconSet::Ascii);

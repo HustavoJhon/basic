@@ -512,7 +512,7 @@ mod tests {
     use super::*;
 
     fn kinds(line: &str, lang: Lang) -> Vec<(String, Option<ratatui::style::Color>)> {
-        let theme = Theme::gruvbox_dark();
+        let theme = Theme::default();
         let mut state = LineState::default();
         highlight(line, lang, &mut state, &theme, Style::default())
             .into_iter()
@@ -522,7 +522,7 @@ mod tests {
 
     #[test]
     fn csharp_keywords_strings_and_comments() {
-        let theme = Theme::gruvbox_dark();
+        let theme = Theme::default();
         let spans = kinds("var x = \"hola\"; // fin", Lang::CSharp);
         assert_eq!(spans[0], ("var".to_string(), Some(theme.red)));
         assert!(spans.contains(&("\"hola\"".to_string(), Some(theme.green))));
@@ -531,7 +531,7 @@ mod tests {
 
     #[test]
     fn calls_and_types_are_distinguished() {
-        let theme = Theme::gruvbox_dark();
+        let theme = Theme::default();
         let spans = kinds("Console.WriteLine(1)", Lang::CSharp);
         assert_eq!(spans[0], ("Console".to_string(), Some(theme.primary)));
         assert!(spans.contains(&("WriteLine".to_string(), Some(theme.aqua))));
@@ -540,7 +540,7 @@ mod tests {
 
     #[test]
     fn block_comments_span_lines() {
-        let theme = Theme::gruvbox_dark();
+        let theme = Theme::default();
         let mut state = LineState::default();
         highlight("/* uno", Lang::Rust, &mut state, &theme, Style::default());
         let spans = highlight(

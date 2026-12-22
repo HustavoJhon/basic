@@ -75,7 +75,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     if document.favorite {
         title.push(Span::styled(
             format!(" {}", glyph::STAR),
-            Style::default().fg(theme.primary),
+            Style::default().fg(theme.warning),
         ));
     }
     let mut meta = vec![

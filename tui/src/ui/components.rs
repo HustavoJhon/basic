@@ -451,7 +451,7 @@ pub fn bar_chart(
         }
         let eighths = ((*value as f64 / max) * chart_height as f64 * 8.0).round() as u16;
         let bar_color = if highlight == Some(index) {
-            theme.primary
+            theme.highlight
         } else {
             color
         };
@@ -479,7 +479,7 @@ pub fn bar_chart(
         if let Some(label) = labels.get(index) {
             let label = fit(label, slot as usize);
             let style = if highlight == Some(index) {
-                theme.accent()
+                theme.fg(theme.highlight)
             } else {
                 theme.faint()
             };
@@ -589,7 +589,7 @@ pub fn scroll_offset(selected: usize, len: usize, height: usize) -> usize {
 }
 
 /// Lista sin bordes. La fila seleccionada se eleva y lleva una barra
-/// lateral: amarilla si la lista tiene el foco, gris si no.
+/// lateral: de acento si la lista tiene el foco, gris si no.
 pub fn list(
     frame: &mut Frame,
     area: Rect,

@@ -105,7 +105,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
 fn ratings(frame: &mut Frame, area: Rect, theme: &Theme) {
     let options = [
         (ReviewRating::Again, theme.red, "vuelve mañana"),
-        (ReviewRating::Hard, theme.primary, "intervalo corto"),
+        (ReviewRating::Hard, theme.warning, "intervalo corto"),
         (ReviewRating::Good, theme.green, "intervalo normal"),
         (ReviewRating::Easy, theme.blue, "intervalo largo"),
     ];
