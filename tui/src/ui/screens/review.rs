@@ -16,8 +16,8 @@ use super::learn::tabs;
 use super::widgets::{page_header, relative_day};
 use crate::ui::UiState;
 use crate::ui::components::{
-    self, Breakpoint, Row, empty_state, fit, list, section, split_columns, take_bottom, take_top,
-    wrap,
+    self, Breakpoint, Row, card, card_height, empty_state, fit, list, split_columns, take_bottom,
+    take_top, wrap,
 };
 use crate::ui::theme::{Theme, glyph};
 
@@ -60,12 +60,12 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
 
     let wide = Breakpoint::of(area.width).at_least(Breakpoint::Compact);
     let (card_area, queue_area) = if wide {
-        let (left, right) = split_columns(body, 62, 5);
+        let (left, right) = split_columns(body, 62, 1);
         (left, Some(right))
     } else {
         (body, None)
     };
-    let (card_area, rating_area) = take_bottom(card_area, 3);
+    let (card_area, rating_area) = take_bottom(card_area, card_height(2));
 
     if on_concepts {
         if app.code_lab.concepts.is_empty() {
@@ -105,29 +105,28 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
 fn ratings(frame: &mut Frame, area: Rect, theme: &Theme) {
     let options = [
         (ReviewRating::Again, theme.red, "vuelve mañana"),
-        (ReviewRating::Hard, theme.warning, "intervalo corto"),
-        (ReviewRating::Good, theme.green, "intervalo normal"),
-        (ReviewRating::Easy, theme.blue, "intervalo largo"),
+        (ReviewRating::Hard, theme.warning, "plazo corto"),
+        (ReviewRating::Good, theme.green, "plazo normal"),
+        (ReviewRating::Easy, theme.blue, "plazo largo"),
     ];
-    let (rule, rest) = take_top(area, 1);
-    components::hrule(frame, rule, theme);
+    let rest = card(frame, area, theme, "¿Cuánto lo recuerdas?", "", false);
     let slot = (rest.width / 4).max(1) as usize;
     let mut top = Vec::new();
     let mut bottom = Vec::new();
     for (index, (rating, color, effect)) in options.iter().enumerate() {
         top.push(Span::styled(
-            format!("{} ", index + 1),
+            format!(" {} ", index + 1),
             Style::default()
                 .fg(theme.bg)
                 .bg(*color)
                 .add_modifier(Modifier::BOLD),
         ));
         top.push(Span::styled(
-            components::pad(&format!(" {}", rating.label()), slot.saturating_sub(2)),
+            components::pad(&format!(" {}", rating.label()), slot.saturating_sub(3)),
             Style::default().fg(*color).add_modifier(Modifier::BOLD),
         ));
         bottom.push(Span::styled(
-            components::pad(&format!("  {effect}"), slot),
+            components::pad(&format!("    {effect}"), slot),
             theme.faint(),
         ));
     }
@@ -142,9 +141,9 @@ fn note_card(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         return;
     };
     let meta = format!("{} de {}", app.review_index + 1, app.review_queue.len());
-    let body = section(frame, area, theme, "Tarjeta", &meta, true);
+    let body = card(frame, area, theme, "Tarjeta", &meta, true);
     let width = body.width as usize;
-    let mut lines = vec![Line::from("")];
+    let mut lines = Vec::new();
     for line in wrap(&document.title, width) {
         lines.push(Line::from(Span::styled(
             line,
@@ -202,7 +201,7 @@ fn note_card(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 }
 
 fn note_queue(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    let body = section(frame, area, theme, "Cola", "", false);
+    let body = card(frame, area, theme, "Cola", "", false);
     let rows = app
         .review_queue
         .iter()
@@ -235,10 +234,9 @@ fn concept_card(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         app.code_lab.concept_index + 1,
         app.code_lab.concepts.len()
     );
-    let body = section(frame, area, theme, "Concepto", &meta, true);
+    let body = card(frame, area, theme, "Concepto", &meta, true);
     let width = body.width as usize;
     let mut lines = vec![
-        Line::from(""),
         Line::from(vec![
             Span::styled(
                 concept.concept.clone(),
@@ -313,7 +311,7 @@ fn concept_card(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 }
 
 fn concept_queue(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    let body = section(frame, area, theme, "Cola", "", false);
+    let body = card(frame, area, theme, "Cola", "", false);
     let rows = app
         .code_lab
         .concepts

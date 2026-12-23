@@ -14,7 +14,7 @@ use crate::domain::format_duration;
 use super::widgets::page_header;
 use crate::ui::UiState;
 use crate::ui::components::{
-    Breakpoint, Hint, fit, hints_line, pad, pill, section, split_columns, take_top,
+    Breakpoint, Hint, card, card_height, fit, hints_line, pad, pill, split_columns, take_top,
 };
 use crate::ui::theme::{Theme, glyph};
 
@@ -99,7 +99,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
 
     let wide = Breakpoint::of(area.width).at_least(Breakpoint::Compact);
     let (timer_area, side) = if wide {
-        let (left, right) = split_columns(body, 58, 5);
+        let (left, right) = split_columns(body, 58, 1);
         (left, Some(right))
     } else {
         (body, None)
@@ -112,6 +112,8 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
 
 fn timer(frame: &mut Frame, area: Rect, app: &App, color: Color, theme: &Theme) {
     let pomodoro = &app.pomodoro;
+    let meta = if pomodoro.running { "en marcha" } else { "" };
+    let area = card(frame, area, theme, "Temporizador", meta, pomodoro.running);
     let width = area.width as usize;
     let running = pomodoro.running;
     let active = pomodoro.session_id.is_some();
@@ -123,14 +125,11 @@ fn timer(frame: &mut Frame, area: Rect, app: &App, color: Color, theme: &Theme) 
         0.0
     };
 
-    let mut lines = vec![
-        Line::from(""),
-        Line::from(pill(
-            &pomodoro.phase.label().to_uppercase(),
-            theme.bg,
-            color,
-        )),
-    ];
+    let mut lines = vec![Line::from(pill(
+        &pomodoro.phase.label().to_uppercase(),
+        theme.bg,
+        color,
+    ))];
     lines.push(Line::from(""));
     let clock = format_clock(pomodoro.remaining_seconds);
     if width >= 36 && area.height >= 16 {
@@ -229,9 +228,10 @@ fn timer(frame: &mut Frame, area: Rect, app: &App, color: Color, theme: &Theme) 
 
 fn context(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let pomodoro = &app.pomodoro;
-    let width = area.width as usize;
+    let (current, rest) = take_top(area, card_height(6));
+    let body = card(frame, current, theme, "Actividad actual", "", false);
+    let width = body.width as usize;
     let label = 12;
-    let body = section(frame, area, theme, "Actividad actual", "", false);
     let mut lines = Vec::new();
     match &pomodoro.label {
         Some(label_text) => {
@@ -291,11 +291,9 @@ fn context(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             theme.faint(),
         ),
     ]));
-    let height = lines.len() as u16 + 1;
-    let (used, rest) = take_top(body, height);
-    frame.render_widget(Paragraph::new(lines), used);
+    frame.render_widget(Paragraph::new(lines), body);
 
-    let history = section(frame, rest, theme, "Historial", "", false);
+    let history = card(frame, rest, theme, "Historial", "", false);
     let mut lines = Vec::new();
     if app.pomodoro_history.is_empty() {
         lines.push(Line::from(Span::styled(
