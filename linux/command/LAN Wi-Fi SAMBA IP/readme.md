@@ -40,3 +40,26 @@ netsh wlan show profile "name_red" key=clear
 |nbtscan ip_addr: |resolucion de nombre de red bios.|
 |nmblookup -A ip_addr: |resolucion de nombre de red bios|
 |smbclient -L ip_addr/hostname: |mostrar acciones remotadas de un host en windows|
+
+## Equivalentes actuales
+
+`ifconfig`, `route` y `netstat` pertenecen a paquetes antiguos que muchas
+distribuciones ya no instalan. Hoy se usan `ip` y `ss`:
+
+|Antes|Ahora|Para qué|
+|--|--|--|
+|`ifconfig`|`ip addr`|ver las direcciones IP|
+|`ifconfig eth0 up`|`sudo ip link set eth0 up`|activar una interfaz|
+|`route -n`|`ip route`|ver las rutas|
+|`netstat -tupl`|`sudo ss -tulpn`|ver los puertos en escucha y sus procesos|
+|`iwlist scan`|`nmcli device wifi list`|ver redes Wi-Fi (con NetworkManager)|
+
+El nombre `eth0` también suele ser distinto, por ejemplo `enp3s0`: consúltalo con
+`ip link`.
+
+## Diagnosticar una conexión, en orden
+
+1. `ip addr`: ¿tengo una dirección IP?
+2. `ping 192.168.1.1`: ¿llego al router? Usa la puerta de enlace de `ip route`.
+3. `ping 1.1.1.1`: ¿llego a Internet?
+4. `ping example.com`: si solo falla este, el problema es el DNS.
