@@ -273,6 +273,11 @@ impl UiState {
                 let attempts = Some((workspace.exercise.id, workspace.progress.attempts));
                 if self.last_attempts != attempts {
                     self.last_attempts = attempts;
+                    if let (Some(editor), Some(result)) = (&mut self.editor, &workspace.result)
+                        && editor.code() == workspace.code
+                    {
+                        editor.set_error_lines(result.compile_error_lines());
+                    }
                     self.output_expanded = true;
                     self.output_scroll = 0;
                 }

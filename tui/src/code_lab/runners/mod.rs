@@ -96,6 +96,28 @@ impl RunOutcome {
                 }
             })
     }
+
+    /// Líneas del código (desde 1) con errores de compilación, en orden.
+    ///
+    /// Reconoce el formato `Archivo(línea,columna): error CÓDIGO: …`.
+    pub fn compile_error_lines(&self) -> Vec<usize> {
+        let mut lines: Vec<usize> = if self.compile_ok == Some(false) {
+            self.first_error()
+                .unwrap_or("")
+                .lines()
+                .filter_map(|text| {
+                    let (location, _) = text.split_once("): error ")?;
+                    let (_, position) = location.rsplit_once('(')?;
+                    position.split(',').next()?.trim().parse().ok()
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        lines.sort_unstable();
+        lines.dedup();
+        lines
+    }
 }
 
 impl From<&RunOutcome> for AttemptSummary {
@@ -137,6 +159,37 @@ pub fn normalize_output(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn compile_errors_point_to_their_lines_once() {
+        use crate::code_lab::domain::ExecutionPhase;
+
+        let mut outcome = RunOutcome {
+            status: AttemptStatus::Failed,
+            sdk_version: None,
+            compile_ok: Some(false),
+            tests_passed: 0,
+            tests_total: 1,
+            duration_ms: 1,
+            executions: vec![ExecutionResult {
+                phase: ExecutionPhase::Build,
+                command: "dotnet build".into(),
+                exit_code: Some(1),
+                stdout: "/x/Program.cs(7,2): error CS1002: falta ;\n\
+                         /x/Program.cs(3,1): warning CS0168: sin usar\n\
+                         /x/Program.cs(2,9): error CS0103: Foo(1,2): error raro\n\
+                         /x/Program.cs(7,2): error CS1002: falta ;\n"
+                    .into(),
+                stderr: String::new(),
+                duration_ms: 1,
+            }],
+            cases: Vec::new(),
+        };
+        assert_eq!(outcome.compile_error_lines(), vec![2, 7]);
+        // Un fallo en los casos no es un error de compilación.
+        outcome.compile_ok = Some(true);
+        assert!(outcome.compile_error_lines().is_empty());
+    }
 
     #[test]
     fn normalizes_only_trailing_whitespace() {

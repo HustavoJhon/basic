@@ -16,6 +16,7 @@ use unicode_width::UnicodeWidthChar;
 
 use crate::ui::Theme;
 use crate::ui::syntax::{self, Lang, LineState};
+use crate::ui::theme::glyph;
 
 const TAB: usize = 4;
 
@@ -27,6 +28,8 @@ pub struct CodeEditor {
     lang: Lang,
     baseline: String,
     dirty: bool,
+    /// Líneas (desde 1) que el compilador marcó en la última ejecución.
+    error_lines: Vec<usize>,
     top: Cell<usize>,
     left: Cell<usize>,
 }
@@ -42,6 +45,7 @@ impl CodeEditor {
             lang: Lang::from_name(language),
             baseline: code.to_string(),
             dirty: false,
+            error_lines: Vec::new(),
             top: Cell::new(0),
             left: Cell::new(0),
         }
@@ -52,6 +56,7 @@ impl CodeEditor {
         self.textarea = build_textarea(code);
         self.baseline = code.to_string();
         self.dirty = false;
+        self.error_lines.clear();
         self.top.set(0);
         self.left.set(0);
     }
@@ -92,6 +97,12 @@ impl CodeEditor {
         self.dirty = false;
     }
 
+    /// Marca líneas con error. Se olvidan al editar, porque dejan de
+    /// corresponder al código que se compiló.
+    pub fn set_error_lines(&mut self, lines: Vec<usize>) {
+        self.error_lines = lines;
+    }
+
     pub fn baseline(&self) -> &str {
         &self.baseline
     }
@@ -117,6 +128,7 @@ impl CodeEditor {
         self.textarea.input(key);
         if self.code() != before {
             self.dirty = self.code() != self.baseline;
+            self.error_lines.clear();
         }
         true
     }
@@ -164,7 +176,12 @@ impl CodeEditor {
             let index = top + row;
             let y = area.y + row as u16;
             let current = index == cursor_row && focused;
-            let line_bg = if current { theme.surface } else { theme.bg };
+            let failed = self.error_lines.contains(&(index + 1));
+            let line_bg = match (failed, current) {
+                (true, _) => theme.syntax.error_line,
+                (false, true) => theme.syntax.current_line,
+                (false, false) => theme.bg,
+            };
             // Fondo de la fila.
             for x in area.left()..area.right() {
                 if let Some(cell) = buffer.cell_mut((x, y)) {
@@ -182,7 +199,12 @@ impl CodeEditor {
                 }
                 continue;
             };
-            let number_style = if index == cursor_row {
+            let number_style = if failed {
+                Style::default()
+                    .fg(theme.red)
+                    .bg(line_bg)
+                    .add_modifier(Modifier::BOLD)
+            } else if index == cursor_row {
                 Style::default()
                     .fg(theme.primary)
                     .bg(line_bg)
@@ -193,7 +215,12 @@ impl CodeEditor {
             buffer.set_string(
                 area.x,
                 y,
-                format!("{:>width$}  ", index + 1, width = gutter - 2),
+                format!(
+                    "{:>width$} {}",
+                    index + 1,
+                    if failed { glyph::VRULE } else { " " },
+                    width = gutter - 2
+                ),
                 number_style,
             );
 
@@ -227,7 +254,7 @@ impl CodeEditor {
                     break;
                 }
                 if is_selected(selection, index, source) {
-                    style = style.bg(theme.elevated);
+                    style = style.bg(theme.syntax.selection);
                 }
                 if index == cursor_row && source == cursor_col {
                     style = cursor_style(theme, editing, style);
@@ -323,6 +350,31 @@ mod tests {
             .draw(|frame| editor.render(frame, frame.area(), true, editing))
             .unwrap();
         crate::ui::snapshot::buffer_to_text(terminal.backend().buffer())
+    }
+
+    #[test]
+    fn error_lines_are_marked_until_the_code_changes() {
+        let mut editor = CodeEditor::new("csharp", "int a;\nint b", theme());
+        editor.set_error_lines(vec![2]);
+        let background = |editor: &CodeEditor| {
+            let mut terminal = Terminal::new(TestBackend::new(20, 3)).unwrap();
+            terminal
+                .draw(|frame| editor.render(frame, frame.area(), true, false))
+                .unwrap();
+            let buffer = terminal.backend().buffer();
+            (buffer[(19, 0)].bg, buffer[(19, 1)].bg)
+        };
+        let syntax = theme().syntax;
+        assert_eq!(
+            background(&editor),
+            (syntax.current_line, syntax.error_line)
+        );
+
+        // Mover el cursor conserva la marca; escribir la quita.
+        editor.handle_key(key(KeyCode::Right, KeyModifiers::NONE));
+        assert_eq!(background(&editor).1, syntax.error_line);
+        editor.handle_key(key(KeyCode::Char('x'), KeyModifiers::NONE));
+        assert_eq!(background(&editor).1, theme().bg);
     }
 
     #[test]

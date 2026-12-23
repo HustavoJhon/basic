@@ -483,10 +483,18 @@ fn output(
         if let Some(error) = result.first_error() {
             lines.push(Line::from(""));
             for text in compiler_messages(error).iter().take(12) {
+                // Rojo solo para los errores; el resto acompaña en segundo plano.
+                let (rule, style) = if text.contains(": error ") {
+                    (theme.error(), theme.text())
+                } else if text.contains(": warning ") {
+                    (theme.fg(theme.warning), theme.muted())
+                } else {
+                    (theme.rule(), theme.muted())
+                };
                 for chunk in wrap(text.trim_end(), width.saturating_sub(2)) {
                     lines.push(Line::from(vec![
-                        Span::styled("│ ", theme.error()),
-                        Span::styled(chunk, Style::default().fg(theme.fg)),
+                        Span::styled("│ ", rule),
+                        Span::styled(chunk, style),
                     ]));
                 }
             }
