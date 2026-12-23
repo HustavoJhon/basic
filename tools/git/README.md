@@ -2,6 +2,20 @@
 
 Notas rápidas sobre control de versiones con Git.
 
+Para trabajar con ramas y resolver conflictos, sigue con
+[ramas y flujo de trabajo](ramas_y_flujo.md).
+
+## Las cuatro zonas de Git
+
+```text
+Carpeta ──git add──▶ Staging ──git commit──▶ Repositorio ──git push──▶ Remoto
+```
+
+1. **Carpeta de trabajo:** los archivos que editas.
+2. **Staging:** lo que entrará en el próximo commit.
+3. **Repositorio local:** el historial en tu equipo.
+4. **Remoto:** la copia compartida, por ejemplo en GitHub.
+
 ## Comandos útiles
 
 ```bash
