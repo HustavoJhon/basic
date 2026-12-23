@@ -12,12 +12,13 @@ use ratatui::widgets::Paragraph;
 
 use crate::app::{App, QuickTarget};
 use crate::code_lab::domain::{DailyGoal, ItemType};
-use crate::domain::format_duration;
+use crate::domain::{ActivityDay, format_duration};
 
 use super::widgets::{self, heatmap, learning_badge, longest_streak, page_header, relative_day};
 use crate::ui::UiState;
 use crate::ui::components::{
-    self, Breakpoint, Hint, Row, fit, list, pad, progress, section, split_columns, take_top,
+    self, Breakpoint, Hint, Row, STAT_HEIGHT, Stat, card, card_height, fit, list, pad, progress,
+    sparkline, split_columns, stat_row, take_bottom, take_top,
 };
 use crate::ui::theme::{Theme, glyph};
 
@@ -45,29 +46,19 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     } else {
         format!("{}, {name}", widgets::greeting())
     };
-    let mut subtitle = Vec::new();
-    if app.stats.streak_days > 0 {
-        subtitle.push(Span::styled(
-            format!("{} días de racha", app.stats.streak_days),
-            Style::default().fg(theme.green),
-        ));
-        subtitle.push(Span::styled(format!(" {} ", glyph::SEP), theme.faint()));
-    }
-    subtitle.push(Span::styled(
-        format!(
-            "{} estudiados hoy",
-            format_duration(app.stats.study_seconds_today)
-        ),
-        theme.muted(),
-    ));
     let due = app.stats.due + app.code_lab.stats.concepts_due as i64;
-    if due > 0 {
-        subtitle.push(Span::styled(format!(" {} ", glyph::SEP), theme.faint()));
-        subtitle.push(Span::styled(
-            format!("{due} repasos pendientes"),
-            Style::default().fg(theme.purple),
-        ));
-    }
+    let subtitle = if due > 0 {
+        vec![
+            Span::styled("Tienes ", theme.muted()),
+            Span::styled(format!("{due} repasos"), theme.fg(theme.purple)),
+            Span::styled(" esperando.", theme.muted()),
+        ]
+    } else {
+        vec![Span::styled(
+            "Todo al día. ¿Qué aprendemos hoy?",
+            theme.muted(),
+        )]
+    };
     let right = if breakpoint.at_least(Breakpoint::Compact) {
         vec![Span::styled(widgets::long_date(), theme.muted())]
     } else {
@@ -75,28 +66,110 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     };
     let body = page_header(frame, area, theme, &title, subtitle, right);
 
+    // Las métricas solo aparecen si dejan sitio a lo demás.
+    let body = if body.height >= 20 {
+        let (tiles, rest) = take_top(body, STAT_HEIGHT);
+        let stats = summary(app, theme);
+        let visible = if breakpoint == Breakpoint::Tiny { 2 } else { 4 };
+        stat_row(frame, tiles, theme, &stats[..visible]);
+        rest
+    } else {
+        body
+    };
+
     if breakpoint.at_least(Breakpoint::Compact) {
-        let gap = if breakpoint.at_least(Breakpoint::Wide) {
-            6
-        } else {
-            4
-        };
-        let (left, right) = split_columns(body, 56, gap);
+        let (left, right) = split_columns(body, 56, 1);
         let after = draw_continue(frame, left, app, ui, theme, 8);
         let after = draw_today(frame, after, app, theme);
         draw_week(frame, after, app, theme);
         let after = draw_activity(frame, right, app, theme);
-        let after = draw_reviews(frame, after, app, theme);
-        draw_shortcuts(frame, after, theme);
+        // Los repasos absorben la altura libre; los accesos cierran la columna.
+        let (reviews, shortcuts) = if after.height >= 10 {
+            take_bottom(after, card_height(2))
+        } else {
+            (after, Rect { height: 0, ..after })
+        };
+        draw_reviews(frame, reviews, app, theme);
+        draw_shortcuts(frame, shortcuts, theme);
     } else {
         let rows = if body.height > 26 { 6 } else { 4 };
         let after = draw_continue(frame, body, app, ui, theme, rows);
         let after = draw_today(frame, after, app, theme);
-        let after = draw_reviews(frame, after, app, theme);
-        if after.height >= 9 {
-            draw_activity(frame, after, app, theme);
-        }
+        let (reviews, activity) = if after.height >= 15 {
+            take_top(after, after.height - card_height(7))
+        } else {
+            (after, Rect { height: 0, ..after })
+        };
+        draw_reviews(frame, reviews, app, theme);
+        draw_activity(frame, activity, app, theme);
     }
+}
+
+/// Las cuatro cifras que resumen el día.
+fn summary(app: &App, theme: &Theme) -> [Stat; 4] {
+    let week: Vec<i64> = last_days(app, 7)
+        .iter()
+        .map(|day| day.study_seconds)
+        .collect();
+    let mut trend = sparkline(&week, theme.chart, theme);
+    trend.push(Span::styled("  7 días", theme.faint()));
+
+    let every = app.config.pomodoro.long_break_every.max(1) as i64;
+    let done = app.stats.pomodoros_today;
+    let mut dots: Vec<Span<'static>> = (0..every)
+        .map(|index| {
+            if index < done {
+                Span::styled(format!("{} ", glyph::DOT), theme.fg(theme.red))
+            } else {
+                Span::styled(format!("{} ", glyph::RING), theme.rule())
+            }
+        })
+        .collect();
+    dots.push(Span::styled("hoy", theme.faint()));
+
+    let notes = app.stats.due;
+    let concepts = app.code_lab.stats.concepts_due as i64;
+    [
+        Stat {
+            label: "Estudio hoy",
+            value: format_duration(app.stats.study_seconds_today),
+            detail: trend,
+            color: theme.primary,
+        },
+        Stat {
+            label: "Racha",
+            value: days(app.stats.streak_days),
+            detail: vec![Span::styled(
+                format!("máximo {}", longest_streak(&app.activity)),
+                theme.faint(),
+            )],
+            color: theme.warning,
+        },
+        Stat {
+            label: "Pomodoros",
+            value: done.to_string(),
+            detail: dots,
+            color: theme.red,
+        },
+        Stat {
+            label: "Por repasar",
+            value: (notes + concepts).to_string(),
+            detail: vec![Span::styled(
+                format!("{notes} notas {} {concepts} conceptos", glyph::SEP),
+                theme.faint(),
+            )],
+            color: theme.purple,
+        },
+    ]
+}
+
+fn days(count: i64) -> String {
+    format!("{count} {}", if count == 1 { "día" } else { "días" })
+}
+
+/// Últimos `count` días de actividad, del más antiguo al actual.
+fn last_days(app: &App, count: usize) -> &[ActivityDay] {
+    &app.activity[app.activity.len().saturating_sub(count)..]
 }
 
 fn draw_continue(
@@ -108,9 +181,9 @@ fn draw_continue(
     max_rows: u16,
 ) -> Rect {
     let targets = continue_targets(app);
-    let body = section(frame, area, theme, "Continuar", "Enter abre", true);
-    let rows_height = (targets.len() as u16).clamp(1, max_rows).min(body.height);
-    let (list_area, rest) = take_top(body, rows_height + 1);
+    let rows = (targets.len() as u16).clamp(1, max_rows);
+    let (area, rest) = take_top(area, card_height(rows));
+    let list_area = card(frame, area, theme, "Continuar", "Enter abre", true);
     if targets.is_empty() {
         frame.render_widget(
             Paragraph::new(Span::styled(
@@ -151,7 +224,11 @@ fn draw_continue(
                     .iter()
                     .find(|document| document.id == *id)
                     .expect("documento reciente");
-                let mut right = vec![Span::styled(document.location(), theme.faint())];
+                // El título importa más que la ruta: sin ancho, la ruta sobra.
+                let mut right = Vec::new();
+                if list_area.width >= 72 {
+                    right.push(Span::styled(document.location(), theme.faint()));
+                }
                 if let Some(opened) = document.last_opened_at {
                     right.push(Span::styled(
                         format!("  {}", relative_day(opened)),
@@ -191,43 +268,15 @@ fn draw_today(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) -> Rect {
     if area.height < 3 {
         return Rect { height: 0, ..area };
     }
-    let body = section(frame, area, theme, "Hoy", "", false);
+    let (area, rest) = take_top(area, card_height(2));
+    let body = card(frame, area, theme, "Objetivos de hoy", "", false);
     let label = 13;
-    let bar = (body.width as usize)
-        .saturating_sub(label + 12)
-        .clamp(6, 24);
-    let every = app.config.pomodoro.long_break_every.max(1) as i64;
-    let done = app.stats.pomodoros_today;
-    let mut dots = Vec::new();
-    for index in 0..every.max(done) {
-        let filled = index < done;
-        dots.push(Span::styled(
-            if filled { glyph::DOT } else { glyph::RING },
-            Style::default().fg(if filled { theme.red } else { theme.border }),
-        ));
-        dots.push(Span::raw(" "));
-    }
-    dots.push(Span::styled(format!(" {done}"), theme.muted()));
-    let mut lines = vec![
-        Line::from(vec![
-            Span::styled(pad("estudio", label), theme.muted()),
-            Span::styled(
-                format_duration(app.stats.study_seconds_today),
-                theme.strong(),
-            ),
-        ]),
-        Line::from(
-            std::iter::once(Span::styled(pad("pomodoros", label), theme.muted()))
-                .chain(dots)
-                .collect::<Vec<_>>(),
-        ),
-    ];
-    for goal in [&app.code_lab.daily.lessons, &app.code_lab.daily.exercises] {
-        lines.push(goal_line(goal, label, bar, theme));
-    }
-    let height = (lines.len() as u16).min(body.height);
-    let (used, rest) = take_top(body, height + 1);
-    frame.render_widget(Paragraph::new(lines), used);
+    let bar = (body.width as usize).saturating_sub(label + 8).max(6);
+    let lines: Vec<Line> = [&app.code_lab.daily.lessons, &app.code_lab.daily.exercises]
+        .into_iter()
+        .map(|goal| goal_line(goal, label, bar, theme))
+        .collect();
+    frame.render_widget(Paragraph::new(lines), body);
     rest
 }
 
@@ -260,13 +309,13 @@ fn goal_line(goal: &DailyGoal, label: usize, bar: usize, theme: &Theme) -> Line<
 
 /// Minutos de estudio de los últimos siete días.
 fn draw_week(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    if area.height < 7 {
+    if area.height < 6 {
         return;
     }
-    let days: Vec<_> = app.activity.iter().rev().take(7).rev().collect();
+    let days = last_days(app, 7);
     let total: i64 = days.iter().map(|day| day.study_seconds).sum();
     let meta = format!("{} en total", format_duration(total));
-    let body = section(frame, area, theme, "Últimos 7 días", &meta, false);
+    let body = card(frame, area, theme, "Últimos 7 días", &meta, false);
     let values: Vec<i64> = days.iter().map(|day| day.study_seconds / 60).collect();
     let labels: Vec<String> = days
         .iter()
@@ -280,21 +329,16 @@ fn draw_week(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
                 .unwrap_or_default()
         })
         .collect();
-    let height = body.height.min(6);
-    let width = body.width.min(42);
+    let bar_width = (body.width / 7).saturating_sub(3).clamp(2, 6);
     components::bar_chart(
         frame,
-        Rect {
-            height,
-            width,
-            ..body
-        },
+        body,
         theme,
         &values,
         &labels,
         theme.chart,
         Some(values.len().saturating_sub(1)),
-        2,
+        bar_width,
     );
 }
 
@@ -302,25 +346,16 @@ fn draw_activity(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) -> Rec
     if area.height < 9 {
         return area;
     }
-    let best = longest_streak(&app.activity);
-    let meta = format!("racha {} · máx {best}", app.stats.streak_days);
-    let body = section(frame, area, theme, "Actividad", &meta, false);
-    let (map, rest) = take_top(body, 8);
-    let cell = if map.width >= 30 { 2 } else { 1 };
-    heatmap(
-        frame,
-        Rect { height: 7, ..map },
-        theme,
-        &app.activity,
-        cell,
-        false,
-    );
+    let (area, rest) = take_top(area, card_height(7));
+    let body = card(frame, area, theme, "Actividad", "", false);
+    let cell = if body.width >= 30 { 2 } else { 1 };
+    heatmap(frame, body, theme, &app.activity, cell, false);
     rest
 }
 
-fn draw_reviews(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) -> Rect {
+fn draw_reviews(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     if area.height < 3 {
-        return Rect { height: 0, ..area };
+        return;
     }
     let documents = app.review_queue.len();
     let concepts = app.code_lab.concepts.len();
@@ -329,10 +364,13 @@ fn draw_reviews(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) -> Rect
     } else {
         format!("{documents} notas · {concepts} conceptos")
     };
-    let body = section(frame, area, theme, "Próximos repasos", &meta, false);
+    let body = card(frame, area, theme, "Próximos repasos", &meta, false);
     let width = body.width as usize;
+    // La última fila es la pista; las notas ceden la mitad a los conceptos.
+    let capacity = (body.height as usize).saturating_sub(1);
+    let note_rows = capacity.saturating_sub(concepts.min(capacity / 2));
     let mut lines = Vec::new();
-    for document in app.review_queue.iter().take(2) {
+    for document in app.review_queue.iter().take(note_rows) {
         lines.push(Line::from(vec![
             Span::styled(
                 format!("{} ", glyph::REVIEW),
@@ -341,8 +379,8 @@ fn draw_reviews(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) -> Rect
             Span::styled(fit(&document.title, width.saturating_sub(4)), theme.text()),
         ]));
     }
-    let remaining = 4usize.saturating_sub(lines.len());
-    for concept in app.code_lab.concepts.iter().take(remaining.min(3)) {
+    let remaining = capacity.saturating_sub(lines.len());
+    for concept in app.code_lab.concepts.iter().take(remaining) {
         lines.push(Line::from(vec![
             Span::styled(
                 format!("{} ", glyph::LOCK),
@@ -366,17 +404,14 @@ fn draw_reviews(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) -> Rect
             Span::styled(" para empezar a repasar", theme.faint()),
         ]));
     }
-    let height = (lines.len() as u16).min(body.height);
-    let (used, rest) = take_top(body, height + 1);
-    frame.render_widget(Paragraph::new(lines), used);
-    rest
+    frame.render_widget(Paragraph::new(lines), body);
 }
 
 fn draw_shortcuts(frame: &mut Frame, area: Rect, theme: &Theme) {
     if area.height < 3 {
         return;
     }
-    let body = section(frame, area, theme, "Accesos", "", false);
+    let body = card(frame, area, theme, "Accesos", "", false);
     let hints = [
         Hint::new("/", "buscar"),
         Hint::new("n", "nueva nota"),
@@ -401,5 +436,5 @@ fn draw_shortcuts(frame: &mut Frame, area: Rect, theme: &Theme) {
             )
         })
         .collect::<Vec<_>>();
-    frame.render_widget(Paragraph::new(lines), components::inset(body, 0, 0));
+    frame.render_widget(Paragraph::new(lines), body);
 }
