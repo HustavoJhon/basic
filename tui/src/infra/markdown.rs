@@ -24,6 +24,9 @@ pub struct ParsedDocument {
     pub excerpt: String,
     pub plain_text: String,
     pub tags: Vec<String>,
+    /// Campos del frontmatter que ayudan a clasificar el documento, con la
+    /// clave en inglés: `technology`, `level` y `type`.
+    pub metadata: Vec<(&'static str, String)>,
     pub links: Vec<LinkRef>,
     pub word_count: usize,
     pub is_stub: bool,
@@ -166,6 +169,7 @@ pub fn parse_document(raw: &str, relative_path: &str) -> ParsedDocument {
         is_stub: plain_text.is_empty(),
         plain_text,
         tags: tags.into_iter().collect(),
+        metadata: classification_metadata(&frontmatter),
         links,
         word_count,
         has_code,
@@ -284,6 +288,42 @@ fn split_frontmatter_tags(frontmatter: &str) -> Vec<String> {
     tags
 }
 
+/// Lee los campos de clasificación, en español o en inglés. Admite un valor,
+/// una lista en línea o una lista con guiones.
+fn classification_metadata(frontmatter: &str) -> Vec<(&'static str, String)> {
+    let mut fields: Vec<(&'static str, Vec<String>)> = Vec::new();
+    let mut collecting = false;
+    for line in frontmatter.lines() {
+        let trimmed = line.trim();
+        if let Some(item) = trimmed.strip_prefix("- ") {
+            if collecting && let Some((_, values)) = fields.last_mut() {
+                parse_tag_list(item, values);
+            }
+            continue;
+        }
+        collecting = false;
+        let Some((key, value)) = trimmed.split_once(':') else {
+            continue;
+        };
+        let key = match key.trim().to_lowercase().as_str() {
+            "technology" | "technologies" | "tecnologia" | "tecnología" | "tecnologias"
+            | "tecnologías" => "technology",
+            "level" | "nivel" | "difficulty" | "dificultad" => "level",
+            "type" | "tipo" => "type",
+            _ => continue,
+        };
+        let mut values = Vec::new();
+        parse_tag_list(value.trim(), &mut values);
+        fields.push((key, values));
+        collecting = true;
+    }
+    fields
+        .into_iter()
+        .filter(|(_, values)| !values.is_empty())
+        .map(|(key, values)| (key, values.join(", ")))
+        .collect()
+}
+
 fn parse_tag_list(value: &str, tags: &mut Vec<String>) {
     if value.is_empty() {
         return;
@@ -313,6 +353,24 @@ fn truncate(value: &str, max_chars: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn classification_fields_are_read_from_the_frontmatter() {
+        let raw = "---\ntecnologia: [Rust, \"C++\"]\nnivel: avanzado\nautor: yo\n---\n# X\n";
+        assert_eq!(
+            parse_document(raw, "x.md").metadata,
+            [
+                ("technology", "rust, c++".to_string()),
+                ("level", "avanzado".to_string())
+            ]
+        );
+        let raw = "---\ntechnology:\n  - sql\n  - docker\ntags:\n  - otra\n---\n# X\n";
+        assert_eq!(
+            parse_document(raw, "x.md").metadata,
+            [("technology", "sql, docker".to_string())]
+        );
+        assert!(parse_document("# X\n", "x.md").metadata.is_empty());
+    }
 
     #[test]
     fn extracts_title_excerpt_tags_and_links() {
