@@ -20,6 +20,11 @@ Blockchain es una tecnología de registro distribuido que permite almacenar tran
 - Tokens y NFTs.
 - Trazabilidad y registros auditables.
 
+## Sigue con
+
+[Cómo funciona una blockchain](como_funciona.md): hash, consenso, claves y un ejemplo
+en JavaScript.
+
 ## Recursos
 
 - [Ethereum Docs](https://ethereum.org/en/developers/docs/)
