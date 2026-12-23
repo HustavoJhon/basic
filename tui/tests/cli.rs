@@ -542,3 +542,49 @@ fn new_rejects_paths_outside_the_vault() {
         assert!(!output.status.success(), "«{path}» no debería crearse");
     }
 }
+
+#[test]
+fn route_reports_linked_documents_and_gaps() {
+    let temp = TempDir::new().unwrap();
+    make_vault(temp.path());
+    let folder = temp.path().join("vault/development/javascript");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("let.md"), "# let\n\nVariable de bloque.\n").unwrap();
+    let init = run({
+        let mut command = basic(temp.path());
+        command.args(["config", "init"]);
+        command
+    });
+    assert!(init.status.success(), "stderr: {}", stderr(&init));
+
+    let output = run({
+        let mut command = basic(temp.path());
+        command.args(["route", "js", "--json"]);
+        command
+    });
+    assert!(output.status.success(), "stderr: {}", stderr(&output));
+    let routes = json(&output);
+    let lessons = routes[0]["lessons"].as_array().unwrap();
+    let find = |id: &str| lessons.iter().find(|lesson| lesson["id"] == id).unwrap();
+    assert_eq!(find("javascript/let")["number"], "02.2");
+    assert_eq!(
+        find("javascript/let")["documents"][0]["path"],
+        "development/javascript/let.md"
+    );
+    assert_eq!(find("javascript/dom")["state"], "sin contenido");
+
+    let missing = run({
+        let mut command = basic(temp.path());
+        command.args(["route", "js", "--missing"]);
+        command
+    });
+    assert!(!stdout(&missing).contains("02.2 let"));
+    assert!(stdout(&missing).contains("Eventos"));
+
+    let unknown = run({
+        let mut command = basic(temp.path());
+        command.args(["route", "cobol"]);
+        command
+    });
+    assert!(!unknown.status.success());
+}

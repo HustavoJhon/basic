@@ -8,11 +8,12 @@ use anyhow::{Context, bail};
 use chrono::Utc;
 use clap::{CommandFactory, Parser};
 use serde::Serialize;
+use serde_json::json;
 
 use basic::cli::{
     Cli, CodeLabCommand, CodeLabExportArgs, CodeLabLessonsArgs, CodeLabNotesArgs, CodeLabSeedArgs,
     CodeLabStatsArgs, Command, ConfigCommand, ConfigInitArgs, ConfigShowArgs, DoctorArgs,
-    ExportFormat, IndexArgs, NewNoteArgs, PathsArgs, ReviewArgs, SearchArgs, StatsArgs,
+    ExportFormat, IndexArgs, NewNoteArgs, PathsArgs, ReviewArgs, RouteArgs, SearchArgs, StatsArgs,
 };
 use basic::code_lab::app::CodeLabService;
 use basic::code_lab::domain::ProgressReport;
@@ -22,6 +23,9 @@ use basic::infra::catalog;
 use basic::infra::index::{self, IndexReport};
 use basic::infra::notes;
 use basic::infra::sqlite::Database;
+use basic::route::{self, Availability};
+use basic::technology::TechnologyId;
+use basic::technology::library::{self, Library};
 use basic::ui;
 use basic::{BasicError, doctor, logging, paths::Paths};
 
@@ -64,6 +68,7 @@ fn run() -> anyhow::Result<u8> {
         Some(Command::Stats(args)) => run_stats(&paths, args),
         Some(Command::New(args)) => run_new(&paths, args),
         Some(Command::Review(args)) => run_review(&paths, args),
+        Some(Command::Route(args)) => run_route(&paths, args),
         Some(Command::CodeLab(args)) => match args.command {
             CodeLabCommand::Seed(args) => run_code_lab_seed(&paths, args),
             CodeLabCommand::Lessons(args) => run_code_lab_lessons(&paths, args),
@@ -254,6 +259,143 @@ fn run_review(paths: &Paths, args: ReviewArgs) -> anyhow::Result<u8> {
             println!("{}  ·  {}  ·  vence {}", document.title, document.path, due);
         }
         println!("\n{} repaso(s) pendiente(s).", documents.len());
+    }
+    Ok(0)
+}
+
+fn run_route(paths: &Paths, args: RouteArgs) -> anyhow::Result<u8> {
+    let loaded = load_valid(paths)?;
+    ensure_index(&loaded.config)?;
+    let mut database = Database::open(&loaded.config.database)
+        .with_context(|| format!("no se pudo abrir {}", loaded.config.database.display()))?;
+    library::ensure(&mut database, &loaded.config.technologies)?;
+    CodeLabService::new(&mut database).seed()?;
+    let documents = catalog::list_documents(&database, None)?;
+    let shelves = Library::load(&database, &documents)?;
+    let mut routes = route::load::load(
+        &database,
+        &loaded.config.vault,
+        &documents,
+        &shelves,
+        &mut route::load::Headings::default(),
+    )?;
+    if let Some(name) = &args.technology {
+        let id =
+            TechnologyId::parse(name).with_context(|| format!("tecnología desconocida: {name}"))?;
+        routes.retain(|route| route.id == id);
+    }
+
+    let path_of = |id: i64| {
+        documents
+            .iter()
+            .find(|document| document.id == id)
+            .map_or("", |document| document.path.as_str())
+    };
+    if args.json {
+        let output: Vec<serde_json::Value> = routes
+            .iter()
+            .map(|route| {
+                let (done, available) = route.progress();
+                let lessons: Vec<serde_json::Value> = route
+                    .lessons()
+                    .filter(|lesson| {
+                        !args.missing || lesson.availability() != Availability::Explained
+                    })
+                    .map(|lesson| {
+                        json!({
+                            "id": lesson.key.to_string(),
+                            "number": lesson.key.number(),
+                            "module": lesson.key.module().title,
+                            "stage": lesson.key.module().stage.label(),
+                            "title": lesson.key.spec().title,
+                            "state": lesson.state.label(),
+                            "documents": lesson.readings.iter().map(|reading| json!({
+                                "path": path_of(reading.document),
+                                "type": reading.kind.as_str(),
+                                "section": reading.section,
+                                "primary": reading.primary,
+                                "manual": reading.manual,
+                                "empty": reading.empty,
+                            })).collect::<Vec<_>>(),
+                            "exercises": lesson.exercises.iter()
+                                .map(|exercise| exercise.slug.as_str())
+                                .collect::<Vec<_>>(),
+                        })
+                    })
+                    .collect();
+                json!({
+                    "technology": route.id.slug(),
+                    "completed": done,
+                    "available": available,
+                    "without_explanation": route.missing(),
+                    "mastery": route.mastery().label(),
+                    "lessons": lessons,
+                    "unplaced": route.unplaced.iter().map(|id| path_of(*id)).collect::<Vec<_>>(),
+                })
+            })
+            .collect();
+        println!("{}", serde_json::to_string_pretty(&output)?);
+        return Ok(0);
+    }
+    if args.technology.is_none() {
+        for route in &routes {
+            let (done, available) = route.progress();
+            println!(
+                "{:<13} {done:>2}/{available:<2} lecciones · {:>2} sin explicación · {}",
+                route.id.name(),
+                route.missing(),
+                route.mastery().label()
+            );
+        }
+        return Ok(0);
+    }
+    for route in &routes {
+        for module in &route.modules {
+            let lessons: Vec<_> = module
+                .lessons
+                .iter()
+                .filter(|lesson| !args.missing || lesson.availability() != Availability::Explained)
+                .collect();
+            if lessons.is_empty() {
+                continue;
+            }
+            println!(
+                "{:02} {} · {}",
+                lessons[0].key.module_index() + 1,
+                module.spec.title,
+                module.spec.stage.label()
+            );
+            for lesson in lessons {
+                println!(
+                    "   {} {} · {}",
+                    lesson.key.number(),
+                    lesson.key.spec().title,
+                    lesson.state.label()
+                );
+                for reading in &lesson.readings {
+                    let section = reading
+                        .section
+                        .as_ref()
+                        .map(|title| format!(" › {title}"))
+                        .unwrap_or_default();
+                    println!("        {}{section}", path_of(reading.document));
+                }
+                if !lesson.exercises.is_empty() {
+                    let titles: Vec<&str> = lesson
+                        .exercises
+                        .iter()
+                        .map(|exercise| exercise.title.as_str())
+                        .collect();
+                    println!("        Code Lab: {}", titles.join(", "));
+                }
+            }
+        }
+        if !route.unplaced.is_empty() && !args.missing {
+            println!("Fuera de la ruta");
+            for id in &route.unplaced {
+                println!("        {}", path_of(*id));
+            }
+        }
     }
     Ok(0)
 }

@@ -38,8 +38,22 @@ pub enum Command {
     New(NewNoteArgs),
     /// Lista los documentos pendientes de repaso
     Review(ReviewArgs),
+    /// Muestra la ruta de una tecnología: módulos, lecciones y documentos
+    Route(RouteArgs),
     /// Gestiona Code Lab: catálogo, lecciones y práctica
     CodeLab(CodeLabArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct RouteArgs {
+    /// Tecnología, por ejemplo `javascript`; sin ella, resume todas
+    pub technology: Option<String>,
+    /// Muestra solo las lecciones que todavía no tienen explicación
+    #[arg(long, requires = "technology")]
+    pub missing: bool,
+    /// Emite la ruta como JSON
+    #[arg(long)]
+    pub json: bool,
 }
 
 #[derive(Debug, Args)]
