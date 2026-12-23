@@ -2,6 +2,9 @@
 
 Notas sobre interfaces de programación de aplicaciones (APIs).
 
-## Contenido
+## Orden de lectura
 
-- [what_is.md](what_is.md): qué es una API, tipos, REST, códigos HTTP y consideraciones de seguridad.
+1. [Qué es una API](what_is.md): conceptos, REST y códigos HTTP.
+2. [Estilos de API](estilos.md): los cinco más usados y cuándo elegir cada uno.
+3. [Diseñar una API REST](diseno_rest.md): rutas, errores, paginación y versiones.
+4. [Autenticación](autenticacion.md): API keys, sesiones, JWT y OAuth 2.0.
