@@ -52,8 +52,8 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         };
         let sidebar = Rect { width, ..body };
         let rest = Rect {
-            x: body.x + width + 1,
-            width: body.width.saturating_sub(width + 1),
+            x: body.x + width + 3,
+            width: body.width.saturating_sub(width + 3),
             ..body
         };
         (Some(sidebar), rest)

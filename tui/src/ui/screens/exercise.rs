@@ -79,8 +79,8 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         ..top
     };
     let editor_area = Rect {
-        x: top.x + left_width + 1,
-        width: top.width.saturating_sub(left_width + 1),
+        x: top.x + left_width + 3,
+        width: top.width.saturating_sub(left_width + 3),
         ..top
     };
     problem(frame, problem_area, app, workspace, ui, theme);
