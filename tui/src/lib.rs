@@ -14,6 +14,7 @@ pub mod error;
 pub mod infra;
 pub mod logging;
 pub mod paths;
+pub mod route;
 pub mod technology;
 pub mod ui;
 

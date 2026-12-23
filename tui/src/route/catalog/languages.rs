@@ -1,0 +1,817 @@
+//! Rutas del resto de lenguajes de programación.
+
+use crate::route::Stage::{Advanced, Basic, Fundamentals, Intermediate, Projects};
+use crate::route::{ModuleSpec, lesson, module};
+
+pub const CSHARP: &[ModuleSpec] = &[
+    module(
+        "fundamentos",
+        "Fundamentos",
+        Fundamentals,
+        &[lesson(
+            "primer-programa",
+            "Tu primer programa",
+            "Qué compone un proyecto de consola y dónde empieza a ejecutarse.",
+            &["SDK", "proyecto", "punto de entrada"],
+            &["primer programa", "introduccion"],
+        )
+        .lab("primer-programa")],
+    ),
+    module(
+        "variables",
+        "Variables y tipos de datos",
+        Fundamentals,
+        &[lesson(
+            "variables",
+            "Variables, tipos y conversiones",
+            "Declarar valores, convertir texto en números y leer la entrada.",
+            &["var", "int.Parse", "stdin"],
+            &["variables y tipos", "variables", "tipos"],
+        )
+        .lab("variables-y-tipos")
+        .practice(&["suma-dos-numeros", "saludo-nombre"])],
+    ),
+    module(
+        "control",
+        "Control de flujo",
+        Basic,
+        &[lesson(
+            "control-de-flujo",
+            "Condiciones y bucles",
+            "Decidir y repetir con if, switch, for y foreach.",
+            &["if", "switch", "foreach"],
+            &["control de flujo", "condicionales", "bucles"],
+        )
+        .lab("control-de-flujo")
+        .practice(&["numero-par"])],
+    ),
+    module(
+        "metodos",
+        "Métodos y colecciones",
+        Basic,
+        &[lesson(
+            "metodos",
+            "Métodos y colecciones",
+            "Reutilizar código y trabajar con listas y diccionarios.",
+            &["método", "List", "Dictionary"],
+            &["metodos y colecciones", "metodos", "colecciones"],
+        )
+        .lab("metodos-y-colecciones")
+        .practice(&["maximo-tres", "invertir-cadena"])],
+    ),
+    module(
+        "pruebas",
+        "Entradas y pruebas",
+        Basic,
+        &[lesson(
+            "entradas",
+            "Entradas y pruebas automáticas",
+            "Escribir programas que otro programa pueda comprobar.",
+            &["casos de prueba", "salida exacta"],
+            &["pruebas automaticas", "entradas"],
+        )
+        .lab("entradas-y-pruebas")
+        .practice(&["frecuencias-palabras"])],
+    ),
+    module(
+        "poo",
+        "Programación orientada a objetos",
+        Intermediate,
+        &[
+            lesson(
+                "clases",
+                "Clases, propiedades y records",
+                "Modelar datos y comportamiento.",
+                &["class", "propiedades", "record"],
+                &["clases", "poo"],
+            ),
+            lesson(
+                "interfaces",
+                "Herencia e interfaces",
+                "Contratos y especialización.",
+                &["interface", "override", "abstract"],
+                &["interfaces", "herencia"],
+            ),
+        ],
+    ),
+    module(
+        "errores",
+        "Excepciones",
+        Intermediate,
+        &[lesson(
+            "excepciones",
+            "Excepciones",
+            "Señalar y tratar los fallos.",
+            &["try", "throw", "using"],
+            &["excepciones"],
+        )],
+    ),
+    module(
+        "linq",
+        "LINQ",
+        Intermediate,
+        &[lesson(
+            "linq",
+            "Consultas con LINQ",
+            "Filtrar, agrupar y ordenar colecciones.",
+            &["Where", "Select", "GroupBy"],
+            &["linq"],
+        )],
+    ),
+    module(
+        "async",
+        "Asincronía",
+        Advanced,
+        &[lesson(
+            "async",
+            "async, await y Task",
+            "Esperar sin bloquear.",
+            &["Task", "await", "CancellationToken"],
+            &["async await", "asincronia"],
+        )],
+    ),
+    module(
+        "proyectos",
+        "Proyectos integradores",
+        Projects,
+        &[lesson(
+            "api",
+            "Una API con ASP.NET",
+            "Servicio web con validación y persistencia.",
+            &["controlador", "inyección de dependencias"],
+            &["aspnet", "api"],
+        )],
+    ),
+];
+
+pub const PHP: &[ModuleSpec] = &[
+    module(
+        "fundamentos",
+        "Fundamentos",
+        Fundamentals,
+        &[
+            lesson(
+                "fundamentos",
+                "PHP y cómo se ejecuta",
+                "Qué es PHP y cómo probarlo en la terminal y en el navegador.",
+                &["servidor", "CLI", "<?php"],
+                &["fundamentos"],
+            ),
+            lesson(
+                "variables",
+                "Variables y tipos",
+                "El signo $, los tipos y la interpolación de texto.",
+                &["$variable", "tipos", "interpolación"],
+                &["variables"],
+            )
+            .within("fundamentos", "variables y tipos"),
+            lesson(
+                "comparar",
+                "Comparar valores",
+                "Diferencias entre == y ===.",
+                &["===", "conversión implícita"],
+                &["comparar", "operadores"],
+            )
+            .within("fundamentos", "comparar"),
+        ],
+    ),
+    module(
+        "control",
+        "Control de flujo",
+        Basic,
+        &[
+            lesson(
+                "condicionales",
+                "Condicionales",
+                "if, match y valores por defecto.",
+                &["if", "match", "??"],
+                &["condicionales"],
+            )
+            .within("fundamentos", "condicionales"),
+            lesson(
+                "arreglos",
+                "Arreglos",
+                "Listas y arreglos asociativos con foreach.",
+                &["array", "clave", "foreach"],
+                &["arreglos", "arrays"],
+            )
+            .within("fundamentos", "arreglos"),
+            lesson(
+                "funciones",
+                "Funciones",
+                "Parámetros con tipo y valores de retorno.",
+                &["function", "tipos", "return"],
+                &["funciones"],
+            )
+            .within("fundamentos", "funciones"),
+        ],
+    ),
+    module(
+        "web",
+        "PHP en la web",
+        Intermediate,
+        &[
+            lesson(
+                "formularios",
+                "Recibir un formulario",
+                "Leer, validar y escapar lo que envía el usuario.",
+                &["$_POST", "validación", "htmlspecialchars"],
+                &["web y datos", "formularios"],
+            ),
+            lesson(
+                "pdo",
+                "Base de datos con PDO",
+                "Conectar y consultar con sentencias preparadas.",
+                &["PDO", "prepare", "inyección SQL"],
+                &["pdo", "base de datos"],
+            )
+            .within("formularios", "pdo"),
+            lesson(
+                "crud",
+                "CRUD",
+                "Crear, leer, actualizar y borrar registros.",
+                &["insert", "update", "delete"],
+                &["crud"],
+            )
+            .within("formularios", "crud"),
+            lesson(
+                "sesiones",
+                "Contraseñas y sesión",
+                "Guardar el hash y recordar al usuario.",
+                &["password_hash", "$_SESSION"],
+                &["sesiones", "encriptacion contrasenas"],
+            )
+            .within("formularios", "sesion"),
+        ],
+    ),
+    module(
+        "poo",
+        "Clases y errores",
+        Intermediate,
+        &[
+            lesson(
+                "clases",
+                "Clases",
+                "Propiedades, constructor y visibilidad.",
+                &["class", "private", "constructor"],
+                &["clases", "poo"],
+            )
+            .within("fundamentos", "clases"),
+            lesson(
+                "errores",
+                "Errores y excepciones",
+                "Capturar fallos y registrar lo ocurrido.",
+                &["try", "catch", "Throwable"],
+                &["errores"],
+            )
+            .within("fundamentos", "errores"),
+            lesson(
+                "composer",
+                "Composer",
+                "Dependencias y carga automática.",
+                &["composer.json", "autoload"],
+                &["composer"],
+            )
+            .within("fundamentos", "composer"),
+        ],
+    ),
+    module(
+        "seguridad",
+        "Seguridad y transacciones",
+        Advanced,
+        &[
+            lesson(
+                "seguridad",
+                "Los fallos de seguridad más típicos",
+                "Inyección SQL, XSS y CSRF.",
+                &["XSS", "CSRF", "inyección"],
+                &["seguridad"],
+            )
+            .within("formularios", "seguridad"),
+            lesson(
+                "transacciones",
+                "Transacciones",
+                "Varias operaciones que se cumplen todas o ninguna.",
+                &["beginTransaction", "commit", "rollBack"],
+                &["transacciones"],
+            )
+            .within("formularios", "transacciones"),
+        ],
+    ),
+    module(
+        "proyectos",
+        "Proyectos integradores",
+        Projects,
+        &[
+            lesson(
+                "tienda-mvc",
+                "Tienda con MVC, login y carrito",
+                "Un proyecto completo: rutas, controladores, modelos y base de datos.",
+                &["MVC", "sesión", "carrito"],
+                &["template zay shop", "task"],
+            ),
+            lesson(
+                "tienda-codigo",
+                "El código del proyecto por dentro",
+                "Informes técnicos y guías del proyecto de la tienda.",
+                &["controlador", "modelo", "vista"],
+                &[
+                    "code explanations",
+                    "implementation summary",
+                    "guia comandos db docker",
+                    "verificar compra simple",
+                ],
+            ),
+        ],
+    ),
+];
+
+pub const PYTHON: &[ModuleSpec] = &[
+    module(
+        "fundamentos",
+        "Fundamentos",
+        Fundamentals,
+        &[
+            lesson(
+                "primeros-pasos",
+                "Primeros pasos",
+                "Intérprete, scripts y entornos virtuales.",
+                &["intérprete", "venv", "indentación"],
+                &["introduccion", "primeros pasos"],
+            ),
+            lesson(
+                "variables",
+                "Variables y tipos",
+                "Números, texto, booleanos y conversiones.",
+                &["int", "str", "bool"],
+                &["variables"],
+            ),
+        ],
+    ),
+    module(
+        "control",
+        "Control de flujo",
+        Basic,
+        &[
+            lesson(
+                "condicionales",
+                "Condicionales y bucles",
+                "if, for, while y range.",
+                &["if", "for", "range"],
+                &["condicionales", "bucles"],
+            ),
+            lesson(
+                "funciones",
+                "Funciones",
+                "Argumentos, valores por defecto y retorno.",
+                &["def", "return", "*args"],
+                &["funciones"],
+            ),
+            lesson(
+                "colecciones",
+                "Listas, diccionarios y conjuntos",
+                "Elegir la colección adecuada y recorrerla.",
+                &["list", "dict", "comprehension"],
+                &["listas", "colecciones"],
+            ),
+        ],
+    ),
+    module(
+        "estructura",
+        "Módulos, errores y clases",
+        Intermediate,
+        &[
+            lesson(
+                "modulos",
+                "Módulos y paquetes",
+                "Organizar el código e instalar dependencias.",
+                &["import", "pip"],
+                &["modulos"],
+            ),
+            lesson(
+                "errores",
+                "Excepciones y archivos",
+                "Tratar fallos y cerrar recursos.",
+                &["try", "with"],
+                &["excepciones"],
+            ),
+            lesson(
+                "clases",
+                "Clases",
+                "Modelar datos con comportamiento.",
+                &["class", "__init__", "dataclass"],
+                &["clases", "poo"],
+            ),
+        ],
+    ),
+    module(
+        "avanzado",
+        "Conceptos avanzados",
+        Advanced,
+        &[
+            lesson(
+                "generadores",
+                "Generadores y decoradores",
+                "Secuencias perezosas y funciones que envuelven a otras.",
+                &["yield", "decorador"],
+                &["generadores", "decoradores"],
+            ),
+            lesson(
+                "asyncio",
+                "Concurrencia con asyncio",
+                "Muchas esperas a la vez en un solo hilo.",
+                &["async", "await"],
+                &["asyncio"],
+            ),
+        ],
+    ),
+    module(
+        "proyectos",
+        "Proyectos integradores",
+        Projects,
+        &[lesson(
+            "flask-kubernetes",
+            "Flask en Azure Kubernetes",
+            "Empaquetar una aplicación web y desplegarla en un clúster.",
+            &["Flask", "contenedor", "Kubernetes"],
+            &["flask azure kubernetes", "flask"],
+        )],
+    ),
+];
+
+pub const CPP: &[ModuleSpec] = &[
+    module(
+        "fundamentos",
+        "Fundamentos",
+        Fundamentals,
+        &[
+            lesson(
+                "introduccion",
+                "Qué es C++ y sus herramientas",
+                "Características, compilador y estructura de un programa.",
+                &["compilador", "main", "#include"],
+                &["codigofacilito", "introduccion"],
+            ),
+            lesson(
+                "variables",
+                "Variables y tipos",
+                "Tipos básicos, inicialización y constantes.",
+                &["int", "auto", "const"],
+                &["variables"],
+            ),
+        ],
+    ),
+    module(
+        "control",
+        "Control de flujo",
+        Basic,
+        &[
+            lesson(
+                "control",
+                "Condicionales y bucles",
+                "Decidir y repetir.",
+                &["if", "for", "while"],
+                &["condicionales", "bucles"],
+            ),
+            lesson(
+                "funciones",
+                "Funciones",
+                "Paso por valor y por referencia.",
+                &["referencia &", "sobrecarga"],
+                &["funciones"],
+            ),
+            lesson(
+                "vectores",
+                "Arrays, vector y string",
+                "Colecciones de la biblioteca estándar.",
+                &["std::vector", "std::string"],
+                &["vectores", "arrays"],
+            ),
+        ],
+    ),
+    module(
+        "memoria",
+        "Memoria y objetos",
+        Intermediate,
+        &[
+            lesson(
+                "punteros",
+                "Punteros y memoria",
+                "Direcciones, montón y pila.",
+                &["puntero", "new", "delete"],
+                &["punteros"],
+            ),
+            lesson(
+                "clases",
+                "Clases y RAII",
+                "Recursos ligados a la vida de un objeto.",
+                &["constructor", "destructor", "RAII"],
+                &["clases"],
+            ),
+        ],
+    ),
+    module(
+        "avanzado",
+        "Conceptos avanzados",
+        Advanced,
+        &[
+            lesson(
+                "smart-pointers",
+                "Punteros inteligentes y movimiento",
+                "Propiedad explícita sin delete.",
+                &["unique_ptr", "shared_ptr", "std::move"],
+                &["punteros inteligentes"],
+            ),
+            lesson(
+                "plantillas",
+                "Plantillas y STL",
+                "Código genérico y algoritmos estándar.",
+                &["template", "algorithm"],
+                &["plantillas", "templates"],
+            ),
+        ],
+    ),
+];
+
+pub const RUST: &[ModuleSpec] = &[
+    module(
+        "fundamentos",
+        "Fundamentos",
+        Fundamentals,
+        &[
+            lesson(
+                "cargo",
+                "Cargo y el primer programa",
+                "Crear, compilar y ejecutar un proyecto.",
+                &["cargo", "crate", "main"],
+                &["cargo", "introduccion"],
+            ),
+            lesson(
+                "variables",
+                "Variables, mutabilidad y tipos",
+                "let, mut y los tipos escalares.",
+                &["let", "mut", "inferencia"],
+                &["variables"],
+            ),
+            lesson(
+                "control",
+                "Control de flujo y funciones",
+                "if como expresión, bucles y retorno.",
+                &["if", "loop", "fn"],
+                &["control de flujo", "funciones"],
+            ),
+        ],
+    ),
+    module(
+        "ownership",
+        "Ownership",
+        Basic,
+        &[
+            lesson(
+                "ownership",
+                "Ownership",
+                "Cada valor tiene un dueño y se libera con él.",
+                &["dueño", "move", "drop"],
+                &["ownership"],
+            ),
+            lesson(
+                "borrowing",
+                "Préstamos y slices",
+                "Usar un valor sin quedárselo.",
+                &["&", "&mut", "slice"],
+                &["borrowing", "prestamos"],
+            ),
+        ],
+    ),
+    module(
+        "tipos",
+        "Modelar datos",
+        Basic,
+        &[
+            lesson(
+                "structs",
+                "Structs y métodos",
+                "Agrupar datos y darles comportamiento.",
+                &["struct", "impl"],
+                &["structs"],
+            ),
+            lesson(
+                "enums",
+                "Enums y pattern matching",
+                "Estados imposibles que no compilan.",
+                &["enum", "match", "Option"],
+                &["enums", "pattern matching"],
+            ),
+        ],
+    ),
+    module(
+        "errores",
+        "Errores y colecciones",
+        Intermediate,
+        &[
+            lesson(
+                "errores",
+                "Result y el operador ?",
+                "Errores como valores.",
+                &["Result", "?", "panic"],
+                &["errores"],
+            ),
+            lesson(
+                "colecciones",
+                "Vec, String y HashMap",
+                "Colecciones de la biblioteca estándar.",
+                &["Vec", "String", "HashMap"],
+                &["colecciones"],
+            ),
+            lesson(
+                "traits",
+                "Traits y genéricos",
+                "Comportamiento compartido con tipos distintos.",
+                &["trait", "genérico", "dyn"],
+                &["traits"],
+            ),
+        ],
+    ),
+    module(
+        "avanzado",
+        "Conceptos avanzados",
+        Advanced,
+        &[
+            lesson(
+                "lifetimes",
+                "Lifetimes",
+                "Cuánto vive una referencia.",
+                &["'a", "elisión"],
+                &["lifetimes"],
+            ),
+            lesson(
+                "concurrencia",
+                "Concurrencia y async",
+                "Hilos, canales y futuros.",
+                &["Send", "Arc", "async"],
+                &["concurrencia", "async"],
+            ),
+        ],
+    ),
+];
+
+pub const TYPESCRIPT: &[ModuleSpec] = &[
+    module(
+        "fundamentos",
+        "Fundamentos",
+        Fundamentals,
+        &[
+            lesson(
+                "introduccion",
+                "Qué aporta TypeScript",
+                "Compilar, comprobar y configurar un proyecto.",
+                &["tsc", "tsconfig", "strict"],
+                &["introduccion"],
+            ),
+            lesson(
+                "tipos",
+                "Tipos básicos e inferencia",
+                "Anotar solo lo necesario.",
+                &["string", "number", "inferencia"],
+                &["tipos"],
+            ),
+        ],
+    ),
+    module(
+        "modelar",
+        "Modelar datos",
+        Basic,
+        &[
+            lesson(
+                "interfaces",
+                "Interfaces y type",
+                "Describir la forma de un objeto.",
+                &["interface", "type", "opcional"],
+                &["interfaces"],
+            ),
+            lesson(
+                "uniones",
+                "Uniones y narrowing",
+                "Valores que pueden ser de varios tipos.",
+                &["unión", "typeof", "discriminante"],
+                &["uniones"],
+            ),
+            lesson(
+                "funciones",
+                "Tipar funciones",
+                "Parámetros, retorno y sobrecargas.",
+                &["parámetros", "void"],
+                &["funciones"],
+            ),
+        ],
+    ),
+    module(
+        "genericos",
+        "Genéricos",
+        Intermediate,
+        &[lesson(
+            "genericos",
+            "Genéricos y utilidades",
+            "Tipos que dependen de otros tipos.",
+            &["<T>", "Partial", "Pick"],
+            &["genericos"],
+        )],
+    ),
+    module(
+        "avanzado",
+        "Conceptos avanzados",
+        Advanced,
+        &[lesson(
+            "tipos-avanzados",
+            "Tipos condicionales y mapeados",
+            "Calcular tipos a partir de otros.",
+            &["infer", "keyof", "satisfies"],
+            &["tipos avanzados"],
+        )],
+    ),
+];
+
+pub const JAVA: &[ModuleSpec] = &[
+    module(
+        "fundamentos",
+        "Fundamentos",
+        Fundamentals,
+        &[
+            lesson(
+                "jvm",
+                "La JVM y el primer programa",
+                "Compilar, ejecutar y estructura de una clase.",
+                &["JDK", "JVM", "main"],
+                &["introduccion", "jvm"],
+            ),
+            lesson(
+                "variables",
+                "Variables y tipos",
+                "Primitivos, objetos y texto.",
+                &["int", "String", "final"],
+                &["variables"],
+            ),
+        ],
+    ),
+    module(
+        "control",
+        "Control de flujo",
+        Basic,
+        &[lesson(
+            "control",
+            "Condicionales, bucles y métodos",
+            "Decidir, repetir y reutilizar.",
+            &["if", "for", "método"],
+            &["condicionales", "bucles", "metodos"],
+        )],
+    ),
+    module(
+        "poo",
+        "Orientación a objetos",
+        Intermediate,
+        &[
+            lesson(
+                "clases",
+                "Clases, interfaces y herencia",
+                "Modelar con contratos.",
+                &["class", "interface", "extends"],
+                &["clases", "poo"],
+            ),
+            lesson(
+                "colecciones",
+                "Colecciones y genéricos",
+                "List, Map y Set con tipos seguros.",
+                &["List", "Map", "genérico"],
+                &["colecciones"],
+            ),
+            lesson(
+                "excepciones",
+                "Excepciones",
+                "Comprobadas y no comprobadas.",
+                &["try", "throws"],
+                &["excepciones"],
+            ),
+        ],
+    ),
+    module(
+        "avanzado",
+        "Conceptos avanzados",
+        Advanced,
+        &[
+            lesson(
+                "streams",
+                "Streams y lambdas",
+                "Procesar colecciones de forma declarativa.",
+                &["stream", "lambda", "Optional"],
+                &["streams", "lambdas"],
+            ),
+            lesson(
+                "concurrencia",
+                "Concurrencia",
+                "Hilos, ejecutores e hilos virtuales.",
+                &["Thread", "ExecutorService"],
+                &["concurrencia"],
+            ),
+        ],
+    ),
+];

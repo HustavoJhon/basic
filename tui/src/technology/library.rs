@@ -171,6 +171,7 @@ impl Profile {
 #[derive(Debug, Clone)]
 pub struct LabLesson {
     pub id: i64,
+    pub slug: String,
     pub title: String,
     pub minutes: i32,
     pub status: LessonStatus,
@@ -181,6 +182,7 @@ pub struct LabLesson {
 #[derive(Debug, Clone)]
 pub struct LabExercise {
     pub id: i64,
+    pub slug: String,
     pub title: String,
     pub topic: String,
     pub difficulty: Difficulty,
@@ -379,6 +381,7 @@ fn load_lab(database: &Database, shelf: &mut Shelf) -> Result<(), BasicError> {
         shelf.last_activity = shelf.last_activity.max(progress.last_opened_at);
         shelf.lessons.push(LabLesson {
             id: lesson.id,
+            slug: lesson.slug,
             title: lesson.title,
             minutes: lesson.estimated_minutes,
             status: progress.status,
@@ -390,6 +393,7 @@ fn load_lab(database: &Database, shelf: &mut Shelf) -> Result<(), BasicError> {
         shelf.last_activity = shelf.last_activity.max(progress.last_opened_at);
         shelf.exercises.push(LabExercise {
             id: exercise.id,
+            slug: exercise.slug,
             title: exercise.title,
             topic: exercise.topic,
             difficulty: exercise.difficulty,
