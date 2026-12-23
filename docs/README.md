@@ -20,4 +20,5 @@ La carpeta [`design/`](design/) contiene auditorías y notas por fase:
 - [F21-note-backlinks.md](design/F21-note-backlinks.md): backlinks de notas.
 - [F22-daily-goals.md](design/F22-daily-goals.md): objetivos diarios.
 - [F23-tui-redesign.md](design/F23-tui-redesign.md): rediseño de la TUI.
-- [F24-sentry-theme.md](design/F24-sentry-theme.md): tema Sentry y tarjetas.
+- [F24-sentry-theme.md](design/F24-sentry-theme.md): tema Sentry y tarjetas (sustituido).
+- [F25-gruvbox-theme.md](design/F25-gruvbox-theme.md): sistema de temas Gruvbox.

@@ -1,5 +1,7 @@
 # F24 — Tema Sentry y tarjetas
 
+> Sustituido por [F25](F25-gruvbox-theme.md): el tema Sentry ya no existe.
+
 - **Alcance:** capa `tui/src/ui` y la opción `theme` de la configuración. El
   dominio, la persistencia, los atajos y el vault no cambian.
 - **Sustituye** la dirección visual de [F23](F23-tui-redesign.md) («sin cajas
