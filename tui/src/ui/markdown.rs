@@ -508,7 +508,13 @@ impl<'a> Renderer<'a> {
                 } else {
                     pad(text, *width)
                 };
-                spans.push(Span::styled(content, style));
+                // El relleno va aparte: un enlace no subraya toda la columna.
+                let text = content.trim();
+                let lead = content.len() - content.trim_start().len();
+                let trail = content.len() - lead - text.len();
+                spans.push(Span::raw(" ".repeat(lead)));
+                spans.push(Span::styled(text.to_string(), style));
+                spans.push(Span::raw(" ".repeat(trail)));
                 if index + 1 < columns {
                     spans.push(Span::raw(" ".repeat(gap)));
                 }
