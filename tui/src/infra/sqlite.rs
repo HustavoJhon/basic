@@ -7,7 +7,7 @@ use rusqlite::{Connection, OpenFlags};
 use crate::error::BasicError;
 
 /// Última versión de esquema que entiende este binario.
-pub const LATEST_SCHEMA_VERSION: u32 = 6;
+pub const LATEST_SCHEMA_VERSION: u32 = 7;
 
 /// Tablas que deben existir tras aplicar todas las migraciones.
 ///
@@ -47,6 +47,8 @@ pub const EXPECTED_TABLES: &[&str] = &[
     "document_technologies",
     "document_profiles",
     "technology_favorites",
+    "lesson_documents",
+    "lesson_sections",
 ];
 
 /// Una migración inmutable, embebida en el binario.
@@ -103,6 +105,12 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "technologies",
         sql: include_str!("../../migrations/0006_technologies.sql"),
         down_sql: Some(include_str!("../../migrations/0006_technologies.down.sql")),
+    },
+    Migration {
+        version: 7,
+        name: "lessons",
+        sql: include_str!("../../migrations/0007_lessons.sql"),
+        down_sql: Some(include_str!("../../migrations/0007_lessons.down.sql")),
     },
 ];
 
@@ -360,6 +368,35 @@ mod tests {
         assert!(down.contains("DROP TABLE IF EXISTS code_lab_exercises"));
         assert!(!down.contains("DROP TABLE IF EXISTS documents"));
         assert!(down_sql(1).is_none());
+    }
+
+    #[test]
+    fn lessons_migration_is_reversible_and_keeps_progress() {
+        let mut database = Database::open_in_memory().unwrap();
+        let id = insert_document(&database, "js/let.md", "let");
+        let connection = database.connection();
+        connection
+            .execute(
+                "INSERT INTO learning_state (document_id, status, updated_at)
+                 VALUES (?1, 'learned', 0)",
+                [id],
+            )
+            .unwrap();
+        connection
+            .execute_batch(down_sql(7).expect("la migración 7 debe ser reversible"))
+            .unwrap();
+        connection
+            .pragma_update(None, "user_version", 6_u32)
+            .unwrap();
+        assert!(!database.has_table("lesson_documents").unwrap());
+
+        database.migrate().unwrap();
+        assert!(database.has_table("lesson_documents").unwrap());
+        let status: String = database
+            .connection()
+            .query_row("SELECT status FROM learning_state", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(status, "learned");
     }
 
     #[test]

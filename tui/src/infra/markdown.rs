@@ -176,6 +176,30 @@ pub fn parse_document(raw: &str, relative_path: &str) -> ParsedDocument {
     }
 }
 
+/// Encabezados del documento, sin formato y en orden. Ignora los `#` que
+/// están dentro de bloques de código.
+pub fn headings(raw: &str) -> Vec<String> {
+    let (_, body) = split_frontmatter(raw);
+    let mut headings = Vec::new();
+    let mut current: Option<String> = None;
+    for event in Parser::new_ext(body, Options::all()) {
+        match event {
+            Event::Start(Tag::Heading { .. }) => current = Some(String::new()),
+            Event::End(TagEnd::Heading(_)) => {
+                headings.extend(current.take().map(|text| text.trim().to_string()));
+            }
+            Event::Text(text) | Event::Code(text) => {
+                if let Some(current) = &mut current {
+                    current.push_str(&text);
+                }
+            }
+            _ => {}
+        }
+    }
+    headings.retain(|heading| !heading.is_empty());
+    headings
+}
+
 /// Título de respaldo: nombre del archivo o carpeta para readmes.
 fn fallback_title(relative_path: &str) -> String {
     let path = Path::new(relative_path);
@@ -310,6 +334,7 @@ fn classification_metadata(frontmatter: &str) -> Vec<(&'static str, String)> {
             | "tecnologías" => "technology",
             "level" | "nivel" | "difficulty" | "dificultad" => "level",
             "type" | "tipo" => "type",
+            "lesson" | "leccion" | "lección" => "lesson",
             _ => continue,
         };
         let mut values = Vec::new();
@@ -384,6 +409,12 @@ mod tests {
         assert!(parsed.tags.contains(&"ownership".to_string()));
         assert_eq!(parsed.links[0].target, "../linux/vim.md");
         assert!(!parsed.is_stub);
+    }
+
+    #[test]
+    fn headings_skip_code_and_formatting() {
+        let raw = "---\ntitle: x\n---\n# Uno\n\n```sh\n# comentario\n```\n\n## **Dos** `tres`\n";
+        assert_eq!(headings(raw), ["Uno", "Dos tres"]);
     }
 
     #[test]
