@@ -78,7 +78,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     };
 
     if breakpoint.at_least(Breakpoint::Compact) {
-        let (left, right) = split_columns(body, 56, 1);
+        let (left, right) = split_columns(body, 56, 3);
         let after = draw_continue(frame, left, app, ui, theme, 8);
         let after = draw_today(frame, after, app, theme);
         draw_week(frame, after, app, theme);

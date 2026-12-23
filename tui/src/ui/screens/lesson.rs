@@ -87,7 +87,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
 
     let wide = Breakpoint::of(area.width).at_least(Breakpoint::Compact);
     let (content_area, quiz_area) = if wide {
-        split_columns(body, 58, 1)
+        split_columns(body, 58, 3)
     } else {
         let [top, bottom] = rows(
             body,

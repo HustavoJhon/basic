@@ -464,13 +464,8 @@ pub fn confirm(
 /// Ventana para escribir la ruta de una nota nueva.
 pub fn prompt(frame: &mut Frame, area: Rect, prompt: &Prompt, theme: &Theme) {
     let width = area.width.saturating_sub(6).min(80);
-    let inner = modal(frame, area, theme, "Nueva nota", width, 7);
-    let title = prompt
-        .title
-        .split(" (")
-        .next()
-        .unwrap_or(prompt.title)
-        .to_string();
+    let title = prompt.title.split(" (").next().unwrap_or(prompt.title);
+    let inner = modal(frame, area, theme, title, width, 6);
     let field_width = inner.width as usize;
     let input = format!(" {}", prompt.input);
     let shown = if text_width(&input) + 2 > field_width {
@@ -481,7 +476,6 @@ pub fn prompt(frame: &mut Frame, area: Rect, prompt: &Prompt, theme: &Theme) {
         input
     };
     let lines = vec![
-        Line::from(Span::styled(fit(&title, field_width), theme.muted())),
         Line::from(""),
         Line::from(fit_spans(
             vec![

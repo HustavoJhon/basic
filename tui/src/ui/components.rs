@@ -327,15 +327,14 @@ pub fn section(
     body
 }
 
-/// Alto que ocupa una tarjeta con `rows` filas de contenido.
+/// Alto de una tarjeta con `rows` filas de contenido: título y aire debajo.
 pub const fn card_height(rows: u16) -> u16 {
     rows + 2
 }
 
-/// Tarjeta con borde redondeado: título a la izquierda y metadatos a la
-/// derecha, ambos sobre el borde, que toma el color de acento con el foco.
-/// Si el área es demasiado pequeña para un marco, se reduce a `section`.
-/// Devuelve el área interior.
+/// Bloque sin caja: título a la izquierda, metadatos a la derecha y una regla
+/// fina entre ambos, que toma el color de acento con el foco. Si el área es
+/// demasiado pequeña, se reduce a `section`. Devuelve el área interior.
 pub fn card(
     frame: &mut Frame,
     area: Rect,
@@ -352,9 +351,9 @@ pub fn card(
     } else {
         theme.section()
     };
-    let title = fit(&title.to_uppercase(), area.width as usize - 6);
+    let title = fit(&title.to_uppercase(), area.width as usize - 2);
     // El título manda: los metadatos se recortan o desaparecen.
-    let free = (area.width as usize).saturating_sub(text_width(&title) + 9);
+    let free = (area.width as usize).saturating_sub(text_width(&title) + 5);
     let right = if !meta.is_empty() && free >= 6 {
         vec![Span::styled(fit(meta, free), theme.muted())]
     } else {
@@ -370,8 +369,9 @@ pub fn card(
     )
 }
 
-/// Marco de tarjeta con títulos ya compuestos. El izquierdo se recorta
-/// para no pisar al derecho. Devuelve el área interior.
+/// Bloque con títulos ya compuestos. El izquierdo se recorta para no pisar al
+/// derecho. Deja libre la última fila como separación. Devuelve el área
+/// interior.
 pub fn panel(
     frame: &mut Frame,
     area: Rect,
@@ -380,36 +380,31 @@ pub fn panel(
     right: Vec<Span<'static>>,
     focused: bool,
 ) -> Rect {
-    let padded = |spans: Vec<Span<'static>>| {
-        let mut line = vec![Span::raw(" ")];
-        line.extend(spans);
-        line.push(Span::raw(" "));
-        Line::from(line)
-    };
+    let width = area.width as usize;
     let reserved = if right.is_empty() {
-        4
+        0
     } else {
-        spans_width(&right) + 7
+        spans_width(&right) + 2
     };
-    let left = fit_spans(left, (area.width as usize).saturating_sub(reserved));
-    let mut block = Block::default()
-        .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
-        .border_style(if focused {
-            theme.accent()
-        } else {
-            theme.rule()
-        })
-        .title(padded(left));
+    let mut line = fit_spans(left, width.saturating_sub(reserved));
+    line.push(Span::raw(" "));
+    let rule = width.saturating_sub(spans_width(&line) + reserved.saturating_sub(1));
+    let style = if focused {
+        theme.accent()
+    } else {
+        theme.rule()
+    };
+    line.push(Span::styled(glyph::HRULE.repeat(rule), style));
     if !right.is_empty() {
-        block = block.title(padded(right).right_aligned());
+        line.push(Span::raw(" "));
+        line.extend(right);
     }
-    let inner = block.inner(area);
-    frame.render_widget(block, area);
-    inset(inner, 1, 0)
+    let (header, body) = take_top(area, 1);
+    frame.render_widget(Paragraph::new(Line::from(line)), header);
+    take_bottom(body, 1).0
 }
 
-/// Métrica destacada: etiqueta en el borde, cifra y una línea de contexto.
+/// Métrica destacada: etiqueta, cifra y una línea de contexto.
 pub struct Stat {
     pub label: &'static str,
     pub value: String,
@@ -420,7 +415,7 @@ pub struct Stat {
 /// Alto de una fila de métricas.
 pub const STAT_HEIGHT: u16 = card_height(2);
 
-/// Fila de tarjetas de métricas del mismo ancho que ocupa toda el área.
+/// Fila de métricas del mismo ancho sobre la superficie hundida.
 pub fn stat_row(frame: &mut Frame, area: Rect, theme: &Theme, stats: &[Stat]) {
     if stats.is_empty() || area.height == 0 {
         return;
@@ -436,22 +431,13 @@ pub fn stat_row(frame: &mut Frame, area: Rect, theme: &Theme, stats: &[Stat]) {
             ..area
         };
         x = tile.right() + 1;
-        let block = Block::default()
-            .borders(Borders::ALL)
-            .border_type(BorderType::Rounded)
-            .border_style(theme.rule())
-            .title(Line::from(Span::styled(
-                format!(
-                    " {} ",
-                    fit(stat.label, tile.width.saturating_sub(4) as usize)
-                ),
-                theme.muted(),
-            )));
-        let inner = inset(block.inner(tile), 1, 0);
-        frame.render_widget(block, tile);
+        let (tile, _) = take_top(tile, STAT_HEIGHT - 1);
+        fill(frame, tile, theme.surface());
+        let inner = inset(tile, 1, 0);
         let width = inner.width as usize;
         frame.render_widget(
             Paragraph::new(vec![
+                Line::from(Span::styled(fit(stat.label, width), theme.muted())),
                 Line::from(Span::styled(
                     fit(&stat.value, width),
                     theme.fg(stat.color).add_modifier(Modifier::BOLD),
@@ -854,13 +840,15 @@ mod tests {
     }
 
     #[test]
-    fn card_frames_its_content_and_keeps_the_title() {
+    fn card_has_a_rule_and_no_box() {
         let (text, inner) = drawn_card(30, 6, "Hoy", "3 notas");
-        assert!(text.contains("╭ HOY "));
-        assert!(text.contains(" 3 notas ╮"));
-        assert_eq!(inner, Rect::new(2, 1, 26, 4));
+        let header = text.lines().next().unwrap();
+        assert!(header.starts_with("HOY ─"));
+        assert!(header.ends_with("─ 3 notas"));
+        assert_eq!(text_width(header), 30);
+        assert_eq!(inner, Rect::new(0, 1, 30, 4));
 
-        let (text, _) = drawn_card(24, 6, "Evolución semanal", "media 3h");
+        let (text, _) = drawn_card(22, 6, "Evolución semanal", "media 3h");
         assert!(text.contains("EVOLUCIÓN SEMANAL"));
         assert!(!text.contains("media"));
     }

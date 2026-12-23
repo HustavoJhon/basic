@@ -49,8 +49,6 @@ pub struct Theme {
     pub surface: Color,
     /// Superficie 3: fila seleccionada y modales.
     pub elevated: Color,
-    /// Marco de las tarjetas sin foco: presente, pero en segundo plano.
-    pub frame: Color,
     /// Separadores, barras vacías y glifos de muy baja prioridad.
     pub border: Color,
     /// Texto principal.
@@ -113,7 +111,6 @@ impl Theme {
             bg: palette.bg0,
             surface: palette.bg0_h,
             elevated: palette.bg1,
-            frame: palette.bg1,
             border: palette.bg2,
             fg: palette.fg1,
             muted: palette.fg3,

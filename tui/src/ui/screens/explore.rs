@@ -68,7 +68,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     }
 
     let (list_area, preview_area) = if show_preview {
-        let (left, right) = split_columns(rest, 56, 1);
+        let (left, right) = split_columns(rest, 56, 3);
         (left, Some(right))
     } else {
         (rest, None)

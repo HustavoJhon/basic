@@ -36,7 +36,10 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
 
     let (kpi_area, body) = take_top(
         body,
-        if breakpoint.at_least(Breakpoint::Compact) {
+        // Sin sitio para dos filas y el mapa de actividad, gana el mapa.
+        if breakpoint.at_least(Breakpoint::Compact)
+            || body.height < STAT_HEIGHT * 2 + card_height(8)
+        {
             STAT_HEIGHT
         } else {
             STAT_HEIGHT * 2
@@ -53,7 +56,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
         return;
     }
     if breakpoint.at_least(Breakpoint::Wide) {
-        let gap = 1;
+        let gap = 3;
         let column = (rest.width.saturating_sub(gap * 2)) / 3;
         let areas = [0, 1, 2].map(|index| Rect {
             x: rest.x + (column + gap) * index,
@@ -69,7 +72,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
         categories(frame, areas[1], app, theme);
         code_lab(frame, areas[2], app, theme);
     } else if breakpoint.at_least(Breakpoint::Compact) {
-        let (left, right) = components::split_columns(rest, 50, 1);
+        let (left, right) = components::split_columns(rest, 50, 3);
         weekly(frame, left, app, theme);
         code_lab(frame, right, app, theme);
     } else {
@@ -134,6 +137,8 @@ fn kpis(frame: &mut Frame, area: Rect, app: &App, theme: &Theme, breakpoint: Bre
     ];
     if breakpoint.at_least(Breakpoint::Compact) {
         stat_row(frame, area, theme, &items);
+    } else if area.height <= STAT_HEIGHT {
+        stat_row(frame, area, theme, &items[..3]);
     } else {
         let (top, bottom) = take_top(area, STAT_HEIGHT);
         stat_row(frame, top, theme, &items[..3]);

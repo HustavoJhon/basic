@@ -60,7 +60,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
 
     let wide = Breakpoint::of(area.width).at_least(Breakpoint::Compact);
     let (card_area, queue_area) = if wide {
-        let (left, right) = split_columns(body, 62, 1);
+        let (left, right) = split_columns(body, 62, 3);
         (left, Some(right))
     } else {
         (body, None)
