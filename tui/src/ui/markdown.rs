@@ -94,9 +94,9 @@ impl<'a> Renderer<'a> {
     fn inline_style(&self) -> Style {
         let theme = self.theme;
         let mut style = match self.heading {
-            Some(1) => Style::default().fg(theme.primary),
+            Some(1) => Style::default().fg(theme.warning),
             Some(2) => Style::default().fg(theme.fg),
-            Some(3) => Style::default().fg(theme.aqua),
+            Some(3) => Style::default().fg(theme.blue),
             Some(_) => Style::default().fg(theme.fg),
             None if self.quote > 0 => Style::default().fg(theme.muted),
             None => Style::default().fg(theme.fg),
@@ -371,13 +371,13 @@ impl<'a> Renderer<'a> {
                 self.flush();
                 self.lines.push(Line::from(Span::styled(
                     glyph::FILL.repeat(text_width(text.trim()).clamp(3, self.width)),
-                    Style::default().fg(theme.primary),
+                    Style::default().fg(theme.warning),
                 )));
             }
             2 => {
                 let mut segments = vec![(
                     format!("{} ", glyph::SECTION),
-                    Style::default().fg(theme.primary),
+                    Style::default().fg(theme.warning),
                 )];
                 segments.append(&mut self.segments);
                 self.segments = segments;

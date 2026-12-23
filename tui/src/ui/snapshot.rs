@@ -9,16 +9,21 @@ use std::fmt::Write as _;
 use ratatui::buffer::Buffer;
 use ratatui::style::{Color, Modifier};
 
+use super::Theme;
+
 /// HTML autocontenido con una celda por carácter y fuente monoespaciada.
 pub fn buffer_to_html(buffer: &Buffer, title: &str) -> String {
     let area = buffer.area;
+    let theme = Theme::default();
+    let page = css(theme.surface, theme.surface);
+    let background = css(theme.bg, theme.bg);
     let mut html = String::new();
     let _ = write!(
         html,
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>{}</title>\
-         <style>body{{margin:0;background:#0f0b18;padding:16px}}\
+         <style>body{{margin:0;background:{page};padding:16px}}\
          pre{{margin:0;font-family:'JetBrains Mono','DejaVu Sans Mono',monospace;\
-         font-size:14px;line-height:18px;display:inline-block;background:#181225}}\
+         font-size:14px;line-height:18px;display:inline-block;background:{background}}}\
          span{{white-space:pre;display:inline-block;height:18px;vertical-align:top}}</style></head><body><pre>",
         escape(title)
     );
@@ -26,8 +31,8 @@ pub fn buffer_to_html(buffer: &Buffer, title: &str) -> String {
         let mut x = area.left();
         while x < area.right() {
             let cell = &buffer[(x, y)];
-            let fg = css(cell.fg, "#f3effa");
-            let bg = css(cell.bg, "#181225");
+            let fg = css(cell.fg, theme.fg);
+            let bg = css(cell.bg, theme.bg);
             let mut style = format!("color:{fg};background:{bg}");
             if cell.modifier.contains(Modifier::BOLD) {
                 style.push_str(";font-weight:bold");
@@ -71,20 +76,12 @@ pub fn buffer_to_text(buffer: &Buffer) -> String {
     text
 }
 
-fn css(color: Color, fallback: &str) -> String {
-    match color {
-        Color::Rgb(r, g, b) => format!("#{r:02x}{g:02x}{b:02x}"),
-        Color::Reset => fallback.to_string(),
-        Color::Black => "#282828".into(),
-        Color::Red | Color::LightRed => "#fb4934".into(),
-        Color::Green | Color::LightGreen => "#b8bb26".into(),
-        Color::Yellow | Color::LightYellow => "#fabd2f".into(),
-        Color::Blue | Color::LightBlue => "#83a598".into(),
-        Color::Magenta | Color::LightMagenta => "#d3869b".into(),
-        Color::Cyan | Color::LightCyan => "#8ec07c".into(),
-        Color::Gray | Color::DarkGray => "#928374".into(),
-        Color::White => "#ebdbb2".into(),
-        Color::Indexed(_) => fallback.to_string(),
+/// Color CSS de una celda. La interfaz solo usa RGB; cualquier otro valor
+/// (sobre todo `Reset`) se muestra con el color del tema.
+fn css(color: Color, fallback: Color) -> String {
+    match (color, fallback) {
+        (Color::Rgb(r, g, b), _) | (_, Color::Rgb(r, g, b)) => format!("#{r:02x}{g:02x}{b:02x}"),
+        _ => "inherit".to_string(),
     }
 }
 

@@ -432,7 +432,7 @@ fn output(
     if app.code_lab.pending_run {
         let spinner = glyph::SPINNER[(ui.tick as usize) % glyph::SPINNER.len()];
         lines.push(Line::from(vec![
-            Span::styled(format!("{spinner} "), Style::default().fg(theme.primary)),
+            Span::styled(format!("{spinner} "), Style::default().fg(theme.blue)),
             Span::styled("Compilando y ejecutando los casos de prueba…", theme.text()),
         ]));
     } else if let Some(result) = &workspace.result {

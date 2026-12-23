@@ -99,7 +99,7 @@ fn kpis(frame: &mut Frame, area: Rect, app: &App, theme: &Theme, breakpoint: Bre
             "Estudio",
             format_duration(total),
             format!("{} al día", format_duration(average)),
-            theme.primary,
+            theme.green,
         ),
         stat(
             "Pomodoros",
@@ -117,7 +117,7 @@ fn kpis(frame: &mut Frame, area: Rect, app: &App, theme: &Theme, breakpoint: Bre
             "Lecciones",
             format!("{}/{}", lab.lessons_completed, lab.lessons),
             percent(lab.lessons_completed, lab.lessons),
-            theme.purple,
+            theme.blue,
         ),
         stat(
             "Racha",
@@ -129,7 +129,7 @@ fn kpis(frame: &mut Frame, area: Rect, app: &App, theme: &Theme, breakpoint: Bre
             "Mejor racha",
             format!("{} días", longest_streak(&app.activity)),
             "último año".to_string(),
-            theme.green,
+            theme.fg,
         ),
     ];
     if breakpoint.at_least(Breakpoint::Compact) {
@@ -194,7 +194,7 @@ fn weekly(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         theme,
         &minutes,
         &labels,
-        theme.chart,
+        theme.green,
         Some(weeks - 1),
         bar_width,
     );
@@ -224,7 +224,7 @@ fn categories(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             spans.extend(meter(
                 *count as f64 / max as f64,
                 bar_width,
-                theme.chart,
+                theme.faint,
                 theme,
             ));
             spans.push(Span::styled(pad_left(&count.to_string(), 4), theme.text()));
@@ -310,7 +310,7 @@ fn goal_line(goal: &DailyGoal, label: usize, bar: usize, theme: &Theme) -> Line<
     spans.extend(progress(
         ratio,
         bar,
-        if done { theme.green } else { theme.primary },
+        if done { theme.green } else { theme.blue },
         theme,
     ));
     spans.push(Span::styled(

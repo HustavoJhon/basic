@@ -43,7 +43,7 @@ pub fn top_bar(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let mut left = vec![
         Span::styled(
             format!(" {} ", glyph::BRAND),
-            theme.fg(theme.highlight).add_modifier(Modifier::BOLD),
+            theme.fg(theme.warning).add_modifier(Modifier::BOLD),
         ),
         Span::styled("basic ", theme.strong()),
         Span::styled(format!("{} ", glyph::VRULE), theme.rule()),

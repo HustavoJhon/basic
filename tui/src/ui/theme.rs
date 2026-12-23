@@ -1,4 +1,4 @@
-//! Tokens de diseño: paletas, estilos semánticos y glifos.
+//! Tokens de diseño: temas, estilos semánticos y glifos.
 //!
 //! Las pantallas no eligen colores: piden un significado (`success`,
 //! `selected`, `status_color`…) y el tema decide cómo se ve. Así el color
@@ -9,16 +9,49 @@ use ratatui::style::{Color, Modifier, Style};
 use crate::code_lab::domain::{Difficulty, ExerciseStatus, LessonStatus};
 use crate::domain::LearningStatus;
 
-/// Paleta y estilos semánticos de BASIC.
-#[derive(Debug, Clone, Copy)]
+use super::palette::{GRUVBOX_DARK, GRUVBOX_LIGHT, Palette};
+
+/// Variantes de Gruvbox que conoce BASIC.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ThemeName {
+    #[default]
+    GruvboxDark,
+    /// Definido y probado, pero todavía no se ofrece en la configuración.
+    /// Para activarlo basta con añadir su nombre a `config::THEMES` y a
+    /// `ThemeName::from_config`.
+    GruvboxLight,
+}
+
+impl ThemeName {
+    /// Variante para un valor de `[ui] theme`. Lo desconocido o no disponible
+    /// usa la predeterminada; `Config::warnings` se encarga de avisar.
+    pub fn from_config(name: &str) -> Self {
+        match name {
+            "gruvbox-dark" => Self::GruvboxDark,
+            _ => Self::default(),
+        }
+    }
+
+    fn palette(self) -> &'static Palette {
+        match self {
+            Self::GruvboxDark => &GRUVBOX_DARK,
+            Self::GruvboxLight => &GRUVBOX_LIGHT,
+        }
+    }
+}
+
+/// Colores por significado. Las pantallas solo conocen estos nombres.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Theme {
-    /// Fondo de la aplicación.
+    /// Superficie 1: fondo de la aplicación.
     pub bg: Color,
-    /// Barras, bloques de código y paneles secundarios.
+    /// Superficie 2: barras, métricas y bloques de código.
     pub surface: Color,
-    /// Selección, modales y elementos elevados.
+    /// Superficie 3: fila seleccionada y modales.
     pub elevated: Color,
-    /// Separadores y glifos de muy baja prioridad.
+    /// Marco de las tarjetas sin foco: presente, pero en segundo plano.
+    pub frame: Color,
+    /// Separadores, barras vacías y glifos de muy baja prioridad.
     pub border: Color,
     /// Texto principal.
     pub fg: Color,
@@ -26,7 +59,7 @@ pub struct Theme {
     pub muted: Color,
     /// Texto terciario: pistas apagadas, numeración.
     pub faint: Color,
-    /// Foco, selección y elemento activo.
+    /// Foco, selección y elemento activo. Nada más.
     pub primary: Color,
     /// Completado, correcto, actividad.
     pub green: Color,
@@ -38,67 +71,74 @@ pub struct Theme {
     pub red: Color,
     /// Repaso espaciado.
     pub purple: Color,
-    /// Tipos y constantes en el resaltado de sintaxis.
-    pub orange: Color,
-    /// Avisos, dificultad media y calificación difícil.
+    /// Avisos, dificultad media, marca y dato destacado de un gráfico.
     pub warning: Color,
-    /// Marca y dato destacado en los gráficos.
-    pub highlight: Color,
-    /// Series de los gráficos y heatmap.
-    pub chart: Color,
+    /// Colores del código, en el lector y en el editor.
+    pub syntax: SyntaxColors,
+}
+
+/// Colores del resaltado de sintaxis, con la asignación clásica de Gruvbox.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SyntaxColors {
+    pub keyword: Color,
+    pub string: Color,
+    pub number: Color,
+    pub function: Color,
+    pub kind: Color,
+    pub variable: Color,
+    pub operator: Color,
+    pub punctuation: Color,
+    pub comment: Color,
+    /// Fondo de la línea del cursor.
+    pub current_line: Color,
+    /// Fondo del texto seleccionado.
+    pub selection: Color,
+    /// Fondo de una línea con error de compilación.
+    pub error_line: Color,
 }
 
 impl Theme {
-    /// Tema por nombre; un nombre desconocido usa el predeterminado.
-    pub fn named(name: &str) -> Self {
-        match name {
-            "gruvbox-dark" => Self::gruvbox_dark(),
-            _ => Self::sentry(),
-        }
+    pub fn new(name: ThemeName) -> Self {
+        Self::from_palette(name.palette())
     }
 
-    /// Violeta profundo con acentos lavanda y rosa, inspirado en Sentry.
-    pub fn sentry() -> Self {
-        Self {
-            bg: Color::Rgb(0x18, 0x12, 0x25),
-            surface: Color::Rgb(0x22, 0x1a, 0x35),
-            elevated: Color::Rgb(0x36, 0x29, 0x54),
-            border: Color::Rgb(0x4a, 0x3c, 0x69),
-            fg: Color::Rgb(0xf3, 0xef, 0xfa),
-            muted: Color::Rgb(0xb3, 0xa8, 0xc9),
-            faint: Color::Rgb(0x85, 0x79, 0xa1),
-            primary: Color::Rgb(0xa7, 0x8b, 0xfa),
-            green: Color::Rgb(0x4a, 0xde, 0xa0),
-            blue: Color::Rgb(0x6c, 0xb6, 0xff),
-            aqua: Color::Rgb(0x5e, 0xdc, 0xe0),
-            red: Color::Rgb(0xff, 0x5c, 0x6c),
-            purple: Color::Rgb(0xff, 0x7a, 0xc6),
-            orange: Color::Rgb(0xff, 0x9a, 0x5a),
-            warning: Color::Rgb(0xfd, 0xc0, 0x3f),
-            highlight: Color::Rgb(0xff, 0x55, 0xb0),
-            chart: Color::Rgb(0x8b, 0x6c, 0xff),
-        }
+    /// Tema para el valor de `[ui] theme`.
+    pub fn from_config(name: &str) -> Self {
+        Self::new(ThemeName::from_config(name))
     }
 
-    pub fn gruvbox_dark() -> Self {
+    /// Asigna un significado a cada color de la paleta.
+    fn from_palette(palette: &Palette) -> Self {
         Self {
-            bg: Color::Rgb(0x28, 0x28, 0x28),
-            surface: Color::Rgb(0x32, 0x30, 0x2f),
-            elevated: Color::Rgb(0x3c, 0x38, 0x36),
-            border: Color::Rgb(0x50, 0x49, 0x45),
-            fg: Color::Rgb(0xeb, 0xdb, 0xb2),
-            muted: Color::Rgb(0x92, 0x83, 0x74),
-            faint: Color::Rgb(0x66, 0x5c, 0x54),
-            primary: Color::Rgb(0xfa, 0xbd, 0x2f),
-            green: Color::Rgb(0xb8, 0xbb, 0x26),
-            blue: Color::Rgb(0x83, 0xa5, 0x98),
-            aqua: Color::Rgb(0x8e, 0xc0, 0x7c),
-            red: Color::Rgb(0xfb, 0x49, 0x34),
-            purple: Color::Rgb(0xd3, 0x86, 0x9b),
-            orange: Color::Rgb(0xfe, 0x80, 0x19),
-            warning: Color::Rgb(0xfa, 0xbd, 0x2f),
-            highlight: Color::Rgb(0xfa, 0xbd, 0x2f),
-            chart: Color::Rgb(0xb8, 0xbb, 0x26),
+            bg: palette.bg0,
+            surface: palette.bg0_h,
+            elevated: palette.bg1,
+            frame: palette.bg1,
+            border: palette.bg2,
+            fg: palette.fg1,
+            muted: palette.fg3,
+            faint: palette.gray,
+            primary: palette.yellow,
+            green: palette.green,
+            blue: palette.blue,
+            aqua: palette.aqua,
+            red: palette.red,
+            purple: palette.purple,
+            warning: palette.orange,
+            syntax: SyntaxColors {
+                keyword: palette.red,
+                string: palette.green,
+                number: palette.purple,
+                function: palette.aqua,
+                kind: palette.yellow,
+                variable: palette.blue,
+                operator: palette.orange,
+                punctuation: palette.fg4,
+                comment: palette.gray,
+                current_line: palette.bg1,
+                selection: palette.bg3,
+                error_line: mix(palette.red, palette.bg0, 0.22),
+            },
         }
     }
 
@@ -238,18 +278,18 @@ impl Theme {
     /// Intensidad del heatmap, de 0 (sin actividad) a 4.
     pub fn heat(&self, level: u8) -> Color {
         match level {
-            0 => self.surface,
-            1 => mix(self.chart, self.bg, 0.30),
-            2 => mix(self.chart, self.bg, 0.52),
-            3 => mix(self.chart, self.bg, 0.76),
-            _ => self.chart,
+            0 => self.elevated,
+            1 => mix(self.green, self.bg, 0.30),
+            2 => mix(self.green, self.bg, 0.52),
+            3 => mix(self.green, self.bg, 0.76),
+            _ => self.green,
         }
     }
 }
 
 impl Default for Theme {
     fn default() -> Self {
-        Self::sentry()
+        Self::new(ThemeName::default())
     }
 }
 
@@ -304,9 +344,11 @@ mod tests {
         assert_eq!(mixed, Color::Rgb(100, 50, 0));
     }
 
+    const ALL: [ThemeName; 2] = [ThemeName::GruvboxDark, ThemeName::GruvboxLight];
+
     #[test]
     fn heat_levels_are_distinct() {
-        for theme in THEMES.map(Theme::named) {
+        for theme in ALL.map(Theme::new) {
             let levels: Vec<_> = (0..5).map(|level| theme.heat(level)).collect();
             for (index, color) in levels.iter().enumerate() {
                 assert!(!levels[index + 1..].contains(color));
@@ -315,13 +357,57 @@ mod tests {
     }
 
     #[test]
-    fn themes_resolve_by_name_with_a_default() {
-        assert_eq!(
-            Theme::named("gruvbox-dark").bg,
-            Color::Rgb(0x28, 0x28, 0x28)
-        );
-        assert_eq!(Theme::named("sentry").bg, Theme::default().bg);
-        assert_eq!(Theme::named("desconocido").bg, Theme::default().bg);
+    fn dark_theme_uses_the_official_palette() {
+        let theme = Theme::from_config("gruvbox-dark");
+        assert_eq!(theme.bg, Color::Rgb(0x28, 0x28, 0x28));
+        assert_eq!(theme.fg, Color::Rgb(0xeb, 0xdb, 0xb2));
+        assert_eq!(theme.primary, Color::Rgb(0xfa, 0xbd, 0x2f));
+    }
+
+    #[test]
+    fn unavailable_names_fall_back_to_the_default() {
+        for name in ["", "sentry", "gruvbox-light", "otro"] {
+            assert_eq!(Theme::from_config(name), Theme::default(), "{name}");
+        }
+        assert_eq!(Theme::from_config(THEMES[0]), Theme::default());
+    }
+
+    #[test]
+    fn meanings_do_not_share_a_color() {
+        for theme in ALL.map(Theme::new) {
+            let meanings = [
+                theme.primary,
+                theme.green,
+                theme.red,
+                theme.blue,
+                theme.aqua,
+                theme.purple,
+                theme.warning,
+            ];
+            for (index, color) in meanings.iter().enumerate() {
+                assert!(!meanings[index + 1..].contains(color));
+            }
+        }
+    }
+
+    #[test]
+    fn code_tokens_are_told_apart() {
+        for syntax in ALL.map(|name| Theme::new(name).syntax) {
+            let tokens = [
+                syntax.keyword,
+                syntax.string,
+                syntax.number,
+                syntax.function,
+                syntax.kind,
+                syntax.variable,
+                syntax.operator,
+                syntax.punctuation,
+                syntax.comment,
+            ];
+            for (index, color) in tokens.iter().enumerate() {
+                assert!(!tokens[index + 1..].contains(color));
+            }
+        }
     }
 
     /// Contraste WCAG entre dos colores RGB.
@@ -345,12 +431,23 @@ mod tests {
     }
 
     #[test]
-    fn sentry_text_is_readable_on_its_backgrounds() {
-        let theme = Theme::sentry();
-        for background in [theme.bg, theme.surface, theme.elevated] {
-            assert!(contrast(theme.fg, background) >= 7.0);
-            assert!(contrast(theme.muted, background) >= 4.5);
-            assert!(contrast(theme.faint, background) >= 3.0);
+    fn text_is_readable_on_every_surface() {
+        for name in ALL {
+            let theme = Theme::new(name);
+            for background in [theme.bg, theme.surface, theme.elevated] {
+                assert!(contrast(theme.fg, background) >= 7.0, "{name:?}");
+                assert!(contrast(theme.muted, background) >= 4.5, "{name:?}");
+            }
+            // La selección de código debe dejar leer el texto que cubre.
+            assert!(
+                contrast(theme.fg, theme.syntax.selection) >= 4.5,
+                "{name:?}"
+            );
+        }
+        // En oscuro también las pistas apagadas llegan a 3:1.
+        let dark = Theme::default();
+        for background in [dark.bg, dark.surface, dark.elevated] {
+            assert!(contrast(dark.faint, background) >= 3.0);
         }
     }
 }

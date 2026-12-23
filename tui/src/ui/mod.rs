@@ -2,6 +2,7 @@
 //!
 //! La capa se organiza así:
 //!
+//! - `palette`: colores oficiales de Gruvbox, los únicos valores RGB.
 //! - `theme`: tokens de color, estilos semánticos y glifos.
 //! - `components`: piezas reutilizables (secciones, listas, barras…).
 //! - `keymap`: atajos, secciones y pistas; una sola fuente de verdad.
@@ -17,6 +18,7 @@ pub mod components;
 mod input;
 pub mod keymap;
 mod markdown;
+mod palette;
 mod screens;
 pub mod snapshot;
 pub mod syntax;
@@ -249,7 +251,7 @@ impl Default for UiState {
 impl UiState {
     /// Sincroniza el estado visual con la aplicación antes de dibujar.
     pub fn observe(&mut self, app: &App) {
-        let theme = Theme::named(&app.config.ui.theme);
+        let theme = Theme::from_config(&app.config.ui.theme);
         match &app.code_lab.workspace {
             Some(workspace) if self.editor_exercise_id != Some(workspace.exercise.id) => {
                 self.editor = Some(CodeEditor::new(
@@ -404,7 +406,7 @@ fn open_editor(
 }
 
 fn draw(frame: &mut Frame, app: &App, ui: &UiState) {
-    let theme = Theme::named(&app.config.ui.theme);
+    let theme = Theme::from_config(&app.config.ui.theme);
     let area = frame.area();
     components::fill(frame, area, theme.base());
 

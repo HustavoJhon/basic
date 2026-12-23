@@ -546,7 +546,7 @@ pub fn bar_chart(
         }
         let eighths = ((*value as f64 / max) * chart_height as f64 * 8.0).round() as u16;
         let bar_color = if highlight == Some(index) {
-            theme.highlight
+            theme.warning
         } else {
             color
         };
@@ -574,7 +574,7 @@ pub fn bar_chart(
         if let Some(label) = labels.get(index) {
             let label = fit(label, slot as usize);
             let style = if highlight == Some(index) {
-                theme.fg(theme.highlight)
+                theme.fg(theme.warning)
             } else {
                 theme.faint()
             };

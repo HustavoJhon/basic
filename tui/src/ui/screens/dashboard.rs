@@ -111,7 +111,7 @@ fn summary(app: &App, theme: &Theme) -> [Stat; 4] {
         .iter()
         .map(|day| day.study_seconds)
         .collect();
-    let mut trend = sparkline(&week, theme.chart, theme);
+    let mut trend = sparkline(&week, theme.green, theme);
     trend.push(Span::styled("  7 días", theme.faint()));
 
     let every = app.config.pomodoro.long_break_every.max(1) as i64;
@@ -134,7 +134,7 @@ fn summary(app: &App, theme: &Theme) -> [Stat; 4] {
             label: "Estudio hoy",
             value: format_duration(app.stats.study_seconds_today),
             detail: trend,
-            color: theme.primary,
+            color: theme.green,
         },
         Stat {
             label: "Racha",
@@ -289,7 +289,7 @@ fn goal_line(goal: &DailyGoal, label: usize, bar: usize, theme: &Theme) -> Line<
     let color = if goal.complete() && goal.target > 0 {
         theme.green
     } else {
-        theme.primary
+        theme.blue
     };
     let mut spans = vec![Span::styled(pad(goal.label, label), theme.muted())];
     spans.extend(progress(ratio, bar, color, theme));
@@ -336,7 +336,7 @@ fn draw_week(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         theme,
         &values,
         &labels,
-        theme.chart,
+        theme.green,
         Some(values.len().saturating_sub(1)),
         bar_width,
     );
