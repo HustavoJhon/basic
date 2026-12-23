@@ -1,4 +1,4 @@
-# Arquitectura Hexagonal
+# 3. Arquitectura Hexagonal
 
 ## ¿Qué es la Arquitectura Hexagonal?
 La **Arquitectura Hexagonal** (también llamada *Ports and Adapters*) es un patrón que busca desacoplar la lógica de negocio de los detalles de implementación. La idea central es que el dominio no dependa de frameworks, bases de datos ni transporte; esos detalles se conectan mediante puertos (interfaces) y adaptadores (implementaciones).
@@ -75,3 +75,55 @@ src/
     │   └── UserController.cs
     └── Middlewares/
         └── ErrorHandlingMiddleware.cs
+```
+
+## Cómo funciona, paso a paso
+
+```text
+   ENTRADA                NÚCLEO                  SALIDA
+HTTP ─┐            ┌───────────────────┐        ┌─ PostgreSQL
+CLI  ─┼─▶ puerto ─▶│ Casos de uso      │─ puerto ┼─ Correo
+Test ─┘            │ Dominio           │        └─ Memoria (tests)
+                   └───────────────────┘
+```
+
+- **Puerto de entrada:** lo que la aplicación sabe hacer, como «registrar usuario».
+- **Puerto de salida:** lo que la aplicación necesita, como «guardar usuario».
+- **Adaptador:** la pieza concreta que se conecta a un puerto.
+
+## Ejemplo mínimo
+
+```js
+// Caso de uso: solo conoce el puerto `usuarios`, no la base de datos.
+function crearRegistro(usuarios) {
+  return (email) => {
+    if (!email.includes("@")) throw new Error("Email no válido");
+    if (usuarios.existe(email)) throw new Error("Ya registrado");
+    usuarios.guardar({ email });
+  };
+}
+
+// Adaptador en memoria; en producción sería otro con SQL.
+const datos = new Map();
+const enMemoria = {
+  existe: (email) => datos.has(email),
+  guardar: (usuario) => datos.set(usuario.email, usuario),
+};
+
+const registrar = crearRegistro(enMemoria);
+registrar("ada@example.com");
+console.log(datos.size); // 1
+```
+
+El caso de uso se prueba sin base de datos, y cambiar de motor solo exige
+escribir otro adaptador.
+
+## Error común
+
+Dejar que las anotaciones del ORM o los objetos HTTP entren en el dominio. Si el
+dominio importa el framework, la dependencia ya va en el sentido equivocado.
+
+## Sigue con
+
+- [Clean y Onion](clean.md), que comparten el mismo objetivo.
+- [Principios SOLID](solid.md), sobre todo la inversión de dependencias.
