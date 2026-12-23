@@ -5,7 +5,7 @@ Sistema personal de conocimiento y aprendizaje para la terminal.
 Markdown es la fuente de verdad; SQLite es índice y estado complementario.
 Las notas existentes nunca se reescriben automáticamente.
 
-> Estado: **F2–F23 implementadas**. Incluye TUI Gruvbox, indexado incremental,
+> Estado: **F2–F24 implementadas**. Incluye TUI con tema Sentry, indexado incremental,
 > explorador y búsqueda, visor Markdown, creación de notas, Learning Mode,
 > Pomodoro, estadísticas con heatmap y repaso tipo SM-2. Code Lab añade el
 > esquema v5, el dominio del lenguaje, el editor TUI reutilizable, el runner
@@ -96,13 +96,15 @@ coincidencia difusa y ordena por relevancia.
 
 ## TUI
 
-La interfaz sigue un sistema de diseño propio sobre Gruvbox Dark: sin cajas
-salvo en ventanas modales, color con significado (amarillo = foco, verde =
-completado, rojo = error o concentración, azul = en curso, aqua = práctica,
-púrpura = repaso) y glifos Unicode que no necesitan Nerd Font. Arriba, la barra
+La interfaz sigue un sistema de diseño propio inspirado en Sentry: fondo violeta
+profundo, tarjetas de borde redondeado, métricas destacadas y color con
+significado (lavanda = foco, verde = completado, rojo = error o concentración,
+ámbar = aviso, azul = en curso, aqua = práctica, rosa = repaso). Los glifos
+Unicode no necesitan Nerd Font. Con `theme = "gruvbox-dark"` se recupera la
+paleta anterior. Arriba, la barra
 de secciones; abajo, la barra de estado con el modo actual, los avisos y las
 acciones de la pantalla. Detalles y auditoría en
-[`docs/design/F23-tui-redesign.md`](../docs/design/F23-tui-redesign.md).
+[`docs/design/F24-sentry-theme.md`](../docs/design/F24-sentry-theme.md).
 
 ### Navegación
 
@@ -280,7 +282,7 @@ Variables de entorno útiles para pruebas o instalaciones no estándar:
 vault = "/home/usuario/Github/usuario/basic"
 database = "/home/usuario/.local/share/basic/basic.db"
 editor = "nvim"
-theme = "gruvbox-dark"
+theme = "sentry"
 link_style = "markdown"
 frontmatter = true
 
@@ -321,7 +323,9 @@ Notas sobre la configuración:
   `tui` excluye todo su subárbol. `.git` y `.obsidian` se ignoran siempre.
 - `frontmatter` solo se aplica a notas nuevas; las existentes nunca se
   reescriben automáticamente. `link_style` queda reservado para generación de
-  enlaces y `theme` para temas alternativos (hoy Gruvbox Dark).
+  enlaces.
+- `theme` acepta `sentry` (predeterminado) o `gruvbox-dark`. `doctor` avisa si el
+  nombre no existe.
 - Los tiempos de Pomodoro y `auto_start_next` se aplican en la TUI. Si la
   aplicación se cierra a mitad de una sesión, `pomodoro_runtime` permite saber
   que quedó una sesión abierta.
@@ -410,12 +414,12 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F21 | Marcador de origen en la nota y plantillas por lenguaje |
 | F22 | Objetivos diarios y exportación del progreso |
 | F23 | Rediseño visual completo de la TUI |
+| F24 | Tema Sentry, tarjetas y selección de tema |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).
 
-Pendiente para una fase posterior: resaltado de sintaxis por lenguaje,
-renderizado real de imágenes y temas alternativos.
+Pendiente para una fase posterior: renderizado real de imágenes.
 
 ## Arquitectura
 

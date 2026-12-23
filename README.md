@@ -65,10 +65,10 @@ interfaz: `basic doctor --strict`.
 
 ## Qué incluye
 
-### BASIC TUI (F2–F23)
+### BASIC TUI (F2–F24)
 
-- Interfaz Ratatui con sistema de diseño propio sobre Gruvbox: barra de
-  secciones, barra de estado contextual, búsqueda global, menú de acciones y
+- Interfaz Ratatui con tarjetas y tema inspirado en Sentry (Gruvbox opcional):
+  barra de secciones, barra de estado contextual, búsqueda global, menú de acciones y
   ayuda por pantalla, adaptable de 160 a menos de 70 columnas.
 - Indexado incremental con FTS5 e insensible a acentos.
 - Explorador, búsqueda difusa y de contenido, visor Markdown y creación
