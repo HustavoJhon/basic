@@ -24,7 +24,7 @@ pub fn buffer_to_html(buffer: &Buffer, title: &str) -> String {
          <style>body{{margin:0;background:{page};padding:16px}}\
          pre{{margin:0;font-family:'JetBrains Mono','DejaVu Sans Mono',monospace;\
          font-size:14px;line-height:18px;display:inline-block;background:{background}}}\
-         span{{white-space:pre;display:inline-block;height:18px;vertical-align:top}}</style></head><body><pre>",
+         span{{white-space:pre;display:inline-block;height:18px;overflow:hidden;vertical-align:top}}</style></head><body><pre>",
         escape(title)
     );
     for y in area.top()..area.bottom() {
@@ -33,7 +33,9 @@ pub fn buffer_to_html(buffer: &Buffer, title: &str) -> String {
             let cell = &buffer[(x, y)];
             let fg = css(cell.fg, theme.fg);
             let bg = css(cell.bg, theme.bg);
-            let mut style = format!("color:{fg};background:{bg}");
+            let symbol = cell.symbol();
+            let width = unicode_width::UnicodeWidthStr::width(symbol).max(1) as u16;
+            let mut style = format!("width:{width}ch;color:{fg};background:{bg}");
             if cell.modifier.contains(Modifier::BOLD) {
                 style.push_str(";font-weight:bold");
             }
@@ -47,10 +49,8 @@ pub fn buffer_to_html(buffer: &Buffer, title: &str) -> String {
                 style.push_str(";opacity:.6");
             }
             if cell.modifier.contains(Modifier::REVERSED) {
-                style = format!("color:{bg};background:{fg}");
+                style = format!("width:{width}ch;color:{bg};background:{fg}");
             }
-            let symbol = cell.symbol();
-            let width = unicode_width::UnicodeWidthStr::width(symbol).max(1) as u16;
             let _ = write!(html, "<span style=\"{style}\">{}</span>", escape(symbol));
             x += width;
         }
