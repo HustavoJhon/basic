@@ -17,6 +17,7 @@ use crate::config::Config;
 use crate::error::BasicError;
 use crate::infra::markdown;
 use crate::infra::sqlite::Database;
+use crate::technology::library;
 
 /// Resultado de una pasada del indexador.
 #[derive(Debug, Clone, Default, Serialize)]
@@ -105,6 +106,7 @@ pub fn index_vault(database: &mut Database, config: &Config) -> Result<IndexRepo
 
     report.missing = mark_missing(database, &seen, now)?;
     resolve_links(database, vault)?;
+    library::sync(database, &config.technologies)?;
     report.duration_ms = started.elapsed().as_millis();
     Ok(report)
 }
@@ -211,6 +213,17 @@ fn index_one(
             (id, Indexed::Added)
         }
     };
+
+    // Siempre, aunque la nota no haya cambiado: así un índice creado por una
+    // versión anterior se completa en la primera pasada.
+    connection.execute("DELETE FROM document_metadata WHERE document_id = ?1", [id])?;
+    for (key, value) in &parsed.metadata {
+        connection.execute(
+            "INSERT OR REPLACE INTO document_metadata (document_id, key, value)
+             VALUES (?1, ?2, ?3)",
+            params![id, key, value],
+        )?;
+    }
 
     if matches!(state, Indexed::Unchanged) {
         return Ok(state);

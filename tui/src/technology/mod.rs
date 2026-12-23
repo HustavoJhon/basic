@@ -9,6 +9,7 @@
 //! documentos salen siempre del índice que ya construye `infra::index`.
 
 pub mod classify;
+pub mod library;
 
 use std::fmt;
 

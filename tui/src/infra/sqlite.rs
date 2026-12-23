@@ -7,7 +7,7 @@ use rusqlite::{Connection, OpenFlags};
 use crate::error::BasicError;
 
 /// Última versión de esquema que entiende este binario.
-pub const LATEST_SCHEMA_VERSION: u32 = 5;
+pub const LATEST_SCHEMA_VERSION: u32 = 6;
 
 /// Tablas que deben existir tras aplicar todas las migraciones.
 ///
@@ -43,6 +43,10 @@ pub const EXPECTED_TABLES: &[&str] = &[
     "code_lab_note_links",
     "code_lab_favorites",
     "code_lab_session_links",
+    "document_metadata",
+    "document_technologies",
+    "document_profiles",
+    "technology_favorites",
 ];
 
 /// Una migración inmutable, embebida en el binario.
@@ -93,6 +97,12 @@ pub const MIGRATIONS: &[Migration] = &[
         down_sql: Some(include_str!(
             "../../migrations/0005_code_lab_notes.down.sql"
         )),
+    },
+    Migration {
+        version: 6,
+        name: "technologies",
+        sql: include_str!("../../migrations/0006_technologies.sql"),
+        down_sql: Some(include_str!("../../migrations/0006_technologies.down.sql")),
     },
 ];
 
