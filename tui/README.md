@@ -5,10 +5,10 @@ Sistema personal de conocimiento y aprendizaje para la terminal.
 Markdown es la fuente de verdad; SQLite es índice y estado complementario.
 Las notas existentes nunca se reescriben automáticamente.
 
-> Estado: **F2–F25 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
+> Estado: **F2–F26 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
 > explorador y búsqueda, visor Markdown, creación de notas, Learning Mode,
 > Pomodoro, estadísticas con heatmap y repaso tipo SM-2. Code Lab añade el
-> esquema v5, el dominio del lenguaje, el editor TUI reutilizable, el runner
+> esquema v6, el dominio del lenguaje, el editor TUI reutilizable, el runner
 > síncrono de C#, lecciones con cuestionario, ejercicios con borradores e
 > intentos, filtro por dificultad, repaso de conceptos, estadísticas propias,
 > notas Markdown enlazadas, objetivos diarios y exportación del progreso.
@@ -110,7 +110,7 @@ el modo actual, los avisos y las acciones de la pantalla. Detalles en
 | `1`–`7` | Inicio, Explorar, Aprender, Repasar, Code Lab, Pomodoro, Stats |
 | `H` / `L` | sección anterior / siguiente |
 | `Espacio` | menú de acciones (estilo which-key) |
-| `/` o `Ctrl+K` | búsqueda global de notas, lecciones, ejercicios y pantallas; en Explorar, filtra la lista |
+| `/` o `Ctrl+K` | búsqueda global de notas, lecciones, ejercicios y pantallas; en Explorar, filtra la pantalla |
 | `Tab` | cambiar de panel dentro de la pantalla |
 | `←` `→` / `h` `l` | pestañas internas: modos, dificultad, notas/conceptos |
 | `j` `k` `g` `G` `Enter` | mover, inicio, final, abrir |
@@ -127,7 +127,9 @@ En Repasar, Conceptos y Lecciones los dígitos `1`–`4` califican o responden
 | Pantalla | Teclas propias |
 |---|---|
 | Inicio | `Enter` continúa la última lección, ejercicio o nota |
-| Explorar | `Tab` categorías ↔ documentos, `/` filtrar |
+| Explorar | flechas mover, `Enter` entrar, `/` buscar, `o` orden, `f` favorita, `c` continuar, `x` practicar, `a` todos los documentos |
+| Tecnología | `/` buscar, `s` estado, `d` nivel, `o` orden, `Tab` sección, `f` favorito, `c` continuar, `x` practicar |
+| Todos los documentos | `Tab` categorías ↔ documentos, `/` filtrar |
 | Lector | `[` `]` documento anterior/siguiente, `s` estado, `f` favorito, `e` editor externo, `c` origen de Code Lab, `d`/`u` media página |
 | Aprender | `←` `→` modo |
 | Repasar | `1`–`4` calificar, `Enter` leer la nota, `←` `→` notas/conceptos |
@@ -297,6 +299,9 @@ auto_start_next = false
 daily_lessons = 1
 daily_exercises = 2
 
+[technologies.paths]             # solo para corregir la detección
+"notas/idea.md" = ["rust"]
+
 [ui]
 theme = "gruvbox-dark"
 icons = "ascii"
@@ -414,6 +419,7 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F23 | Rediseño visual completo de la TUI |
 | F24 | Tema Sentry, tarjetas y selección de tema |
 | F25 | Sistema de temas Gruvbox y resaltado de código |
+| F26 | Biblioteca visual de tecnologías (esquema v6) |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).

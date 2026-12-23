@@ -22,3 +22,4 @@ La carpeta [`design/`](design/) contiene auditorías y notas por fase:
 - [F23-tui-redesign.md](design/F23-tui-redesign.md): rediseño de la TUI.
 - [F24-sentry-theme.md](design/F24-sentry-theme.md): tema Sentry y tarjetas (sustituido).
 - [F25-gruvbox-theme.md](design/F25-gruvbox-theme.md): sistema de temas Gruvbox.
+- [F26-technology-library.md](design/F26-technology-library.md): biblioteca visual de tecnologías.

@@ -65,7 +65,7 @@ interfaz: `basic doctor --strict`.
 
 ## Qué incluye
 
-### BASIC TUI (F2–F25)
+### BASIC TUI (F2–F26)
 
 - Interfaz Ratatui minimalista con tema Gruvbox Dark:
   barra de secciones, barra de estado contextual, búsqueda global, menú de acciones y
@@ -96,7 +96,7 @@ Los detalles de cada fase están en [`docs/design/`](docs/design/).
 basic/
 ├── tui/                   # aplicación BASIC (Rust, Ratatui, SQLite)
 │   ├── src/               # dominio, app, infra, ui y code_lab
-│   ├── migrations/        # esquema SQLite versionado (v1–v5)
+│   ├── migrations/        # esquema SQLite versionado (v1–v6)
 │   ├── tests/             # pruebas de extremo a extremo del CLI
 │   └── README.md          # guía de uso y arquitectura
 ├── docs/design/           # auditorías y decisiones de cada fase
@@ -132,7 +132,7 @@ basic/
 | [`docs/README.md`](docs/README.md) | Índice de la documentación de diseño |
 | [`docs/design/F0-audit.md`](docs/design/F0-audit.md) | Auditoría inicial y arquitectura aprobada |
 | [`docs/design/F12-audit.md`](docs/design/F12-audit.md) | Estabilización y hoja de ruta |
-| [`docs/design/`](docs/design/) | Diseño de las fases F13–F23 |
+| [`docs/design/`](docs/design/) | Diseño de las fases F13–F26 |
 
 ---
 
