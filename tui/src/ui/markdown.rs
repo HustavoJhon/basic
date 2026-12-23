@@ -96,7 +96,7 @@ impl<'a> Renderer<'a> {
         let mut style = match self.heading {
             Some(1) => Style::default().fg(theme.warning),
             Some(2) => Style::default().fg(theme.fg),
-            Some(3) => Style::default().fg(theme.blue),
+            Some(3) => Style::default().fg(theme.muted),
             Some(_) => Style::default().fg(theme.fg),
             None if self.quote > 0 => Style::default().fg(theme.muted),
             None => Style::default().fg(theme.fg),
@@ -120,7 +120,7 @@ impl<'a> Renderer<'a> {
     fn indent(&self) -> Vec<Span<'static>> {
         let mut spans = Vec::new();
         for _ in 0..self.quote {
-            spans.push(Span::styled("▎ ", Style::default().fg(self.theme.border)));
+            spans.push(Span::styled("▎ ", Style::default().fg(self.theme.faint)));
         }
         if !self.lists.is_empty() {
             spans.push(Span::raw("   ".repeat(self.lists.len())));
@@ -132,7 +132,7 @@ impl<'a> Renderer<'a> {
     fn first_prefix(&mut self) -> Vec<Span<'static>> {
         let mut spans = Vec::new();
         for _ in 0..self.quote {
-            spans.push(Span::styled("▎ ", Style::default().fg(self.theme.border)));
+            spans.push(Span::styled("▎ ", Style::default().fg(self.theme.faint)));
         }
         if let Some(bullet) = self.bullet.take() {
             let depth = self.lists.len();
@@ -417,14 +417,18 @@ impl<'a> Renderer<'a> {
         for raw in code.split('\n') {
             let raw = raw.replace('\t', "    ");
             let available = inner.saturating_sub(4);
-            let chunks = split_width(&raw, available.max(1));
-            for (index, chunk) in chunks.iter().enumerate() {
+            // Se resalta la línea entera y después se parte, para que un corte
+            // no cambie el color de lo que sigue.
+            let highlighted = syntax::highlight(&raw, lang, &mut state, theme, surface);
+            for (index, highlighted) in split_spans(highlighted, available.max(1))
+                .into_iter()
+                .enumerate()
+            {
                 let mut spans = indent.clone();
                 spans.push(Span::styled(
                     if index == 0 { "  " } else { "↪ " },
                     surface.fg(theme.faint),
                 ));
-                let highlighted = syntax::highlight(chunk, lang, &mut state, theme, surface);
                 let used: usize = highlighted
                     .iter()
                     .map(|span| text_width(&span.content))
@@ -559,18 +563,25 @@ fn heading_level(level: HeadingLevel) -> u8 {
     }
 }
 
-/// Parte una cadena en trozos de como mucho `width` columnas.
-fn split_width(value: &str, width: usize) -> Vec<String> {
-    let mut chunks = vec![String::new()];
+/// Parte una línea con estilos en trozos de como mucho `width` columnas.
+fn split_spans(spans: Vec<Span<'static>>, width: usize) -> Vec<Vec<Span<'static>>> {
+    let mut chunks = vec![Vec::new()];
     let mut used = 0;
-    for character in value.chars() {
-        let char_width = unicode_width::UnicodeWidthChar::width(character).unwrap_or(0);
-        if used + char_width > width {
-            chunks.push(String::new());
-            used = 0;
+    for span in spans {
+        let mut text = String::new();
+        for character in span.content.chars() {
+            let char_width = unicode_width::UnicodeWidthChar::width(character).unwrap_or(0);
+            if used + char_width > width {
+                let chunk = chunks.last_mut().expect("chunk");
+                chunk.push(Span::styled(std::mem::take(&mut text), span.style));
+                chunks.push(Vec::new());
+                used = 0;
+            }
+            text.push(character);
+            used += char_width;
         }
-        chunks.last_mut().expect("chunk").push(character);
-        used += char_width;
+        let chunk = chunks.last_mut().expect("chunk");
+        chunk.push(Span::styled(text, span.style));
     }
     chunks
 }
@@ -658,6 +669,30 @@ mod tests {
                     .collect()
             })
             .collect()
+    }
+
+    #[test]
+    fn long_code_lines_keep_their_colors_when_split() {
+        let theme = Theme::default();
+        let rendered = render(
+            "```cs\nvar x = \"una cadena bastante larga\";\n```",
+            &theme,
+            24,
+        );
+        let continuation = rendered
+            .lines
+            .iter()
+            .find(|line| line.spans[0].content == "↪ ")
+            .expect("línea partida");
+        assert_eq!(continuation.spans[1].style.fg, Some(theme.syntax.string));
+        for line in &rendered.lines {
+            let width: usize = line
+                .spans
+                .iter()
+                .map(|span| text_width(&span.content))
+                .sum();
+            assert!(width <= 24);
+        }
     }
 
     #[test]
