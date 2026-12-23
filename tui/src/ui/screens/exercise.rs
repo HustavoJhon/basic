@@ -478,20 +478,33 @@ fn output(
                 theme.text(),
             ),
         ];
+        let compiled = workspace.exercise.language == "csharp";
         match result.compile_ok {
             Some(true) => summary.push(Span::styled(
-                format!("  {}  compilación correcta", glyph::SEP),
+                format!(
+                    "  {}  {} correcta",
+                    glyph::SEP,
+                    if compiled { "compilación" } else { "sintaxis" }
+                ),
                 theme.muted(),
             )),
             Some(false) => summary.push(Span::styled(
-                format!("  {}  error de compilación", glyph::SEP),
+                format!(
+                    "  {}  error de {}",
+                    glyph::SEP,
+                    if compiled { "compilación" } else { "sintaxis" }
+                ),
                 theme.error(),
             )),
             None => {}
         }
         if let Some(sdk) = &result.sdk_version {
             summary.push(Span::styled(
-                format!("  {}  SDK {sdk}", glyph::SEP),
+                format!(
+                    "  {}  {} {sdk}",
+                    glyph::SEP,
+                    if compiled { "SDK" } else { "Node.js" }
+                ),
                 theme.faint(),
             ));
         }
