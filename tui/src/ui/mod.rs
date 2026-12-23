@@ -249,7 +249,7 @@ impl Default for UiState {
 impl UiState {
     /// Sincroniza el estado visual con la aplicación antes de dibujar.
     pub fn observe(&mut self, app: &App) {
-        let theme = Theme::named(&app.config.theme);
+        let theme = Theme::named(&app.config.ui.theme);
         match &app.code_lab.workspace {
             Some(workspace) if self.editor_exercise_id != Some(workspace.exercise.id) => {
                 self.editor = Some(CodeEditor::new(
@@ -309,7 +309,11 @@ pub fn render_with(app: &App, ui: &mut UiState, width: u16, height: u16) -> Buff
 
 /// Arranca la TUI hasta que el usuario sale.
 pub fn run(config: Config, database: Database) -> anyhow::Result<()> {
+    let warning = config.warnings().into_iter().next();
     let mut app = App::new(config, database).context("no se pudo inicializar la aplicación")?;
+    if let Some(warning) = warning {
+        app.status = warning;
+    }
     setup_terminal()?;
     let result = (|| -> anyhow::Result<()> {
         let backend = CrosstermBackend::new(io::stdout());
@@ -400,7 +404,7 @@ fn open_editor(
 }
 
 fn draw(frame: &mut Frame, app: &App, ui: &UiState) {
-    let theme = Theme::named(&app.config.theme);
+    let theme = Theme::named(&app.config.ui.theme);
     let area = frame.area();
     components::fill(frame, area, theme.base());
 

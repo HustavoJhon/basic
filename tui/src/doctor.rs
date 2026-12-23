@@ -7,7 +7,7 @@ use chrono::{SecondsFormat, Utc};
 use serde::Serialize;
 use walkdir::{DirEntry, WalkDir};
 
-use crate::config::{Config, LoadedConfig};
+use crate::config::{Config, LoadedConfig, THEMES};
 use crate::error::BasicError;
 use crate::infra::sqlite::{Database, EXPECTED_TABLES, LATEST_SCHEMA_VERSION};
 use crate::logging::MAX_LOG_BYTES;
@@ -261,7 +261,17 @@ fn check_config_values(checks: &mut Vec<Check>, loaded: &Result<LoadedConfig, Ba
     match loaded {
         Ok(loaded) => {
             let issues = loaded.validate();
-            if issues.is_empty() {
+            let warnings = loaded.config.warnings();
+            if issues.is_empty() && !warnings.is_empty() {
+                push(
+                    checks,
+                    "config.values",
+                    "valores",
+                    Status::Warn,
+                    warnings.join("; "),
+                    Some(format!("Valores admitidos: {}.", THEMES.join(", "))),
+                );
+            } else if issues.is_empty() {
                 push(
                     checks,
                     "config.values",

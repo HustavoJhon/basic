@@ -9,8 +9,8 @@ use crate::error::BasicError;
 use crate::infra::fs::atomic_write;
 use crate::paths::{Paths, expand_tilde};
 
-/// Temas disponibles para la TUI; el primero es el predeterminado.
-pub const THEMES: [&str; 2] = ["sentry", "gruvbox-dark"];
+/// Temas que se pueden elegir en `[ui] theme`; el primero es el predeterminado.
+pub const THEMES: [&str; 1] = ["gruvbox-dark"];
 
 /// Configuración completa de BASIC.
 ///
@@ -26,8 +26,10 @@ pub struct Config {
     pub database: PathBuf,
     /// Editor externo usado por `basic edit` en fases posteriores.
     pub editor: String,
-    /// Tema de la TUI: `sentry` o `gruvbox-dark`.
-    pub theme: String,
+    /// Ubicación antigua del tema. Se acepta para no romper archivos ya
+    /// creados, pero no se usa ni se vuelve a escribir: manda `[ui] theme`.
+    #[serde(rename = "theme", skip_serializing)]
+    pub legacy_theme: Option<toml::Value>,
     /// Estilo de enlaces generado al crear notas.
     pub link_style: LinkStyle,
     /// Añadir frontmatter solo a notas nuevas.
@@ -44,7 +46,7 @@ impl Default for Config {
             vault: PathBuf::new(),
             database: PathBuf::new(),
             editor: "nvim".to_string(),
-            theme: "sentry".to_string(),
+            legacy_theme: None,
             link_style: LinkStyle::Markdown,
             frontmatter: true,
             scan: ScanConfig::default(),
@@ -139,11 +141,6 @@ impl Config {
         if self.editor.trim().is_empty() {
             issues.push("editor no puede estar vacío".to_string());
         }
-        if self.theme.trim().is_empty() {
-            issues.push("theme no puede estar vacío".to_string());
-        } else if !THEMES.contains(&self.theme.as_str()) {
-            issues.push(format!("theme debe ser uno de: {}", THEMES.join(", ")));
-        }
 
         if self.scan.exclude.is_empty() {
             issues.push("scan.exclude no puede estar vacío".to_string());
@@ -181,6 +178,18 @@ impl Config {
         }
 
         issues
+    }
+
+    /// Valores que no impiden arrancar porque tienen un sustituto seguro.
+    pub fn warnings(&self) -> Vec<String> {
+        let mut warnings = Vec::new();
+        if !THEMES.contains(&self.ui.theme.as_str()) {
+            warnings.push(format!(
+                "ui.theme «{}» no está disponible; se usa {}",
+                self.ui.theme, THEMES[0]
+            ));
+        }
+        warnings
     }
 
     /// Serializa la configuración como TOML.
@@ -304,6 +313,8 @@ impl Default for PomodoroConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct UiConfig {
+    /// Tema de color; uno desconocido se sustituye por el predeterminado.
+    pub theme: String,
     pub icons: IconSet,
     pub mouse: bool,
     pub week_starts_on: WeekStart,
@@ -312,6 +323,7 @@ pub struct UiConfig {
 impl Default for UiConfig {
     fn default() -> Self {
         Self {
+            theme: THEMES[0].to_string(),
             icons: IconSet::Ascii,
             mouse: false,
             week_starts_on: WeekStart::Monday,
@@ -409,18 +421,32 @@ mod tests {
     }
 
     #[test]
-    fn unknown_themes_are_reported() {
-        let mut config = Config {
-            vault: "/vault".into(),
-            database: "/basic.db".into(),
-            ..Config::default()
-        };
-        for theme in THEMES {
-            config.theme = theme.to_string();
+    fn unknown_themes_warn_without_blocking() {
+        let mut config: Config =
+            toml::from_str("vault = \"/v\"\ndatabase = \"/d\"\n[ui]\ntheme = \"gruvbox-dark\"\n")
+                .unwrap();
+        assert!(config.warnings().is_empty());
+
+        for theme in ["gruvbox", "", "GRUVBOX-DARK"] {
+            config.ui.theme = theme.to_string();
             assert!(config.validate().is_empty());
+            assert_eq!(config.warnings().len(), 1, "{theme}");
         }
-        config.theme = "sentri".to_string();
-        assert_eq!(config.validate().len(), 1);
+    }
+
+    #[test]
+    fn legacy_top_level_theme_is_accepted_and_not_rewritten() {
+        for theme in ["gruvbox-dark", "sentry", ""] {
+            let text = format!("vault = \"/v\"\ndatabase = \"/d\"\ntheme = \"{theme}\"\n");
+            let config: Config = toml::from_str(&text).unwrap();
+            assert!(config.validate().is_empty());
+            assert!(config.warnings().is_empty());
+            assert_eq!(config.ui.theme, "gruvbox-dark");
+
+            let saved: toml::Table = toml::from_str(&config.to_toml().unwrap()).unwrap();
+            assert!(!saved.contains_key("theme"));
+            assert_eq!(saved["ui"]["theme"].as_str(), Some("gruvbox-dark"));
+        }
     }
 
     #[test]
@@ -432,7 +458,7 @@ mod tests {
         assert_eq!(config.vault, Path::new("/home/test/vault"));
         assert_eq!(config.database, paths.database);
         assert_eq!(config.editor, "nvim");
-        assert_eq!(config.theme, "sentry");
+        assert_eq!(config.ui.theme, "gruvbox-dark");
         assert_eq!(config.link_style, LinkStyle::Markdown);
         assert_eq!(config.pomodoro.focus_minutes, 25);
         assert_eq!(config.ui.icons, IconSet::Ascii);
@@ -471,7 +497,6 @@ mod tests {
             vault: PathBuf::from("relative"),
             database: PathBuf::new(),
             editor: "  ".to_string(),
-            theme: String::new(),
             scan: ScanConfig {
                 exclude: vec!["/absolute".to_string(), String::new()],
                 ..ScanConfig::default()
@@ -487,11 +512,10 @@ mod tests {
         };
 
         let issues = config.validate();
-        assert!(issues.len() >= 8, "{issues:?}");
+        assert!(issues.len() >= 7, "{issues:?}");
         assert!(issues.iter().any(|issue| issue.contains("vault")));
         assert!(issues.iter().any(|issue| issue.contains("database")));
         assert!(issues.iter().any(|issue| issue.contains("editor")));
-        assert!(issues.iter().any(|issue| issue.contains("theme")));
         assert!(issues.iter().any(|issue| issue.contains("scan.exclude")));
         assert!(issues.iter().any(|issue| issue.contains("focus_minutes")));
     }
