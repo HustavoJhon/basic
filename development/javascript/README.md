@@ -14,16 +14,29 @@
 │   ├── Tipos de datos
 │   └── Arrays
 │
-├── 2 Control Structure
+├── 3 Control Structure
 │   ├── Operators
-│   ├── Conditionals
-│   ├── Loops
-│   ├── Functions
-│   └── Modules
+│   ├── Conditionals
+│   ├── Loops
+│   ├── Errors
+│   └── Arrow Functions
 │
-├── 3 POO
-│   └── (en progreso)
+├── 4 POO
+│
+└── 5 Asincronia
 ```
+
+## Ruta de estudio
+
+1. [Introducción](0%20Introduccion/README.md): historia, reglas y ECMAScript.
+2. [Fundamentos](1%20Fundamentals/README.md): variables, tipos, arreglos,
+   funciones y objetos.
+3. [Estructuras de control](3%20Control%20Structure/README.md): operadores,
+   condicionales, ciclos y errores.
+4. [Programación orientada a objetos](4%20POO/readme.md): clases y herencia.
+5. [Asincronía](5%20Asincronia/readme.md): promesas, `async/await` y `fetch`.
+6. [Ejercicios de lógica](Ejercicios%20de%20Logica%20de%20Programacion/README.md):
+   para practicar lo anterior.
 
 > Aprendiendo las bases del lenguaje web más demandado, desde cero hasta ES6+.
 
