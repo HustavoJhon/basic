@@ -167,32 +167,32 @@ basic/
 
 ### Arquitecture
 
-Patrones de diseño, principios SOLID, arquitectura hexagonal y mejores
-prácticas para estructurar código escalable.
+Guía numerada de las [11 arquitecturas más usadas](arquitecture/README.md), con
+una tabla para elegir, principios SOLID y patrones de diseño.
 
 ### Development
 
 | Tema | Descripción |
 |---|---|
-| **API** | Conceptos y notas sobre APIs REST |
-| **JavaScript** | Desde fundamentos hasta ejercicios prácticos (ES6+) |
-| **PHP** | Ejercicios y una plantilla web de práctica |
+| **API** | Estilos, diseño REST y autenticación |
+| **JavaScript** | Desde fundamentos hasta POO, asincronía y ejercicios (ES6+) |
+| **PHP** | Fundamentos, PDO y una plantilla web de práctica |
 | **Rocketbot** | Automatización de tareas y procesos |
 
 ### Learning
 
-- **Blockchain**: fundamentos y notas introductorias.
+- **Blockchain**: hash, consenso, claves y un ejemplo práctico.
 - **LaTeX**: composición tipográfica y documentación técnica.
 
 ### Tools
 
-- **Docker**: contenedores y comandos básicos.
-- **Git**: control de versiones.
-- **GitHub**: colaboración y plataforma.
+- **Docker**: contenedores, Dockerfile y Compose.
+- **Git**: control de versiones, ramas y conflictos.
+- **GitHub**: pull requests y Actions.
 
 ### Linux
 
-- **Comandos**: los esenciales del día a día.
+- **Comandos**: los esenciales, permisos, procesos y red.
 - **Seguridad**: hardening, permisos y buenas prácticas.
 - **Vim/Neovim**: productividad en el editor.
 
