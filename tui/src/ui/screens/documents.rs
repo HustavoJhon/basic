@@ -1,4 +1,4 @@
-//! Explorar: búsqueda destacada, categorías, lista de documentos y vista
+//! Todos los documentos: búsqueda destacada, categorías, lista de documentos y vista
 //! previa. Se reduce de tres columnas a una según el ancho.
 
 use ratatui::Frame;
@@ -10,12 +10,14 @@ use ratatui::widgets::Paragraph;
 use crate::app::{App, ExploreFilter};
 use crate::domain::Document;
 
-use super::widgets::{learning_badge, page_header, relative_day};
+use super::widgets::{learning_badge, page_header, relative_day, search_bar};
+use crate::technology::library::{Library, Profile};
 use crate::ui::UiState;
 use crate::ui::components::{
-    self, Breakpoint, Row, card, empty_state, fit, list, pad, split_columns, take_top, wrap,
+    Breakpoint, Row, card, empty_state, fit, list, pad, split_columns, take_top, wrap,
 };
 use crate::ui::input::explore_filters;
+use crate::ui::logos;
 use crate::ui::theme::{Theme, glyph};
 
 pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Theme) {
@@ -30,16 +32,23 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         Span::styled(format!(" {} ", glyph::SEP), theme.faint()),
         Span::styled(format!("{} pendientes", app.stats.pending), theme.muted()),
     ];
-    let body = page_header(frame, area, theme, "Explorar", subtitle, Vec::new());
+    let body = page_header(
+        frame,
+        area,
+        theme,
+        "Todos los documentos",
+        subtitle,
+        Vec::new(),
+    );
     let (search, body) = take_top(body, 2);
     search_bar(
         frame,
-        Rect {
-            height: 1,
-            ..search
-        },
-        app,
+        search,
         theme,
+        &app.query,
+        app.search_mode,
+        "Buscar por título, contenido, ruta o código…",
+        app.documents.len(),
     );
 
     let show_sidebar = breakpoint.at_least(Breakpoint::Compact);
@@ -84,48 +93,8 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     );
     document_list(frame, list_body, app, theme, !ui.explore_sidebar);
     if let Some(preview_area) = preview_area {
-        preview(frame, preview_area, app.selected_document(), theme);
+        preview(frame, preview_area, app, theme);
     }
-}
-
-fn search_bar(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    let active = app.search_mode;
-    let background = if active {
-        theme.elevated
-    } else {
-        theme.surface
-    };
-    components::fill(frame, area, Style::default().bg(background));
-    let mut spans = vec![Span::styled(
-        " / ",
-        Style::default()
-            .fg(if active { theme.primary } else { theme.muted })
-            .add_modifier(Modifier::BOLD),
-    )];
-    if app.query.is_empty() && !active {
-        spans.push(Span::styled(
-            "Buscar por título, contenido, ruta o código…",
-            theme.faint(),
-        ));
-    } else {
-        spans.push(Span::styled(app.query.clone(), theme.strong()));
-        if active {
-            spans.push(Span::styled("▏", theme.accent()));
-        }
-    }
-    let right = if app.query.is_empty() {
-        vec![Span::styled("pulsa / ", theme.faint())]
-    } else {
-        vec![Span::styled(
-            format!("{} resultados ", app.documents.len()),
-            theme.muted(),
-        )]
-    };
-    frame.render_widget(
-        Paragraph::new(components::justify(spans, right, area.width as usize))
-            .style(Style::default().bg(background)),
-        area,
-    );
 }
 
 fn categories(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Theme) {
@@ -142,6 +111,14 @@ fn categories(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Th
                 ExploreFilter::All => ("Todo".to_string(), Some(app.stats.total), theme.fg),
                 ExploreFilter::Favorites => {
                     (format!("{} Favoritos", glyph::STAR), None, theme.warning)
+                }
+                ExploreFilter::Unassigned => {
+                    let count = app
+                        .catalog
+                        .iter()
+                        .filter(|document| app.library.technology_of(document.id).is_none())
+                        .count();
+                    ("Sin tecnología".to_string(), Some(count as i64), theme.fg)
                 }
                 ExploreFilter::Category(category) => {
                     let count = app
@@ -173,7 +150,7 @@ fn categories(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Th
 }
 
 /// Fila de documento: estado, favorito, título y ubicación.
-pub fn document_row(document: &Document, theme: &Theme, wide: bool) -> Row {
+fn document_row(document: &Document, library: &Library, theme: &Theme, wide: bool) -> Row {
     let mut left = vec![
         learning_badge(document.status, theme),
         Span::raw(" "),
@@ -199,6 +176,14 @@ pub fn document_row(document: &Document, theme: &Theme, wide: bool) -> Row {
             theme.faint(),
         ));
     }
+    if let Some(id) = library.technology_of(document.id) {
+        right.push(Span::styled(
+            format!("  {:<3}", id.get().mark),
+            Style::default().fg(logos::tint(id, theme)),
+        ));
+    } else {
+        right.push(Span::raw("     "));
+    }
     right.push(Span::raw(" "));
     Row::new(left).right(right)
 }
@@ -217,15 +202,15 @@ pub fn document_list(frame: &mut Frame, area: Rect, app: &App, theme: &Theme, fo
     let rows = app
         .documents
         .iter()
-        .map(|document| document_row(document, theme, wide))
+        .map(|document| document_row(document, &app.library, theme, wide))
         .collect();
     list(frame, area, theme, rows, Some(app.selected), focused);
 }
 
 /// Vista previa del documento seleccionado.
-pub fn preview(frame: &mut Frame, area: Rect, document: Option<&Document>, theme: &Theme) {
+pub fn preview(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let body = card(frame, area, theme, "Vista previa", "", false);
-    let Some(document) = document else {
+    let Some(document) = app.selected_document() else {
         empty_state(frame, body, theme, "Selecciona un documento", "");
         return;
     };
@@ -261,6 +246,9 @@ pub fn preview(frame: &mut Frame, area: Rect, document: Option<&Document>, theme
             theme.text(),
         ),
     ]));
+    if let Some(profile) = app.library.profile(document.id) {
+        lines.extend(classification(profile, label, width, theme));
+    }
     if let Some(opened) = document.last_opened_at {
         lines.push(Line::from(vec![
             Span::styled(pad("abierto", label), theme.muted()),
@@ -285,4 +273,38 @@ pub fn preview(frame: &mut Frame, area: Rect, document: Option<&Document>, theme
         }
     }
     frame.render_widget(Paragraph::new(lines), body);
+}
+
+/// Tecnología y tipo de material, para no confundir un documento con una
+/// lección o un ejercicio de Code Lab.
+fn classification(
+    profile: &Profile,
+    label: usize,
+    width: usize,
+    theme: &Theme,
+) -> Vec<Line<'static>> {
+    let mut lines = Vec::new();
+    if let Some(id) = profile.technology() {
+        let names: Vec<&str> = profile
+            .technologies
+            .iter()
+            .map(|(id, _)| id.name())
+            .collect();
+        lines.push(Line::from(vec![
+            Span::styled(pad("tecnología", label), theme.muted()),
+            Span::styled(
+                fit(&names.join(", "), width.saturating_sub(label)),
+                Style::default().fg(logos::tint(id, theme)),
+            ),
+        ]));
+    }
+    let mut kind = profile.kind.label().to_string();
+    if let Some(level) = profile.level {
+        kind = format!("{kind} · {}", level.label());
+    }
+    lines.push(Line::from(vec![
+        Span::styled(pad("tipo", label), theme.muted()),
+        Span::styled(fit(&kind, width.saturating_sub(label)), theme.text()),
+    ]));
+    lines
 }

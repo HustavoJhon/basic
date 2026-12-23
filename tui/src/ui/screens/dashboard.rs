@@ -243,7 +243,7 @@ fn draw_continue(
                 ])
                 .right(right)
             }
-            QuickTarget::Screen(_) => Row::new(Vec::new()),
+            QuickTarget::Screen(_) | QuickTarget::Technology(_) => Row::new(Vec::new()),
         })
         .collect::<Vec<_>>();
     list(

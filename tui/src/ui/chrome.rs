@@ -14,6 +14,7 @@ use super::components::{
     self, Breakpoint, Row, fit, fit_spans, justify, modal, pill, spans_width, text_width, wrap,
 };
 use super::keymap::{self, LEADER, SECTIONS};
+use super::logos;
 use super::theme::{Theme, glyph};
 use super::{ConfirmAction, PaletteState, Severity, UiState};
 
@@ -179,7 +180,8 @@ fn context_line(app: &App) -> Option<String> {
                 workspace.exercise.language
             )
         }),
-        Screen::Explore => Some(format!(
+        Screen::Technology(id) => Some(format!("Biblioteca {} {id}", glyph::ARROW)),
+        Screen::Documents => Some(format!(
             "{} documentos {} {}",
             app.documents.len(),
             glyph::SEP,
@@ -401,6 +403,7 @@ pub fn palette(frame: &mut Frame, area: Rect, palette: &PaletteState, theme: &Th
             .map(|result| {
                 let (symbol, color) = match result.target {
                     QuickTarget::Screen(_) => (glyph::BRAND, theme.primary),
+                    QuickTarget::Technology(id) => ("■", logos::tint(id, theme)),
                     QuickTarget::Document(_) => ("▪", theme.muted),
                     QuickTarget::Lesson(_) => (glyph::LOCK, theme.blue),
                     QuickTarget::Exercise(_) => (glyph::POINTER, theme.aqua),

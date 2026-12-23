@@ -298,6 +298,43 @@ fn concept_review_screen_accepts_a_rating() {
     assert!(app.status.contains("próximo repaso"));
 }
 
+fn technology(name: &str) -> crate::technology::TechnologyId {
+    crate::technology::TechnologyId::parse(name).unwrap()
+}
+
+/// Vault pequeño con dos tecnologías y una nota suelta.
+fn library_fixture() -> (TempDir, App) {
+    let (temp, mut app) = fixture();
+    let js = "development/javascript";
+    for (path, body) in [
+        (format!("{js}/README.md"), "# Javascript\n\nTexto.\n"),
+        (
+            format!("{js}/1 Fundamentals/variables.md"),
+            "# Variables\n\nTexto con hoisting.\n",
+        ),
+        (
+            format!("{js}/2 Funciones/closures.md"),
+            "# Closures\n\nTexto.\n",
+        ),
+        (
+            format!("{js}/Ejercicios/promedio.md"),
+            "# Promedio\n\nTexto.\n",
+        ),
+        ("tools/docker/README.md".into(), "# Docker\n\nTexto.\n"),
+        (
+            "notas/diario.md".into(),
+            "# Diario\n\nHoy tocó JavaScript.\n",
+        ),
+    ] {
+        let path = app.config.vault.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, body).unwrap();
+    }
+    crate::infra::index::index_vault(&mut app.database, &app.config).unwrap();
+    app.reload().unwrap();
+    (temp, app)
+}
+
 fn press(app: &mut App, ui: &mut UiState, code: KeyCode) {
     handle_key(app, ui, key(code, KeyModifiers::empty())).unwrap();
 }
@@ -388,6 +425,13 @@ fn every_screen_renders_at_every_breakpoint() {
     let setups: Vec<fn(&mut App)> = vec![
         |_| {},
         |app| app.set_screen(Screen::Explore).unwrap(),
+        |app| app.set_screen(Screen::Documents).unwrap(),
+        |app| app.open_technology(technology("csharp")).unwrap(),
+        |app| app.open_technology(technology("rust")).unwrap(),
+        |app| {
+            app.set_screen(Screen::Learn).unwrap();
+            app.set_learn_mode(LearnMode::Explore).unwrap();
+        },
         |app| app.set_screen(Screen::Learn).unwrap(),
         |app| {
             app.set_screen(Screen::Learn).unwrap();
@@ -428,7 +472,7 @@ fn explore_sidebar_filters_by_category() {
     std::fs::write(app.config.vault.join("linux/vim.md"), "# Vim\n\nModos.\n").unwrap();
     std::fs::write(app.config.vault.join("raiz.md"), "# Raíz\n").unwrap();
     crate::infra::index::index_vault(&mut app.database, &app.config).unwrap();
-    app.set_screen(Screen::Explore).unwrap();
+    app.set_screen(Screen::Documents).unwrap();
     assert_eq!(app.documents.len(), 2);
     let mut ui = UiState::default();
     press(&mut app, &mut ui, KeyCode::Tab);
@@ -458,7 +502,7 @@ fn reader_shows_outline_and_moves_between_documents() {
     .unwrap();
     std::fs::write(app.config.vault.join("b.md"), "# B\n\nOtra.\n").unwrap();
     crate::infra::index::index_vault(&mut app.database, &app.config).unwrap();
-    app.set_screen(Screen::Explore).unwrap();
+    app.set_screen(Screen::Documents).unwrap();
     app.open_selected().unwrap();
     let first = app.reader.as_ref().unwrap().document.title.clone();
     let mut ui = UiState::default();
@@ -467,7 +511,7 @@ fn reader_shows_outline_and_moves_between_documents() {
     press(&mut app, &mut ui, KeyCode::Char(']'));
     assert_ne!(app.reader.as_ref().unwrap().document.title, first);
     press(&mut app, &mut ui, KeyCode::Esc);
-    assert_eq!(app.screen, Screen::Explore);
+    assert_eq!(app.screen, Screen::Documents);
 }
 
 #[test]
@@ -519,5 +563,140 @@ fn exercise_panes_toggle_output_and_reveal_hints() {
     assert!(ui.editing);
     for width in [160, 100, 80, 60] {
         render(width, 30, &app, &mut ui);
+    }
+}
+
+#[test]
+fn hub_is_a_grid_that_leads_to_documents_and_back() {
+    let (_temp, mut app) = library_fixture();
+    let mut ui = UiState::default();
+    press(&mut app, &mut ui, KeyCode::Char('2'));
+    assert_eq!(app.screen, Screen::Explore);
+    let rendered = render(160, 45, &app, &mut ui);
+    for name in [
+        "JavaScript",
+        "Docker",
+        "C#",
+        "Rust",
+        "█",
+        "1 sin clasificar",
+    ] {
+        assert!(rendered.contains(name), "falta {name}");
+    }
+    assert!(ui.hub_columns.get() >= 4);
+    // Con contenido primero: JavaScript, C#, Docker.
+    press(&mut app, &mut ui, KeyCode::Char('l'));
+    press(&mut app, &mut ui, KeyCode::Char('l'));
+    assert_eq!(app.hub_selected(), Some(technology("docker")));
+    press(&mut app, &mut ui, KeyCode::Char('g'));
+    press(&mut app, &mut ui, KeyCode::Enter);
+    let javascript = Screen::Technology(technology("javascript"));
+    assert_eq!(app.screen, javascript);
+    assert_eq!(app.documents.len(), 4);
+    let rendered = render(160, 45, &app, &mut ui);
+    for text in [
+        "PUNTO DE PARTIDA",
+        "FUNDAMENTOS",
+        "DOCUMENTACIÓN",
+        "EJERCICIOS",
+        "Closures",
+    ] {
+        assert!(rendered.contains(text), "falta {text}");
+    }
+    assert!(!rendered.contains("Diario") && !rendered.contains("INTERMEDIO"));
+
+    // Leer, avanzar al siguiente y volver deja la selección en él.
+    press(&mut app, &mut ui, KeyCode::Tab);
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert_eq!(app.reader.as_ref().unwrap().document.title, "Variables");
+    press(&mut app, &mut ui, KeyCode::Char(']'));
+    assert_eq!(app.reader.as_ref().unwrap().document.title, "Closures");
+    press(&mut app, &mut ui, KeyCode::Esc);
+    assert_eq!(app.screen, javascript);
+    assert_eq!(app.selected_document().unwrap().title, "Closures");
+    press(&mut app, &mut ui, KeyCode::Esc);
+    assert_eq!(app.screen, Screen::Explore);
+    assert_eq!(app.hub_selected(), Some(technology("javascript")));
+}
+
+#[test]
+fn technologies_and_their_documents_can_be_searched_and_filtered() {
+    let (_temp, mut app) = library_fixture();
+    let mut ui = UiState::default();
+    app.set_screen(Screen::Explore).unwrap();
+    press(&mut app, &mut ui, KeyCode::Char('/'));
+    for character in "github".chars() {
+        press(&mut app, &mut ui, KeyCode::Char(character));
+    }
+    assert_eq!(app.hub_selected(), Some(technology("git")));
+    press(&mut app, &mut ui, KeyCode::Esc);
+    app.open_technology(technology("js")).unwrap();
+
+    // Busca también dentro del contenido.
+    press(&mut app, &mut ui, KeyCode::Char('/'));
+    for character in "hoisting".chars() {
+        press(&mut app, &mut ui, KeyCode::Char(character));
+    }
+    assert_eq!(app.documents.len(), 1);
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert_eq!(app.screen, Screen::Reader);
+    press(&mut app, &mut ui, KeyCode::Esc);
+    assert_eq!(app.technology.query, "hoisting");
+    press(&mut app, &mut ui, KeyCode::Esc);
+    assert_eq!(app.documents.len(), 4);
+    assert!(matches!(app.screen, Screen::Technology(_)));
+
+    press(&mut app, &mut ui, KeyCode::Char('s'));
+    assert_eq!(app.documents.len(), 3);
+    press(&mut app, &mut ui, KeyCode::Char('s'));
+    assert_eq!(app.documents[0].title, "Variables");
+    press(&mut app, &mut ui, KeyCode::Esc);
+    press(&mut app, &mut ui, KeyCode::Char('d'));
+    assert_eq!(app.documents.len(), 1);
+    press(&mut app, &mut ui, KeyCode::Esc);
+
+    press(&mut app, &mut ui, KeyCode::Char('f'));
+    assert_eq!(app.documents.iter().filter(|item| item.favorite).count(), 1);
+    press(&mut app, &mut ui, KeyCode::Char('F'));
+    assert!(app.shelf(technology("js")).unwrap().favorite);
+    press(&mut app, &mut ui, KeyCode::Char('c'));
+    assert_eq!(app.reader.as_ref().unwrap().document.title, "Variables");
+}
+
+#[test]
+fn practice_and_documentation_are_linked_but_not_mixed() {
+    let (_temp, mut app) = library_fixture();
+    let mut ui = UiState::default();
+    app.set_screen(Screen::Explore).unwrap();
+    app.open_technology(technology("js")).unwrap();
+    press(&mut app, &mut ui, KeyCode::Char('x'));
+    assert!(app.status.contains("no tiene ejercicios"));
+
+    app.open_technology(technology("c#")).unwrap();
+    let rendered = render(120, 40, &app, &mut ui);
+    assert!(rendered.contains("LECCIONES · CODE LAB"));
+    assert!(rendered.contains("PROBLEMAS · CODE LAB"));
+    assert!(app.documents.is_empty());
+    press(&mut app, &mut ui, KeyCode::Char('x'));
+    assert_eq!(app.screen, Screen::CodeLab);
+    press(&mut app, &mut ui, KeyCode::Char('t'));
+    assert_eq!(app.screen, Screen::Technology(technology("c#")));
+    press(&mut app, &mut ui, KeyCode::Char('G'));
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert_eq!(app.screen, Screen::Exercise);
+}
+
+#[test]
+fn new_notes_start_in_the_folder_of_the_technology() {
+    let (_temp, mut app) = library_fixture();
+    let mut ui = UiState::default();
+    for (name, folder) in [
+        ("js", "development/javascript/"),
+        ("rust", "development/rust/"),
+    ] {
+        app.open_technology(technology(name)).unwrap();
+        press(&mut app, &mut ui, KeyCode::Char('n'));
+        assert_eq!(app.prompt.as_ref().unwrap().input, folder);
+        app.prompt_cancel();
     }
 }

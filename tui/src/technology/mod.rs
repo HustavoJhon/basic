@@ -263,6 +263,29 @@ pub const TECHNOLOGIES: &[Technology] = &[
     },
 ];
 
+/// Carpeta en la que ya viven los documentos de una tecnología: la menos
+/// profunda que lleva su nombre. Sin documentos, la sugerida.
+pub fn home_of<'a>(id: TechnologyId, paths: impl Iterator<Item = &'a str>) -> String {
+    let home = id.get().home;
+    let mut best: Option<String> = None;
+    for path in paths {
+        if path.starts_with(&format!("{home}/")) {
+            return home.to_string();
+        }
+        let parts: Vec<&str> = path.split('/').collect();
+        for depth in 1..parts.len() {
+            if classify::names_folder(Some(parts[depth - 1]), id) {
+                let folder = parts[..depth].join("/");
+                if best.as_ref().is_none_or(|best| folder.len() < best.len()) {
+                    best = Some(folder);
+                }
+                break;
+            }
+        }
+    }
+    best.unwrap_or_else(|| home.to_string())
+}
+
 impl TechnologyId {
     /// Todas las tecnologías, en el orden del registro.
     pub fn all() -> impl Iterator<Item = Self> {

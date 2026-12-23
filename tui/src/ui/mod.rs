@@ -200,6 +200,8 @@ pub struct UiState {
     /// En Explorar, el foco está en la lista de categorías.
     pub explore_sidebar: bool,
     pub category_index: usize,
+    /// Columnas de la cuadrícula de tecnologías, calculadas al dibujar.
+    pub hub_columns: std::cell::Cell<usize>,
     pub dashboard_index: usize,
     pub exercise_pane: ExercisePane,
     /// El editor recibe las teclas (modo inserción).
@@ -230,6 +232,7 @@ impl Default for UiState {
             overlay: Overlay::None,
             explore_sidebar: false,
             category_index: 0,
+            hub_columns: std::cell::Cell::new(1),
             dashboard_index: 0,
             exercise_pane: ExercisePane::Editor,
             editing: true,

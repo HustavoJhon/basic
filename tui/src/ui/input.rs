@@ -9,6 +9,7 @@ use crate::code_lab::domain::{Difficulty, NoteItemType};
 use crate::code_lab::ui::editor::CodeEditor;
 use crate::domain::{LearnMode, ReviewRating};
 use crate::infra::index;
+use crate::technology::TechnologyId;
 
 use super::keymap::{self, LeaderAction, SECTIONS};
 use super::{ConfirmAction, ExercisePane, LessonPane, Overlay, PaletteState, UiState};
@@ -107,11 +108,23 @@ pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Res
             KeyCode::Esc => app.search_clear(),
             KeyCode::Enter => {
                 app.search_mode = false;
-                app.open_selected()?;
+                match app.screen {
+                    Screen::Explore => open_hub_selection(app)?,
+                    Screen::Technology(_) => app.open_technology_item()?,
+                    _ => app.open_selected()?,
+                }
             }
             KeyCode::Backspace => app.search_pop(),
-            KeyCode::Up => app.move_selection(-1),
-            KeyCode::Down => app.move_selection(1),
+            KeyCode::Up | KeyCode::Down => {
+                let delta = if key.code == KeyCode::Down { 1 } else { -1 };
+                match app.screen {
+                    Screen::Explore => app.move_hub(0, delta, ui.hub_columns.get()),
+                    Screen::Technology(_) => app.move_technology_item(delta),
+                    _ => app.move_selection(delta),
+                }
+            }
+            KeyCode::Left if app.screen == Screen::Explore => app.move_hub(-1, 0, 1),
+            KeyCode::Right if app.screen == Screen::Explore => app.move_hub(1, 0, 1),
             KeyCode::Tab => app.search_mode = false,
             KeyCode::Char(character) => app.search_push(character),
             _ => {}
@@ -126,7 +139,9 @@ pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Res
 
     let handled = match app.screen {
         Screen::Dashboard => dashboard(app, ui, key)?,
-        Screen::Explore => explore(app, ui, key)?,
+        Screen::Explore => hub(app, ui, key)?,
+        Screen::Technology(id) => technology(app, key, id)?,
+        Screen::Documents => documents(app, ui, key)?,
         Screen::Reader => reader(app, ui, key)?,
         Screen::Learn => learn(app, key)?,
         Screen::Review => review(app, key)?,
@@ -273,9 +288,13 @@ fn dashboard(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<b
     Ok(true)
 }
 
-/// Filtros de la barra lateral de Explorar, en orden.
+/// Filtros de la barra lateral de los documentos, en orden.
 pub fn explore_filters(app: &App) -> Vec<ExploreFilter> {
-    let mut filters = vec![ExploreFilter::All, ExploreFilter::Favorites];
+    let mut filters = vec![
+        ExploreFilter::All,
+        ExploreFilter::Favorites,
+        ExploreFilter::Unassigned,
+    ];
     filters.extend(
         app.stats
             .categories
@@ -285,7 +304,7 @@ pub fn explore_filters(app: &App) -> Vec<ExploreFilter> {
     filters
 }
 
-fn explore(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bool> {
+fn documents(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bool> {
     if ui.explore_sidebar {
         let filters = explore_filters(app);
         match key.code {
@@ -315,6 +334,60 @@ fn explore(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<boo
         }
         KeyCode::Tab | KeyCode::Left | KeyCode::Char('h') => ui.explore_sidebar = true,
         _ => return list_keys(app, key),
+    }
+    Ok(true)
+}
+
+fn open_hub_selection(app: &mut App) -> anyhow::Result<()> {
+    if let Some(id) = app.hub_selected() {
+        app.open_technology(id)?;
+    }
+    Ok(())
+}
+
+fn hub(app: &mut App, ui: &UiState, key: KeyEvent) -> anyhow::Result<bool> {
+    let columns = ui.hub_columns.get();
+    let selected = app.hub_selected();
+    match (key.code, selected) {
+        (KeyCode::Char('/'), _) => app.search_mode = true,
+        (KeyCode::Esc, _) if !app.hub.query.is_empty() => app.search_clear(),
+        (KeyCode::Char('h') | KeyCode::Left, _) => app.move_hub(-1, 0, columns),
+        (KeyCode::Char('l') | KeyCode::Right, _) => app.move_hub(1, 0, columns),
+        (KeyCode::Char('j') | KeyCode::Down, _) => app.move_hub(0, 1, columns),
+        (KeyCode::Char('k') | KeyCode::Up, _) => app.move_hub(0, -1, columns),
+        (KeyCode::Char('g') | KeyCode::Home, _) => app.select_hub_edge(false),
+        (KeyCode::Char('G') | KeyCode::End, _) => app.select_hub_edge(true),
+        (KeyCode::Char('o'), _) => app.cycle_hub_order(),
+        (KeyCode::Char('a'), _) => app.set_screen(Screen::Documents)?,
+        (KeyCode::Enter, _) => open_hub_selection(app)?,
+        (KeyCode::Char('c'), Some(id)) => app.continue_technology(id)?,
+        (KeyCode::Char('x'), Some(id)) => app.practice(id)?,
+        (KeyCode::Char('f'), Some(id)) => app.toggle_technology_favorite(id)?,
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+fn technology(app: &mut App, key: KeyEvent, id: TechnologyId) -> anyhow::Result<bool> {
+    match key.code {
+        KeyCode::Char('/') => app.search_mode = true,
+        // Esc deshace primero los filtros; sin filtros, vuelve atrás.
+        KeyCode::Esc => return Ok(app.clear_technology_filters()?),
+        KeyCode::Char('j') | KeyCode::Down => app.move_technology_item(1),
+        KeyCode::Char('k') | KeyCode::Up => app.move_technology_item(-1),
+        KeyCode::Char('g') => app.select_technology_edge(false),
+        KeyCode::Char('G') => app.select_technology_edge(true),
+        KeyCode::Tab | KeyCode::PageDown | KeyCode::Char(']') => app.move_technology_section(1),
+        KeyCode::BackTab | KeyCode::PageUp | KeyCode::Char('[') => app.move_technology_section(-1),
+        KeyCode::Char('s') => app.cycle_technology_status()?,
+        KeyCode::Char('d') => app.cycle_technology_level()?,
+        KeyCode::Char('o') => app.cycle_technology_order()?,
+        KeyCode::Char('f') => app.toggle_item_favorite()?,
+        KeyCode::Char('F') => app.toggle_technology_favorite(id)?,
+        KeyCode::Char('c') => app.continue_technology(id)?,
+        KeyCode::Char('x') => app.practice(id)?,
+        KeyCode::Enter => app.open_technology_item()?,
+        _ => return Ok(false),
     }
     Ok(true)
 }
@@ -356,6 +429,7 @@ fn reader(app: &mut App, ui: &UiState, key: KeyEvent) -> anyhow::Result<bool> {
         KeyCode::Char('f') => app.toggle_favorite()?,
         KeyCode::Char('e') => app.request_editor(),
         KeyCode::Char('c') => app.open_note_source()?,
+        KeyCode::Char('t') => app.open_reader_technology()?,
         _ => return Ok(false),
     }
     clamp(app);
@@ -374,6 +448,26 @@ fn learn(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
         }
         KeyCode::Left | KeyCode::Char('h') => {
             app.set_learn_mode(modes[(index + modes.len() - 1) % modes.len()])?
+        }
+        _ if app.learn_mode == LearnMode::Explore => {
+            let ids = app.study_technologies();
+            let Some(last) = ids.len().checked_sub(1) else {
+                return Ok(false);
+            };
+            app.selected = app.selected.min(last);
+            let id = ids[app.selected];
+            match key.code {
+                KeyCode::Char('j') | KeyCode::Down => app.selected = (app.selected + 1) % ids.len(),
+                KeyCode::Char('k') | KeyCode::Up => {
+                    app.selected = (app.selected + last) % ids.len()
+                }
+                KeyCode::Char('g') => app.selected = 0,
+                KeyCode::Char('G') => app.selected = last,
+                KeyCode::Enter => app.open_technology(id)?,
+                KeyCode::Char('c') => app.continue_technology(id)?,
+                KeyCode::Char('x') => app.practice(id)?,
+                _ => return Ok(false),
+            }
         }
         _ if app.learn_mode == LearnMode::CodeLab => match key.code {
             KeyCode::Char('j') | KeyCode::Down => app.move_learning_selection(1),
@@ -456,6 +550,17 @@ fn code_lab(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
             app.code_lab.selected = app.code_lab.exercises.len().saturating_sub(1)
         }
         KeyCode::Enter => app.open_selected_exercise()?,
+        KeyCode::Char('t') => {
+            // Hoy todo Code Lab es de un lenguaje; se toma del ejercicio.
+            let id = app
+                .code_lab
+                .exercises
+                .get(app.code_lab.selected)
+                .and_then(|exercise| TechnologyId::parse(&exercise.language));
+            if let Some(id) = id {
+                app.open_technology(id)?;
+            }
+        }
         _ => return Ok(false),
     }
     Ok(true)

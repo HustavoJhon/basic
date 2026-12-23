@@ -3,6 +3,8 @@
 //! La UI es un adaptador: aquí viven las acciones y la persistencia, sin
 //! depender de Ratatui ni de Crossterm.
 
+pub mod explorer;
+
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
@@ -24,11 +26,20 @@ use crate::infra::catalog::{self, PomodoroEntry};
 use crate::infra::index;
 use crate::infra::notes;
 use crate::infra::sqlite::Database;
+use crate::technology::TechnologyId;
+use crate::technology::library::{self, Library};
+
+use explorer::{HubState, TechnologyState};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
     Dashboard,
+    /// Biblioteca de tecnologías.
     Explore,
+    /// Una tecnología y todo su material.
+    Technology(TechnologyId),
+    /// Lista plana del vault por categorías.
+    Documents,
     Reader,
     Learn,
     Review,
@@ -45,6 +56,8 @@ impl Screen {
         match self {
             Self::Dashboard => "inicio",
             Self::Explore => "explorar",
+            Self::Technology(id) => id.name(),
+            Self::Documents => "todos los documentos",
             Self::Reader => "lectura",
             Self::Learn => "aprender",
             Self::Review => "repaso",
@@ -214,6 +227,8 @@ pub enum ExploreFilter {
     #[default]
     All,
     Favorites,
+    /// Documentos que no pertenecen a ninguna tecnología.
+    Unassigned,
     Category(String),
 }
 
@@ -222,14 +237,16 @@ impl ExploreFilter {
         match self {
             Self::All => "todo",
             Self::Favorites => "favoritos",
+            Self::Unassigned => "sin tecnología",
             Self::Category(category) => category,
         }
     }
 
-    fn matches(&self, document: &Document) -> bool {
+    fn matches(&self, document: &Document, library: &Library) -> bool {
         match self {
             Self::All => true,
             Self::Favorites => document.favorite,
+            Self::Unassigned => library.technology_of(document.id).is_none(),
             Self::Category(category) => &document.category == category,
         }
     }
@@ -242,6 +259,7 @@ pub enum QuickTarget {
     Document(i64),
     Exercise(i64),
     Lesson(i64),
+    Technology(TechnologyId),
 }
 
 /// Resultado de la búsqueda global.
@@ -272,6 +290,11 @@ pub struct App {
     pub review_index: usize,
     pub code_lab: CodeLabState,
     pub explore_filter: ExploreFilter,
+    /// Todos los documentos vivos y su reparto por tecnologías.
+    pub catalog: Vec<Document>,
+    pub library: Library,
+    pub hub: HubState,
+    pub technology: TechnologyState,
     pub pomodoro_history: Vec<PomodoroEntry>,
     /// Pomodoros completados en los últimos 7 días y en total.
     pub pomodoro_totals: (i64, i64),
@@ -306,6 +329,10 @@ impl App {
             review_index: 0,
             code_lab: CodeLabState::default(),
             explore_filter: ExploreFilter::default(),
+            catalog: Vec::new(),
+            library: Library::default(),
+            hub: HubState::default(),
+            technology: TechnologyState::default(),
             pomodoro_history: Vec::new(),
             pomodoro_totals: (0, 0),
             code_lab_recent: Vec::new(),
@@ -315,6 +342,7 @@ impl App {
             should_quit: false,
             editor_request: None,
         };
+        library::ensure(&mut app.database, &app.config.technologies)?;
         app.recover_pomodoro()?;
         app.reload()?;
         Ok(app)
@@ -384,8 +412,13 @@ impl App {
         self.pomodoro_history = catalog::recent_pomodoros(&self.database, 8)?;
         self.pomodoro_totals = catalog::pomodoro_totals(&self.database)?;
 
+        self.refresh_library()?;
+        if let Screen::Technology(id) = self.screen {
+            return self.refresh_technology(id);
+        }
+
         self.documents = match self.screen {
-            Screen::Explore => {
+            Screen::Documents => {
                 let mut documents = if self.query.trim().is_empty() {
                     catalog::list_documents(&self.database, Some(500))?
                 } else {
@@ -395,9 +428,11 @@ impl App {
                         crate::domain::SearchScope::All,
                     )?
                 };
-                documents.retain(|document| self.explore_filter.matches(document));
+                documents.retain(|document| self.explore_filter.matches(document, &self.library));
                 documents
             }
+            // Aquí se eligen tecnologías, no documentos.
+            Screen::Learn if self.learn_mode == LearnMode::Explore => Vec::new(),
             Screen::Learn => {
                 let mut documents = catalog::learn_documents(&self.database, self.learn_mode)?;
                 if self.learn_mode == LearnMode::Random && documents.len() > 1 {
@@ -416,6 +451,8 @@ impl App {
             }
             Screen::Pomodoro | Screen::Stats => catalog::list_documents(&self.database, Some(20))?,
             Screen::Reader
+            | Screen::Explore
+            | Screen::Technology(_)
             | Screen::CodeLab
             | Screen::Exercise
             | Screen::Lesson
@@ -478,12 +515,18 @@ impl App {
             self.help_visible = false;
             return Ok(());
         }
-        if self.screen == Screen::Reader {
-            self.reader = None;
-        }
+        let read = if self.screen == Screen::Reader {
+            self.reader.take().map(|reader| reader.document.id)
+        } else {
+            None
+        };
         let target = self.previous.pop().unwrap_or(Screen::Dashboard);
         self.screen = target;
-        self.reload()
+        self.reload()?;
+        if let (Some(id), Screen::Technology(_)) = (read, target) {
+            self.follow_document(id);
+        }
+        Ok(())
     }
 
     pub fn move_selection(&mut self, delta: isize) {
@@ -496,6 +539,12 @@ impl App {
     }
 
     pub fn selected_document(&self) -> Option<&Document> {
+        if let Screen::Technology(_) = self.screen {
+            return match self.technology.selected {
+                Some(QuickTarget::Document(id)) => self.document(id),
+                _ => None,
+            };
+        }
         self.documents.get(self.selected)
     }
 
@@ -522,6 +571,10 @@ impl App {
             }
         };
         self.status = format!("Abierto: {}", document.title);
+        // «Anterior» y «siguiente» parten del documento abierto.
+        if let Some(index) = self.documents.iter().position(|other| other.id == id) {
+            self.selected = index;
+        }
         let source = NoteBacklink::parse(&body);
         self.reader = Some(ReaderState {
             document,
@@ -650,6 +703,20 @@ impl App {
                 ));
             }
         }
+        for id in TechnologyId::all() {
+            if !query.is_empty()
+                && let Some(value) = score(id.name())
+            {
+                results.push((
+                    value + 50,
+                    QuickResult {
+                        target: QuickTarget::Technology(id),
+                        title: id.name().to_string(),
+                        detail: "tecnología".to_string(),
+                    },
+                ));
+            }
+        }
         if query.is_empty() {
             for document in self.recent.iter().take(6) {
                 results.push((
@@ -716,6 +783,7 @@ impl App {
             QuickTarget::Document(id) => self.open_document(*id),
             QuickTarget::Exercise(id) => self.open_exercise(*id),
             QuickTarget::Lesson(id) => self.open_lesson(*id),
+            QuickTarget::Technology(id) => self.open_technology(*id),
         }
     }
 
@@ -756,20 +824,28 @@ impl App {
         }
     }
 
+    /// Texto que filtra la pantalla actual.
+    fn active_query(&mut self) -> &mut String {
+        match self.screen {
+            Screen::Explore => &mut self.hub.query,
+            Screen::Technology(_) => &mut self.technology.query,
+            _ => &mut self.query,
+        }
+    }
+
     pub fn search_push(&mut self, character: char) {
-        self.query.push(character);
+        self.active_query().push(character);
         self.search_mode = true;
-        self.screen = Screen::Explore;
         let _ = self.refresh();
     }
 
     pub fn search_pop(&mut self) {
-        self.query.pop();
+        self.active_query().pop();
         let _ = self.refresh();
     }
 
     pub fn search_clear(&mut self) {
-        self.query.clear();
+        self.active_query().clear();
         self.search_mode = false;
         let _ = self.refresh();
     }
@@ -1177,10 +1253,18 @@ impl App {
     }
 
     pub fn start_new_note_prompt(&mut self) {
+        let technology = match self.screen {
+            Screen::Technology(id) => Some(id),
+            Screen::Explore => self.hub_selected(),
+            _ => None,
+        };
+        let input = technology
+            .map(|id| format!("{}/", self.technology_folder(id)))
+            .unwrap_or_default();
         self.prompt = Some(Prompt {
             kind: PromptKind::NewNote,
             title: "Nueva nota (ruta relativa, Enter para crear)",
-            input: String::new(),
+            input,
         });
     }
 
@@ -1972,11 +2056,11 @@ mod tests {
         let mut database = Database::open_in_memory().unwrap();
         index::index_vault(&mut database, &config).unwrap();
         let mut app = App::new(config, database).unwrap();
-        app.set_screen(Screen::Explore).unwrap();
+        app.set_screen(Screen::Documents).unwrap();
         app.open_selected().unwrap();
         assert_eq!(app.screen, Screen::Reader);
         app.back().unwrap();
-        assert_eq!(app.screen, Screen::Explore);
+        assert_eq!(app.screen, Screen::Documents);
     }
 
     #[test]
@@ -1986,7 +2070,7 @@ mod tests {
         let mut database = Database::open_in_memory().unwrap();
         index::index_vault(&mut database, &config).unwrap();
         let mut app = App::new(config, database).unwrap();
-        app.set_screen(Screen::Explore).unwrap();
+        app.set_screen(Screen::Documents).unwrap();
         assert_eq!(app.documents.len(), 2);
         let id = app.documents[0].id;
         catalog::toggle_favorite(&app.database, id).unwrap();

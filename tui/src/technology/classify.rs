@@ -378,6 +378,16 @@ fn fence_languages(body: &str) -> Vec<String> {
     languages
 }
 
+/// ¿Es el README de la propia carpeta de la tecnología?
+pub fn is_landing(path: &str, id: TechnologyId) -> bool {
+    file_stem(path).is_empty() && names_folder(folders(path).next_back(), id)
+}
+
+/// ¿La carpeta lleva el nombre de la tecnología?
+pub fn names_folder(folder: Option<&str>, id: TechnologyId) -> bool {
+    folder.is_some_and(|folder| subject_of(&tokens(folder), true) == Some(id))
+}
+
 // ── Tipo de contenido y nivel ───────────────────────────────────────────
 
 const EXERCISES: &[&str] = &[

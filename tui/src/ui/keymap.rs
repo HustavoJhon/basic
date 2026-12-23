@@ -3,6 +3,7 @@
 
 use crate::app::{App, Screen};
 use crate::domain::LearnMode;
+use crate::technology::TechnologyId;
 
 use super::components::Hint;
 use super::{ExercisePane, LessonPane, UiState};
@@ -23,7 +24,7 @@ pub const SECTIONS: [(Screen, &str); 7] = [
 pub fn section_index(screen: Screen) -> usize {
     match screen {
         Screen::Dashboard => 0,
-        Screen::Explore | Screen::Reader => 1,
+        Screen::Explore | Screen::Technology(_) | Screen::Documents | Screen::Reader => 1,
         Screen::Learn => 2,
         Screen::Review | Screen::ConceptReview => 3,
         Screen::CodeLab | Screen::Exercise | Screen::Lesson => 4,
@@ -36,7 +37,9 @@ pub fn section_index(screen: Screen) -> usize {
 pub fn mode_label(screen: Screen) -> &'static str {
     match screen {
         Screen::Dashboard => "INICIO",
-        Screen::Explore => "EXPLORAR",
+        Screen::Explore => "BIBLIOTECA",
+        Screen::Technology(_) => "TECNOLOGÍA",
+        Screen::Documents => "DOCUMENTOS",
         Screen::Reader => "LECTURA",
         Screen::Learn => "APRENDER",
         Screen::Review => "REPASO",
@@ -69,9 +72,14 @@ pub enum LeaderAction {
     Quit,
 }
 
-pub const LEADER: [(char, &str, LeaderAction); 12] = [
+pub const LEADER: [(char, &str, LeaderAction); 13] = [
     ('h', "inicio", LeaderAction::Go(Screen::Dashboard)),
-    ('e', "explorar", LeaderAction::Go(Screen::Explore)),
+    ('e', "biblioteca", LeaderAction::Go(Screen::Explore)),
+    (
+        'd',
+        "todos los documentos",
+        LeaderAction::Go(Screen::Documents),
+    ),
     ('a', "aprender", LeaderAction::Go(Screen::Learn)),
     ('r', "repasar", LeaderAction::Go(Screen::Review)),
     ('c', "code lab", LeaderAction::Go(Screen::CodeLab)),
@@ -94,6 +102,11 @@ pub fn leader_action(key: char) -> Option<LeaderAction> {
         .map(|(_, _, action)| *action)
 }
 
+fn has_exercises(app: &App, id: Option<TechnologyId>) -> bool {
+    id.and_then(|id| app.shelf(id))
+        .is_some_and(|shelf| !shelf.exercises.is_empty())
+}
+
 /// Pistas contextuales, ordenadas por importancia. La barra de estado
 /// muestra tantas como quepan; la ayuda las muestra todas.
 pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
@@ -113,7 +126,41 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             Hint::new("n", "nueva nota"),
             Hint::new("Espacio", "acciones"),
         ],
-        Screen::Explore => vec![
+        Screen::Explore => {
+            let mut hints = vec![
+                Hint::new("Enter", "entrar"),
+                Hint::new("/", "buscar"),
+                Hint::new("c", "continuar"),
+                Hint::new("o", "orden"),
+                Hint::new("f", "favorita"),
+                Hint::new("a", "todos los documentos"),
+                Hint::new("←↓↑→", "mover"),
+            ];
+            if has_exercises(app, app.hub_selected()) {
+                hints.insert(3, Hint::new("x", "practicar"));
+            }
+            hints
+        }
+        Screen::Technology(id) => {
+            let mut hints = vec![
+                Hint::new("Enter", "abrir"),
+                Hint::new("/", "buscar"),
+                Hint::new("s", "estado"),
+                Hint::new("d", "nivel"),
+                Hint::new("o", "orden"),
+                Hint::new("Tab", "sección"),
+                Hint::new("c", "continuar"),
+                Hint::new("f", "favorito"),
+                Hint::new("F", "fijar tecnología"),
+                Hint::new("n", "nueva nota"),
+                Hint::new("Esc", "volver"),
+            ];
+            if has_exercises(app, Some(id)) {
+                hints.insert(2, Hint::new("x", "practicar"));
+            }
+            hints
+        }
+        Screen::Documents => vec![
             Hint::new("/", "filtrar"),
             Hint::new("Enter", "abrir"),
             Hint::new(
@@ -142,6 +189,13 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             {
                 hints.insert(1, Hint::new("c", "ir al origen"));
             }
+            if app
+                .reader
+                .as_ref()
+                .is_some_and(|reader| app.library.technology_of(reader.document.id).is_some())
+            {
+                hints.push(Hint::new("t", "su tecnología"));
+            }
             hints.push(Hint::new("p", "pomodoro"));
             hints.push(Hint::new("Esc", "volver"));
             hints
@@ -152,7 +206,10 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
                 Hint::new("Enter", "abrir"),
                 Hint::new("j/k", "mover"),
             ];
-            if app.learn_mode != LearnMode::CodeLab {
+            if app.learn_mode == LearnMode::Explore {
+                hints.insert(2, Hint::new("c", "continuar"));
+                hints.insert(3, Hint::new("x", "practicar"));
+            } else if app.learn_mode != LearnMode::CodeLab {
                 hints.push(Hint::new("p", "pomodoro"));
             }
             hints
@@ -172,6 +229,7 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
         Screen::CodeLab => vec![
             Hint::new("Enter", "abrir"),
             Hint::new("←→", "dificultad"),
+            Hint::new("t", "documentación"),
             Hint::new("j/k", "mover"),
         ],
         Screen::Exercise => {

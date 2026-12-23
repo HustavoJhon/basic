@@ -6,13 +6,13 @@ use std::collections::HashMap;
 use chrono::{Datelike, Duration, Local, NaiveDate, Timelike};
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::Style;
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use crate::domain::{ActivityDay, LearningStatus, activity_level};
 
-use crate::ui::components::{fit, fit_spans, justify, take_top};
+use crate::ui::components::{self, fit, fit_spans, justify, take_top};
 use crate::ui::theme::{Theme, glyph};
 
 const WEEKDAYS: [&str; 7] = [
@@ -102,6 +102,55 @@ pub fn page_header(
         header,
     );
     rest
+}
+
+/// Campo de búsqueda de una fila. Con texto muestra cuántos resultados hay.
+pub fn search_bar(
+    frame: &mut Frame,
+    area: Rect,
+    theme: &Theme,
+    query: &str,
+    active: bool,
+    placeholder: &str,
+    results: usize,
+) {
+    let area = Rect {
+        height: area.height.min(1),
+        ..area
+    };
+    let background = if active {
+        theme.elevated
+    } else {
+        theme.surface
+    };
+    components::fill(frame, area, Style::default().bg(background));
+    let mut spans = vec![Span::styled(
+        " / ",
+        Style::default()
+            .fg(if active { theme.primary } else { theme.muted })
+            .add_modifier(Modifier::BOLD),
+    )];
+    if query.is_empty() && !active {
+        spans.push(Span::styled(placeholder.to_string(), theme.faint()));
+    } else {
+        spans.push(Span::styled(query.to_string(), theme.strong()));
+        if active {
+            spans.push(Span::styled("▏", theme.accent()));
+        }
+    }
+    let right = match (query.is_empty(), results) {
+        (true, _) => vec![Span::styled("pulsa / ", theme.faint())],
+        (false, 1) => vec![Span::styled("1 resultado ", theme.muted())],
+        (false, _) => vec![Span::styled(
+            format!("{results} resultados "),
+            theme.muted(),
+        )],
+    };
+    frame.render_widget(
+        Paragraph::new(justify(spans, right, area.width as usize))
+            .style(Style::default().bg(background)),
+        area,
+    );
 }
 
 /// Glifo y color de un estado de aprendizaje.

@@ -3,14 +3,16 @@
 
 mod code_lab;
 pub mod dashboard;
+mod documents;
 mod exercise;
-mod explore;
+mod hub;
 mod learn;
 mod lesson;
 mod pomodoro;
 mod reader;
 mod review;
 mod stats;
+mod technology;
 mod widgets;
 
 use ratatui::Frame;
@@ -23,7 +25,9 @@ use super::{Theme, UiState};
 pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Theme) {
     match app.screen {
         Screen::Dashboard => dashboard::draw(frame, area, app, ui, theme),
-        Screen::Explore => explore::draw(frame, area, app, ui, theme),
+        Screen::Explore => hub::draw(frame, area, app, ui, theme),
+        Screen::Technology(id) => technology::draw(frame, area, app, ui, theme, id),
+        Screen::Documents => documents::draw(frame, area, app, ui, theme),
         Screen::Reader => reader::draw(frame, area, app, ui, theme),
         Screen::Learn => learn::draw(frame, area, app, ui, theme),
         Screen::Review => review::draw(frame, area, app, ui, theme),

@@ -15,6 +15,7 @@ use crate::ui::UiState;
 use crate::ui::components::{
     self, Breakpoint, card, card_height, empty_state, fit, take_bottom, take_top,
 };
+use crate::ui::logos;
 use crate::ui::markdown;
 use crate::ui::theme::{Theme, glyph};
 
@@ -67,9 +68,19 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     // Cabecera: ruta, título y metadatos.
     let document = &reader.document;
     let width = column.width as usize;
-    let crumbs = document
-        .location()
-        .replace('/', &format!(" {} ", glyph::ARROW));
+    let mut crumbs = Vec::new();
+    if let Some(id) = app.library.technology_of(document.id) {
+        crumbs.push(Span::styled(
+            format!("{id}  "),
+            Style::default().fg(logos::tint(id, theme)),
+        ));
+    }
+    crumbs.push(Span::styled(
+        document
+            .location()
+            .replace('/', &format!(" {} ", glyph::ARROW)),
+        theme.faint(),
+    ));
     let mut title = vec![Span::styled(
         fit(&document.title, width.saturating_sub(3)),
         theme.title(),
@@ -110,7 +121,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         ));
     }
     let header = vec![
-        Line::from(Span::styled(fit(&crumbs, width), theme.faint())),
+        Line::from(components::fit_spans(crumbs, width)),
         Line::from(title),
         Line::from(components::fit_spans(meta, width)),
     ];
