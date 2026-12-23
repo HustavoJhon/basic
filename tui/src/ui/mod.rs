@@ -8,6 +8,7 @@
 //! - `keymap`: atajos, secciones y pistas; una sola fuente de verdad.
 //! - `chrome`: barra superior, barra de estado y ventanas superpuestas.
 //! - `input`: traducción de teclas a acciones de la aplicación.
+//! - `logos`: logotipos de texto de las tecnologías.
 //! - `screens`: una vista por pantalla.
 //!
 //! La lógica y la persistencia viven en `crate::app`; aquí solo hay estado
@@ -17,6 +18,7 @@ mod chrome;
 pub mod components;
 mod input;
 pub mod keymap;
+pub mod logos;
 mod markdown;
 mod palette;
 mod screens;
