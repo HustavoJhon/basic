@@ -1,4 +1,4 @@
-//! Biblioteca de tecnologías: qué se ve en el hub y dentro de cada una.
+//! Catálogo de tecnologías: qué se ve en Aprender y dentro de cada una.
 //!
 //! El hub y la vista de una tecnología no guardan documentos propios. Se
 //! reconstruyen a partir del índice cada vez que se recarga la pantalla y
@@ -11,6 +11,7 @@ use crate::code_lab::domain::{Difficulty, ExerciseStatus, LessonStatus};
 use crate::domain::{Document, LearningStatus, SearchScope};
 use crate::error::BasicError;
 use crate::infra::catalog;
+use crate::route::{self, LessonKey, Route};
 use crate::technology::classify::{ContentKind, Evidence, Level, is_landing, tokens};
 use crate::technology::library::{self, Library, Profile, Shelf};
 use crate::technology::{TechnologyId, home_of};
@@ -189,10 +190,26 @@ pub struct HubState {
     pub selected: Option<TechnologyId>,
 }
 
+/// Cómo se mira una tecnología.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TechnologyView {
+    /// Módulos y lecciones en orden de estudio.
+    #[default]
+    Route,
+    /// Todos sus documentos y ejercicios, por tipo y nivel.
+    Material,
+}
+
 /// Estado de la vista de una tecnología.
 #[derive(Debug, Default)]
 pub struct TechnologyState {
     pub id: Option<TechnologyId>,
+    pub view: TechnologyView,
+    /// Lección seleccionada en la ruta.
+    pub lesson: Option<LessonKey>,
+    /// Lección cerrada de la que ya se ha avisado.
+    pub(super) warned: Option<LessonKey>,
+    pub(super) lessons: HashMap<TechnologyId, LessonKey>,
     pub query: String,
     pub status: StatusFilter,
     pub level: LevelFilter,
@@ -282,6 +299,13 @@ impl App {
     pub(super) fn refresh_library(&mut self) -> Result<(), BasicError> {
         self.catalog = catalog::list_documents(&self.database, None)?;
         self.library = Library::load(&self.database, &self.catalog)?;
+        self.routes = route::load::load(
+            &self.database,
+            &self.config.vault,
+            &self.catalog,
+            &self.library,
+            &mut self.headings,
+        )?;
         Ok(())
     }
 
@@ -396,43 +420,10 @@ impl App {
         self.set_screen(Screen::Technology(id))
     }
 
-    /// Siguiente paso: lo último que quedó a medias o, si no hay nada, lo
-    /// primero sin empezar.
+    /// Siguiente paso: la lección que quedó a medias o la primera por
+    /// estudiar de la ruta.
     pub fn next_step(&self, id: TechnologyId) -> Option<NextStep> {
-        let shelf = self.shelf(id)?;
-        let step = |document: &Document, started: bool| NextStep {
-            target: QuickTarget::Document(document.id),
-            title: document.title.clone(),
-            started,
-        };
-        let documents = self.technology_documents(id);
-        let open = documents
-            .iter()
-            .filter(|(document, _)| {
-                matches!(
-                    document.status,
-                    LearningStatus::InProgress | LearningStatus::NeedsReview
-                )
-            })
-            .max_by_key(|(document, _)| document.last_opened_at);
-        if let Some((document, _)) = open {
-            return Some(step(document, true));
-        }
-        let pending = documents
-            .iter()
-            .find(|(document, _)| document.status == LearningStatus::Pending && !document.is_stub);
-        if let Some((document, _)) = pending {
-            return Some(step(document, false));
-        }
-        shelf
-            .lessons
-            .iter()
-            .find(|lesson| lesson.status != LessonStatus::Completed)
-            .map(|lesson| NextStep {
-                target: QuickTarget::Lesson(lesson.id),
-                title: lesson.title.clone(),
-                started: lesson.status == LessonStatus::InProgress,
-            })
+        self.route_step(id)
     }
 
     pub fn continue_technology(&mut self, id: TechnologyId) -> Result<(), BasicError> {
@@ -451,15 +442,25 @@ impl App {
     /// Va a Code Lab con el siguiente problema ya seleccionado.
     pub fn practice(&mut self, id: TechnologyId) -> Result<(), BasicError> {
         let next = self
-            .shelf(id)
-            .and_then(Shelf::next_exercise)
+            .route(id)
+            .into_iter()
+            .flat_map(Route::lessons)
+            .find_map(|lesson| lesson.next_exercise())
             .map(|exercise| (exercise.id, exercise.difficulty));
         let Some((exercise, difficulty)) = next else {
-            self.status = format!("{id} no tiene ejercicios en Code Lab todavía.");
+            self.status = if self
+                .shelf(id)
+                .is_some_and(|shelf| !shelf.exercises.is_empty())
+            {
+                format!("Todos los ejercicios de {id} están completados.")
+            } else {
+                format!("{id} no tiene ejercicios en Code Lab todavía.")
+            };
             return Ok(());
         };
         self.code_lab.difficulty = difficulty;
         self.code_lab.language = Some(id);
+        self.code_lab.focus = None;
         self.set_screen(Screen::CodeLab)?;
         self.code_lab.selected = self
             .code_lab
@@ -544,10 +545,13 @@ impl App {
             return;
         }
         let positions = std::mem::take(&mut self.technology.positions);
+        let lessons = std::mem::take(&mut self.technology.lessons);
         self.technology = TechnologyState {
             id: Some(id),
             order: self.technology.order,
             selected: positions.get(&id).cloned(),
+            lesson: lessons.get(&id).copied(),
+            lessons,
             positions,
             ..TechnologyState::default()
         };
@@ -663,11 +667,17 @@ impl App {
             self.status = "Este documento no tiene tecnología asociada.".to_string();
             return Ok(());
         };
+        let lesson = self.lesson_of_document(document);
         if self.previous.last() == Some(&Screen::Technology(id)) {
-            return self.back();
+            self.back()?;
+        } else {
+            self.open_technology(id)?;
         }
-        self.open_technology(id)?;
         self.follow_document(document);
+        match lesson {
+            Some(key) if key.technology == id => self.select_lesson(key),
+            _ => self.technology.view = TechnologyView::Material,
+        }
         Ok(())
     }
 
@@ -762,6 +772,30 @@ impl App {
         self.technology.level = LevelFilter::All;
         self.refresh()?;
         Ok(true)
+    }
+
+    pub fn toggle_technology_view(&mut self) {
+        self.technology.view = match self.technology.view {
+            TechnologyView::Route => TechnologyView::Material,
+            TechnologyView::Material => TechnologyView::Route,
+        };
+    }
+
+    /// Abre la lección o el elemento seleccionado, según la vista.
+    pub fn open_technology_selection(&mut self) -> Result<(), BasicError> {
+        let Some(id) = self.technology.id else {
+            return Ok(());
+        };
+        if self.technology.view == TechnologyView::Material {
+            return self.open_technology_item();
+        }
+        match self.route_selected(id) {
+            Some(key) => self.enter_lesson(key),
+            None => {
+                self.status = "No hay lecciones que coincidan.".to_string();
+                Ok(())
+            }
+        }
     }
 
     pub fn open_technology_item(&mut self) -> Result<(), BasicError> {

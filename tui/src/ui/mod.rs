@@ -153,6 +153,9 @@ impl Severity {
             "revisa",
             "fallid",
             "necesita repaso",
+            "cerrado",
+            "falta practicar",
+            "abre antes",
             "no hay",
             "sin indexar",
             "no tiene",
@@ -164,6 +167,8 @@ impl Severity {
             "creada",
             "superado",
             "completad",
+            "comprendida",
+            "asociación",
             "añadido",
             "registrad",
             "próximo repaso",
@@ -197,7 +202,7 @@ pub struct UiState {
     pub editor: Option<CodeEditor>,
     editor_exercise_id: Option<i64>,
     pub overlay: Overlay,
-    /// En Explorar, el foco está en la lista de categorías.
+    /// En los documentos, el foco está en la lista de categorías.
     pub explore_sidebar: bool,
     pub category_index: usize,
     /// Columnas de la cuadrícula de tecnologías, calculadas al dibujar.
@@ -214,6 +219,11 @@ pub struct UiState {
     pub notice: Option<Notice>,
     /// Desplazamiento máximo del lector, calculado al dibujar.
     pub reader_max: std::cell::Cell<u16>,
+    /// Línea del encabezado al que se ha saltado, calculada al dibujar.
+    pub reader_anchor: std::cell::Cell<u16>,
+    /// En Progreso, se ve la actividad en lugar de las tecnologías.
+    pub progress_activity: bool,
+    pub progress_index: usize,
     /// Desplazamiento máximo del contenido de la lección.
     pub lesson_max: std::cell::Cell<usize>,
     /// Desplazamiento máximo del enunciado y de la salida del ejercicio.
@@ -243,6 +253,9 @@ impl Default for UiState {
             lesson_pane: LessonPane::Quiz,
             notice: None,
             reader_max: std::cell::Cell::new(u16::MAX),
+            reader_anchor: std::cell::Cell::new(0),
+            progress_activity: false,
+            progress_index: 0,
             lesson_max: std::cell::Cell::new(usize::MAX),
             problem_max: std::cell::Cell::new(u16::MAX),
             output_max: std::cell::Cell::new(u16::MAX),
@@ -387,6 +400,7 @@ fn run_loop(
         }
 
         if app.should_quit {
+            app.flush_lab_time()?;
             break;
         }
     }
@@ -441,6 +455,9 @@ fn draw(frame: &mut Frame, app: &App, ui: &UiState) {
 
     if let Some(prompt) = &app.prompt {
         chrome::prompt(frame, area, prompt, &theme);
+    }
+    if let Some(picker) = &app.link_picker {
+        chrome::link_picker(frame, area, picker, &theme);
     }
     match &ui.overlay {
         Overlay::None => {}

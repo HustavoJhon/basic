@@ -4,13 +4,15 @@ use tempfile::TempDir;
 
 use super::input::handle_key;
 use super::*;
-use crate::app::Screen;
+use crate::app::explorer::TechnologyView;
+use crate::app::{QuickTarget, Screen};
 use crate::code_lab::domain::AttemptStatus;
 use crate::code_lab::domain::{Difficulty, NoteItemType};
 use crate::code_lab::runners::CaseResult;
-use crate::domain::LearnMode;
+use crate::domain::LearningStatus;
 use crate::infra::sqlite::Database;
 use crate::paths::Paths;
+use crate::route::{LessonKey, LessonState};
 
 fn fixture() -> (TempDir, App) {
     let temp = TempDir::new().unwrap();
@@ -160,27 +162,6 @@ fn editor_typing_and_save_are_wired_to_the_draft() {
 }
 
 #[test]
-fn learning_mode_code_lab_lists_pending_items() {
-    let (_temp, mut app) = fixture();
-    app.refresh_code_lab().unwrap();
-    app.set_learn_mode(LearnMode::CodeLab).unwrap();
-    let lesson_id = crate::code_lab::app::CodeLabService::new(&mut app.database)
-        .lessons()
-        .unwrap()[0]
-        .id;
-    app.open_lesson(lesson_id).unwrap();
-    app.set_screen(Screen::Learn).unwrap();
-    app.set_learn_mode(LearnMode::CodeLab).unwrap();
-    assert!(!app.code_lab.items.is_empty());
-
-    let mut ui = UiState::default();
-    let rendered = render(110, 32, &app, &mut ui);
-    assert!(rendered.contains("CODE LAB"));
-    assert!(rendered.contains("pendientes"));
-    assert!(rendered.contains("lección"));
-}
-
-#[test]
 fn lesson_screen_renders_the_quiz() {
     let (_temp, mut app) = fixture();
     app.refresh_code_lab().unwrap();
@@ -202,9 +183,13 @@ fn lesson_screen_renders_the_quiz() {
 fn stats_screen_shows_daily_goals() {
     let (_temp, mut app) = fixture();
     app.refresh_code_lab().unwrap();
-    app.set_screen(Screen::Stats).unwrap();
+    app.set_screen(Screen::Progress).unwrap();
     let mut ui = UiState::default();
     let rendered = render(110, 32, &app, &mut ui);
+    assert!(rendered.contains("POR TECNOLOGÍA"));
+    press(&mut app, &mut ui, KeyCode::Right);
+    let rendered = render(110, 32, &app, &mut ui);
+    assert!(rendered.contains("ACTIVIDAD"));
     assert!(rendered.contains("OBJETIVOS DIARIOS"));
     assert!(rendered.contains("lecciones"));
     assert!(rendered.contains("ejercicios"));
@@ -304,6 +289,10 @@ fn concept_review_screen_accepts_a_rating() {
     assert!(app.status.contains("próximo repaso"));
 }
 
+fn lesson(key: &str) -> LessonKey {
+    LessonKey::parse(key).unwrap()
+}
+
 fn technology(name: &str) -> crate::technology::TechnologyId {
     crate::technology::TechnologyId::parse(name).unwrap()
 }
@@ -357,17 +346,39 @@ fn press(app: &mut App, ui: &mut UiState, code: KeyCode) {
 }
 
 #[test]
-fn digits_and_h_l_move_between_sections() {
+fn four_sections_answer_to_digits_and_h_l() {
     let (_temp, mut app) = fixture();
     let mut ui = UiState::default();
-    press(&mut app, &mut ui, KeyCode::Char('7'));
-    assert_eq!(app.screen, Screen::Stats);
+    for (digit, screen) in [
+        ('2', Screen::Learn),
+        ('3', Screen::CodeLab),
+        ('4', Screen::Progress),
+        ('1', Screen::Dashboard),
+    ] {
+        press(&mut app, &mut ui, KeyCode::Char(digit));
+        assert_eq!(app.screen, screen);
+    }
+    press(&mut app, &mut ui, KeyCode::Char('H'));
+    assert_eq!(app.screen, Screen::Progress);
     press(&mut app, &mut ui, KeyCode::Char('L'));
     assert_eq!(app.screen, Screen::Dashboard);
-    press(&mut app, &mut ui, KeyCode::Char('H'));
-    assert_eq!(app.screen, Screen::Stats);
-    press(&mut app, &mut ui, KeyCode::Char('5'));
-    assert_eq!(app.screen, Screen::CodeLab);
+    let rendered = render(120, 35, &app, &mut ui);
+    let bar = rendered.lines().next().unwrap();
+    assert!(!bar.contains("Explorar") && !bar.contains("Repasar"));
+    assert!(bar.contains("Aprender") && bar.contains("Progreso"));
+
+    // El repaso, el pomodoro y la lista de documentos siguen a mano.
+    for (character, screen, section) in [
+        ('r', Screen::Review, 1),
+        ('d', Screen::Documents, 1),
+        ('t', Screen::Pomodoro, 3),
+    ] {
+        press(&mut app, &mut ui, KeyCode::Char('H'));
+        press(&mut app, &mut ui, KeyCode::Char(' '));
+        press(&mut app, &mut ui, KeyCode::Char(character));
+        assert_eq!(app.screen, screen);
+        assert_eq!(keymap::section_index(screen), section);
+    }
 }
 
 #[test]
@@ -380,7 +391,7 @@ fn leader_menu_runs_the_chosen_action() {
     assert!(rendered.contains("ACCIONES"));
     press(&mut app, &mut ui, KeyCode::Char('s'));
     assert!(matches!(ui.overlay, Overlay::None));
-    assert_eq!(app.screen, Screen::Stats);
+    assert_eq!(app.screen, Screen::Progress);
 }
 
 #[test]
@@ -428,7 +439,7 @@ fn quitting_with_unsaved_code_asks_for_confirmation() {
 
 #[test]
 fn every_screen_renders_at_every_breakpoint() {
-    let (_temp, mut app) = fixture();
+    let (_temp, mut app) = library_fixture();
     app.refresh_code_lab().unwrap();
     let sizes = [
         (160, 45),
@@ -441,23 +452,26 @@ fn every_screen_renders_at_every_breakpoint() {
     ];
     let setups: Vec<fn(&mut App)> = vec![
         |_| {},
-        |app| app.set_screen(Screen::Explore).unwrap(),
+        |app| app.set_screen(Screen::Learn).unwrap(),
         |app| app.set_screen(Screen::Documents).unwrap(),
         |app| app.open_technology(technology("csharp")).unwrap(),
         |app| app.open_technology(technology("rust")).unwrap(),
         |app| {
-            app.set_screen(Screen::Learn).unwrap();
-            app.set_learn_mode(LearnMode::Explore).unwrap();
+            app.open_technology(technology("js")).unwrap();
+            app.toggle_technology_view();
         },
-        |app| app.set_screen(Screen::Learn).unwrap(),
+        |app| app.open_study(lesson("js/arreglos")).unwrap(),
+        |app| app.open_study(lesson("js/dom")).unwrap(),
+        |app| app.open_study(lesson("js/variables")).unwrap(),
+        |app| app.pick_document_for(lesson("js/variables")),
         |app| {
-            app.set_screen(Screen::Learn).unwrap();
-            app.set_learn_mode(LearnMode::CodeLab).unwrap();
+            app.link_picker = None;
+            app.practice_lesson(lesson("js/metodos-array")).unwrap();
         },
         |app| app.set_screen(Screen::Review).unwrap(),
         |app| app.open_concept_review_screen().unwrap(),
         |app| app.set_screen(Screen::Pomodoro).unwrap(),
-        |app| app.set_screen(Screen::Stats).unwrap(),
+        |app| app.set_screen(Screen::Progress).unwrap(),
         |app| app.open_code_lab_screen().unwrap(),
         |app| {
             app.open_code_lab_screen().unwrap();
@@ -588,7 +602,7 @@ fn hub_is_a_grid_that_leads_to_documents_and_back() {
     let (_temp, mut app) = library_fixture();
     let mut ui = UiState::default();
     press(&mut app, &mut ui, KeyCode::Char('2'));
-    assert_eq!(app.screen, Screen::Explore);
+    assert_eq!(app.screen, Screen::Learn);
     let rendered = render(160, 45, &app, &mut ui);
     for name in [
         "JavaScript",
@@ -609,6 +623,11 @@ fn hub_is_a_grid_that_leads_to_documents_and_back() {
     press(&mut app, &mut ui, KeyCode::Enter);
     let javascript = Screen::Technology(technology("javascript"));
     assert_eq!(app.screen, javascript);
+    let rendered = render(160, 45, &app, &mut ui);
+    for text in ["FUNDAMENTOS", "02 Variables", "02.3", "sin contenido"] {
+        assert!(rendered.contains(text), "falta {text}");
+    }
+    press(&mut app, &mut ui, KeyCode::Right);
     assert_eq!(app.documents.len(), 4);
     let rendered = render(160, 45, &app, &mut ui);
     for text in [
@@ -632,7 +651,7 @@ fn hub_is_a_grid_that_leads_to_documents_and_back() {
     assert_eq!(app.screen, javascript);
     assert_eq!(app.selected_document().unwrap().title, "Closures");
     press(&mut app, &mut ui, KeyCode::Esc);
-    assert_eq!(app.screen, Screen::Explore);
+    assert_eq!(app.screen, Screen::Learn);
     assert_eq!(app.hub_selected(), Some(technology("javascript")));
 }
 
@@ -640,7 +659,7 @@ fn hub_is_a_grid_that_leads_to_documents_and_back() {
 fn technologies_and_their_documents_can_be_searched_and_filtered() {
     let (_temp, mut app) = library_fixture();
     let mut ui = UiState::default();
-    app.set_screen(Screen::Explore).unwrap();
+    app.set_screen(Screen::Learn).unwrap();
     press(&mut app, &mut ui, KeyCode::Char('/'));
     for character in "github".chars() {
         press(&mut app, &mut ui, KeyCode::Char(character));
@@ -648,6 +667,7 @@ fn technologies_and_their_documents_can_be_searched_and_filtered() {
     assert_eq!(app.hub_selected(), Some(technology("git")));
     press(&mut app, &mut ui, KeyCode::Esc);
     app.open_technology(technology("js")).unwrap();
+    press(&mut app, &mut ui, KeyCode::Right);
 
     // Busca también dentro del contenido.
     press(&mut app, &mut ui, KeyCode::Char('/'));
@@ -676,20 +696,22 @@ fn technologies_and_their_documents_can_be_searched_and_filtered() {
     assert_eq!(app.documents.iter().filter(|item| item.favorite).count(), 1);
     press(&mut app, &mut ui, KeyCode::Char('F'));
     assert!(app.shelf(technology("js")).unwrap().favorite);
+    // Continuar abre la lección del documento empezado, no el documento.
     press(&mut app, &mut ui, KeyCode::Char('c'));
-    assert_eq!(app.reader.as_ref().unwrap().document.title, "Variables");
+    assert_eq!(app.screen, Screen::Study(lesson("js/variables")));
 }
 
 #[test]
 fn practice_and_documentation_are_linked_but_not_mixed() {
     let (_temp, mut app) = library_fixture();
     let mut ui = UiState::default();
-    app.set_screen(Screen::Explore).unwrap();
+    app.set_screen(Screen::Learn).unwrap();
     app.open_technology(technology("docker")).unwrap();
     press(&mut app, &mut ui, KeyCode::Char('x'));
     assert!(app.status.contains("no tiene ejercicios"));
 
     app.open_technology(technology("c#")).unwrap();
+    app.toggle_technology_view();
     let rendered = render(120, 40, &app, &mut ui);
     assert!(rendered.contains("LECCIONES · CODE LAB"));
     assert!(rendered.contains("PROBLEMAS · CODE LAB"));
@@ -716,4 +738,299 @@ fn new_notes_start_in_the_folder_of_the_technology() {
         assert_eq!(app.prompt.as_ref().unwrap().input, folder);
         app.prompt_cancel();
     }
+}
+
+/// Resultado de una ejecución sin lanzar el runner.
+fn outcome(passed: bool) -> crate::code_lab::runners::RunOutcome {
+    crate::code_lab::runners::RunOutcome {
+        status: if passed {
+            AttemptStatus::Passed
+        } else {
+            AttemptStatus::Failed
+        },
+        sdk_version: None,
+        compile_ok: Some(true),
+        tests_passed: i32::from(passed),
+        tests_total: 1,
+        duration_ms: 5,
+        executions: Vec::new(),
+        cases: Vec::new(),
+    }
+}
+
+fn solve_open_exercise(app: &mut App, passed: bool) {
+    let id = app.code_lab.workspace.as_ref().unwrap().exercise.id;
+    app.apply_outcome(id, "código", outcome(passed)).unwrap();
+}
+
+/// Vault con la lección de arreglos documentada.
+fn arrays_fixture() -> (TempDir, App) {
+    let (temp, mut app) = library_fixture();
+    let folder = app.config.vault.join("development/javascript/3 Arreglos");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("arreglos.md"),
+        "# Arreglos\n\nIntroducción.\n\n## Sintaxis\n\n`[]`\n\n## Ejemplos\n\nUno.\n\n## Errores frecuentes\n\nDos.\n\n## Resumen\n\nTres.\n",
+    )
+    .unwrap();
+    crate::infra::index::index_vault(&mut app.database, &app.config).unwrap();
+    app.reload().unwrap();
+    (temp, app)
+}
+
+#[test]
+fn a_lesson_goes_from_reading_to_practice_to_the_next_one() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    let key = lesson("js/arreglos");
+    let state = |app: &App| app.lesson(key).unwrap().state;
+    app.open_study(key).unwrap();
+    let rendered = render(140, 40, &app, &mut ui);
+    for text in [
+        "COMPRENDER",
+        "PRACTICAR EN CODE LAB",
+        "Sintaxis",
+        "errores frecuentes",
+    ] {
+        assert!(rendered.contains(text), "falta {text}");
+    }
+    assert_eq!(state(&app), LessonState::Pending);
+
+    // Sin leerla no se puede dar por comprendida.
+    press(&mut app, &mut ui, KeyCode::Char('m'));
+    assert!(app.status.contains("abre antes"));
+    press(&mut app, &mut ui, KeyCode::Char('c'));
+    assert_eq!(app.screen, Screen::Reader);
+    // Abrirla no la completa.
+    press(&mut app, &mut ui, KeyCode::Char('c'));
+    assert_eq!(app.screen, Screen::Reader);
+    assert_eq!(state(&app), LessonState::InProgress);
+    press(&mut app, &mut ui, KeyCode::Char('m'));
+    assert_eq!(state(&app), LessonState::Practice);
+    assert_eq!(
+        app.reader.as_ref().unwrap().document.status,
+        LearningStatus::Learned
+    );
+
+    // Practicar muestra solo los ejercicios de la lección.
+    press(&mut app, &mut ui, KeyCode::Char('x'));
+    assert_eq!(app.screen, Screen::CodeLab);
+    assert_eq!(app.code_lab.focus, Some(key));
+    assert_eq!(
+        app.code_lab.exercises.len(),
+        app.lesson(key).unwrap().exercises.len()
+    );
+    assert!(render(140, 40, &app, &mut ui).contains("SE PRACTICA"));
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert_eq!(app.screen, Screen::Exercise);
+    solve_open_exercise(&mut app, false);
+    assert_eq!(state(&app), LessonState::Practice);
+    solve_open_exercise(&mut app, true);
+    assert_eq!(state(&app), LessonState::Completed);
+    ui.observe(&app);
+    press(&mut app, &mut ui, KeyCode::Esc);
+    press(&mut app, &mut ui, KeyCode::Char('c'));
+    assert_eq!(app.screen, Screen::Study(key));
+    assert!(app.status.contains("Lección completada"));
+    press(&mut app, &mut ui, KeyCode::Char('c'));
+    assert_ne!(app.screen, Screen::Study(key));
+
+    // Se puede deshacer la marca sin perder la práctica.
+    app.open_study(key).unwrap();
+    press(&mut app, &mut ui, KeyCode::Char('m'));
+    assert_eq!(state(&app), LessonState::InProgress);
+    assert_eq!(app.lesson(key).unwrap().solved(), 1);
+}
+
+#[test]
+fn the_path_back_never_shows_a_closed_reader() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    app.set_screen(Screen::Learn).unwrap();
+    app.open_technology(technology("js")).unwrap();
+    app.open_study(lesson("js/arreglos")).unwrap();
+    for _ in 0..3 {
+        press(&mut app, &mut ui, KeyCode::Char('g'));
+        press(&mut app, &mut ui, KeyCode::Enter);
+        assert_eq!(app.screen, Screen::Reader);
+        press(&mut app, &mut ui, KeyCode::Char('l'));
+        assert_eq!(app.screen, Screen::Study(lesson("js/arreglos")));
+    }
+    press(&mut app, &mut ui, KeyCode::Esc);
+    assert_eq!(app.screen, Screen::Technology(technology("js")));
+    press(&mut app, &mut ui, KeyCode::Esc);
+    assert_eq!(app.screen, Screen::Learn);
+}
+
+#[test]
+fn a_part_opens_the_reader_at_its_heading() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    let filler = "línea\n\n".repeat(60);
+    let path = app
+        .config
+        .vault
+        .join("development/javascript/3 Arreglos/arreglos.md");
+    std::fs::write(
+        path,
+        format!("# Arreglos\n\n{filler}## Ejemplos\n\naquí\n\n{filler}"),
+    )
+    .unwrap();
+    app.open_study(lesson("js/arreglos")).unwrap();
+    press(&mut app, &mut ui, KeyCode::Char('g'));
+    press(&mut app, &mut ui, KeyCode::Char('j'));
+    press(&mut app, &mut ui, KeyCode::Enter);
+    let rendered = render(120, 30, &app, &mut ui);
+    assert!(rendered.contains("aquí"));
+    let line = ui.reader_anchor.get();
+    assert!(line > 50);
+    press(&mut app, &mut ui, KeyCode::Char('j'));
+    assert_eq!(app.reader.as_ref().unwrap().scroll, line + 1);
+}
+
+#[test]
+fn advanced_modules_and_harder_exercises_wait_for_real_progress() {
+    let (_temp, mut app) = library_fixture();
+    let mut ui = UiState::default();
+    // «Clases core» está en un módulo avanzado y solo tiene práctica.
+    let advanced = lesson("js/core");
+    app.open_technology(technology("js")).unwrap();
+    app.technology.lesson = Some(advanced);
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert!(matches!(app.screen, Screen::Technology(_)));
+    assert!(app.status.contains("Módulo cerrado"));
+    // Insistir la abre para consultarla, pero sigue pendiente.
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert_eq!(app.screen, Screen::Study(advanced));
+    assert_eq!(app.lesson(advanced).unwrap().state, LessonState::Pending);
+
+    app.practice_lesson(lesson("js/metodos-array")).unwrap();
+    let difficulties: Vec<_> = app
+        .code_lab
+        .exercises
+        .iter()
+        .map(|exercise| exercise.difficulty)
+        .collect();
+    assert_eq!(difficulties, [Difficulty::Easy, Difficulty::Hard]);
+    press(&mut app, &mut ui, KeyCode::Char('G'));
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert_eq!(app.screen, Screen::CodeLab);
+    assert!(app.status.contains("cerrado"));
+    // Por libre, Code Lab no impone el orden de la lección.
+    press(&mut app, &mut ui, KeyCode::Tab);
+    assert_eq!(app.code_lab.focus, None);
+    app.set_difficulty(Difficulty::Hard).unwrap();
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert_eq!(app.screen, Screen::Exercise);
+}
+
+#[test]
+fn documents_can_be_linked_to_a_lesson_by_hand() {
+    let (_temp, mut app) = library_fixture();
+    let mut ui = UiState::default();
+    let key = lesson("js/dom");
+    app.open_study(key).unwrap();
+    assert_eq!(app.lesson(key).unwrap().state, LessonState::Missing);
+    let before = std::fs::read_to_string(app.config.vault.join("notas/diario.md")).unwrap();
+    press(&mut app, &mut ui, KeyCode::Char('a'));
+    for character in "diario".chars() {
+        press(&mut app, &mut ui, KeyCode::Char(character));
+    }
+    assert!(render(120, 35, &app, &mut ui).contains("Documento para"));
+    press(&mut app, &mut ui, KeyCode::Enter);
+    let linked = app.lesson(key).unwrap();
+    assert_eq!(linked.state, LessonState::Pending);
+    assert!(linked.readings[0].manual);
+    assert_eq!(app.screen, Screen::Study(key));
+
+    // Desde el lector se devuelve a la regla automática.
+    press(&mut app, &mut ui, KeyCode::Char('g'));
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert_eq!(app.reader.as_ref().unwrap().lesson, Some(key));
+    press(&mut app, &mut ui, KeyCode::Char('a'));
+    for character in "auto".chars() {
+        press(&mut app, &mut ui, KeyCode::Char(character));
+    }
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert_eq!(app.lesson(key).unwrap().state, LessonState::Missing);
+    assert_eq!(app.reader.as_ref().unwrap().lesson, None);
+    let after = std::fs::read_to_string(app.config.vault.join("notas/diario.md")).unwrap();
+    assert_eq!(before, after);
+}
+
+#[test]
+fn a_lesson_review_is_optional_and_limited_to_it() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    let key = lesson("js/arreglos");
+    app.open_study(key).unwrap();
+    press(&mut app, &mut ui, KeyCode::Char('r'));
+    assert_eq!(app.screen, Screen::Study(key));
+    assert!(app.status.contains("nada que repasar"));
+
+    let document = app.lesson(key).unwrap().readings[0].document;
+    app.open_document(document).unwrap();
+    press(&mut app, &mut ui, KeyCode::Char('m'));
+    press(&mut app, &mut ui, KeyCode::Char('l'));
+    press(&mut app, &mut ui, KeyCode::Char('r'));
+    assert_eq!(app.screen, Screen::Review);
+    assert_eq!(app.review_queue.len(), 1);
+    assert!(render(120, 35, &app, &mut ui).contains("Repasar la lección"));
+    press(&mut app, &mut ui, KeyCode::Char('3'));
+    app.reload().unwrap();
+    assert!(app.review_queue.is_empty());
+    press(&mut app, &mut ui, KeyCode::Esc);
+    assert_eq!(app.screen, Screen::Study(key));
+    assert!(app.review_scope.is_none());
+}
+
+#[test]
+fn progress_is_counted_per_technology() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    let key = lesson("js/arreglos");
+    let document = app.lesson(key).unwrap().readings[0].document;
+    app.open_study(key).unwrap();
+    app.toggle_pomodoro().unwrap();
+    assert_eq!(app.pomodoro.document_id, Some(document));
+    app.pomodoro.remaining_seconds = 0;
+    app.pomodoro.running = true;
+    std::thread::sleep(std::time::Duration::from_millis(1050));
+    app.tick().unwrap();
+    app.practice_lesson(key).unwrap();
+    app.open_selected_exercise().unwrap();
+    solve_open_exercise(&mut app, true);
+
+    app.set_screen(Screen::Progress).unwrap();
+    let js = &app.technology_progress()[0];
+    assert_eq!(js.id, technology("js"));
+    assert_eq!(js.exercises.0, 1);
+    assert_eq!(
+        js.focus_seconds,
+        app.config.pomodoro.focus_minutes as i64 * 60
+    );
+    let rendered = render(150, 45, &app, &mut ui);
+    assert!(rendered.contains("JavaScript") && rendered.contains("dominio"));
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert_eq!(app.screen, Screen::Technology(technology("js")));
+    assert_eq!(app.technology.view, TechnologyView::Route);
+}
+
+#[test]
+fn lessons_are_found_from_anywhere() {
+    let (_temp, mut app) = arrays_fixture();
+    let results = app.quick_search("arreglos").unwrap();
+    assert!(
+        results
+            .iter()
+            .any(|result| result.target == QuickTarget::Study(lesson("js/arreglos")))
+    );
+    let mut ui = UiState::default();
+    app.open_technology(technology("js")).unwrap();
+    press(&mut app, &mut ui, KeyCode::Char('/'));
+    for character in "arreglos".chars() {
+        press(&mut app, &mut ui, KeyCode::Char(character));
+    }
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert_eq!(app.screen, Screen::Study(lesson("js/arreglos")));
 }

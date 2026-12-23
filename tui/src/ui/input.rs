@@ -1,14 +1,16 @@
 //! Traducción de teclas a acciones. El orden de prioridad es:
 //! confirmaciones → búsqueda global → menú de acciones → ayuda → ventana de
-//! nota → filtro de Explorar → pantalla actual → atajos globales.
+//! nota → selector de lección → filtro → pantalla actual → atajos globales.
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
+use crate::app::explorer::TechnologyView;
 use crate::app::{App, ExploreFilter, Screen};
 use crate::code_lab::domain::{Difficulty, NoteItemType};
 use crate::code_lab::ui::editor::CodeEditor;
-use crate::domain::{LearnMode, ReviewRating};
+use crate::domain::ReviewRating;
 use crate::infra::index;
+use crate::route::LessonKey;
 use crate::technology::TechnologyId;
 
 use super::keymap::{self, LeaderAction, SECTIONS};
@@ -16,6 +18,7 @@ use super::{ConfirmAction, ExercisePane, LessonPane, Overlay, PaletteState, UiSt
 
 pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<()> {
     let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+    app.track_lab_time();
 
     match &mut ui.overlay {
         Overlay::Confirm(action) => {
@@ -103,14 +106,27 @@ pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Res
         return Ok(());
     }
 
+    if let Some(picker) = &mut app.link_picker {
+        match key.code {
+            KeyCode::Esc => app.link_picker = None,
+            KeyCode::Enter => app.confirm_link()?,
+            KeyCode::Up => picker.step(-1),
+            KeyCode::Down => picker.step(1),
+            KeyCode::Backspace => picker.pop(),
+            KeyCode::Char(character) if !ctrl => picker.push(character),
+            _ => {}
+        }
+        return Ok(());
+    }
+
     if app.search_mode {
         match key.code {
             KeyCode::Esc => app.search_clear(),
             KeyCode::Enter => {
                 app.search_mode = false;
                 match app.screen {
-                    Screen::Explore => open_hub_selection(app)?,
-                    Screen::Technology(_) => app.open_technology_item()?,
+                    Screen::Learn => open_hub_selection(app)?,
+                    Screen::Technology(_) => app.open_technology_selection()?,
                     _ => app.open_selected()?,
                 }
             }
@@ -118,13 +134,16 @@ pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Res
             KeyCode::Up | KeyCode::Down => {
                 let delta = if key.code == KeyCode::Down { 1 } else { -1 };
                 match app.screen {
-                    Screen::Explore => app.move_hub(0, delta, ui.hub_columns.get()),
+                    Screen::Learn => app.move_hub(0, delta, ui.hub_columns.get()),
+                    Screen::Technology(_) if app.technology.view == TechnologyView::Route => {
+                        app.move_route(delta)
+                    }
                     Screen::Technology(_) => app.move_technology_item(delta),
                     _ => app.move_selection(delta),
                 }
             }
-            KeyCode::Left if app.screen == Screen::Explore => app.move_hub(-1, 0, 1),
-            KeyCode::Right if app.screen == Screen::Explore => app.move_hub(1, 0, 1),
+            KeyCode::Left if app.screen == Screen::Learn => app.move_hub(-1, 0, 1),
+            KeyCode::Right if app.screen == Screen::Learn => app.move_hub(1, 0, 1),
             KeyCode::Tab => app.search_mode = false,
             KeyCode::Char(character) => app.search_push(character),
             _ => {}
@@ -139,18 +158,18 @@ pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Res
 
     let handled = match app.screen {
         Screen::Dashboard => dashboard(app, ui, key)?,
-        Screen::Explore => hub(app, ui, key)?,
+        Screen::Learn => hub(app, ui, key)?,
         Screen::Technology(id) => technology(app, key, id)?,
         Screen::Documents => documents(app, ui, key)?,
         Screen::Reader => reader(app, ui, key)?,
-        Screen::Learn => learn(app, key)?,
+        Screen::Study(lesson) => study(app, key, lesson)?,
         Screen::Review => review(app, key)?,
         Screen::ConceptReview => concepts(app, key)?,
         Screen::CodeLab => code_lab(app, key)?,
         Screen::Exercise => exercise(app, ui, key)?,
         Screen::Lesson => lesson(app, ui, key)?,
         Screen::Pomodoro => pomodoro(app, ui, key)?,
-        Screen::Stats => false,
+        Screen::Progress => progress(app, ui, key)?,
     };
     if handled {
         return Ok(());
@@ -161,7 +180,7 @@ pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Res
 /// Atajos disponibles en todas las pantallas.
 fn global(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<()> {
     match key.code {
-        KeyCode::Char(character @ '1'..='7') if !keymap::digits_are_local(app.screen) => {
+        KeyCode::Char(character @ '1'..='4') if !keymap::digits_are_local(app.screen) => {
             go(app, SECTIONS[character as usize - '1' as usize].0)?;
         }
         KeyCode::Char('H') => step_section(app, -1)?,
@@ -231,6 +250,7 @@ fn run_leader(app: &mut App, ui: &mut UiState, action: LeaderAction) -> anyhow::
         LeaderAction::Search => open_palette(app, ui)?,
         LeaderAction::NewNote => app.start_new_note_prompt(),
         LeaderAction::Reindex => reindex(app)?,
+        LeaderAction::RandomLesson => app.open_random_lesson()?,
         LeaderAction::Pomodoro => app.toggle_pomodoro()?,
         LeaderAction::Help => app.help_visible = true,
         LeaderAction::Quit => request_quit(app, ui),
@@ -359,6 +379,7 @@ fn hub(app: &mut App, ui: &UiState, key: KeyEvent) -> anyhow::Result<bool> {
         (KeyCode::Char('G') | KeyCode::End, _) => app.select_hub_edge(true),
         (KeyCode::Char('o'), _) => app.cycle_hub_order(),
         (KeyCode::Char('a'), _) => app.set_screen(Screen::Documents)?,
+        (KeyCode::Char('z'), _) => app.open_random_lesson()?,
         (KeyCode::Enter, _) => open_hub_selection(app)?,
         (KeyCode::Char('c'), Some(id)) => app.continue_technology(id)?,
         (KeyCode::Char('x'), Some(id)) => app.practice(id)?,
@@ -373,6 +394,25 @@ fn technology(app: &mut App, key: KeyEvent, id: TechnologyId) -> anyhow::Result<
         KeyCode::Char('/') => app.search_mode = true,
         // Esc deshace primero los filtros; sin filtros, vuelve atrás.
         KeyCode::Esc => return Ok(app.clear_technology_filters()?),
+        KeyCode::Left | KeyCode::Right | KeyCode::Char('h' | 'l') => app.toggle_technology_view(),
+        KeyCode::Char('F') => app.toggle_technology_favorite(id)?,
+        KeyCode::Char('c') => app.continue_technology(id)?,
+        KeyCode::Char('x') => app.practice(id)?,
+        KeyCode::Enter => app.open_technology_selection()?,
+        _ if app.technology.view == TechnologyView::Route => match key.code {
+            KeyCode::Char('j') | KeyCode::Down => app.move_route(1),
+            KeyCode::Char('k') | KeyCode::Up => app.move_route(-1),
+            KeyCode::Char('g') => app.select_route_edge(false),
+            KeyCode::Char('G') => app.select_route_edge(true),
+            KeyCode::Tab | KeyCode::PageDown | KeyCode::Char(']') => app.move_route_module(1),
+            KeyCode::BackTab | KeyCode::PageUp | KeyCode::Char('[') => app.move_route_module(-1),
+            _ => return Ok(false),
+        },
+        KeyCode::Char('a') => {
+            if let Some(document) = app.selected_document().map(|document| document.id) {
+                app.pick_lesson_for(document);
+            }
+        }
         KeyCode::Char('j') | KeyCode::Down => app.move_technology_item(1),
         KeyCode::Char('k') | KeyCode::Up => app.move_technology_item(-1),
         KeyCode::Char('g') => app.select_technology_edge(false),
@@ -383,10 +423,6 @@ fn technology(app: &mut App, key: KeyEvent, id: TechnologyId) -> anyhow::Result<
         KeyCode::Char('d') => app.cycle_technology_level()?,
         KeyCode::Char('o') => app.cycle_technology_order()?,
         KeyCode::Char('f') => app.toggle_item_favorite()?,
-        KeyCode::Char('F') => app.toggle_technology_favorite(id)?,
-        KeyCode::Char('c') => app.continue_technology(id)?,
-        KeyCode::Char('x') => app.practice(id)?,
-        KeyCode::Enter => app.open_technology_item()?,
         _ => return Ok(false),
     }
     Ok(true)
@@ -412,6 +448,10 @@ fn reader(app: &mut App, ui: &UiState, key: KeyEvent) -> anyhow::Result<bool> {
     // responde al momento después de `G`.
     let clamp = |app: &mut App| {
         if let Some(reader) = &mut app.reader {
+            // Un salto a una sección se resuelve al dibujar.
+            if reader.anchor.take().is_some() {
+                reader.scroll = ui.reader_anchor.get();
+            }
             reader.scroll = reader.scroll.min(ui.reader_max.get());
         }
     };
@@ -428,56 +468,61 @@ fn reader(app: &mut App, ui: &UiState, key: KeyEvent) -> anyhow::Result<bool> {
         KeyCode::Char('s') => app.cycle_reader_status()?,
         KeyCode::Char('f') => app.toggle_favorite()?,
         KeyCode::Char('e') => app.request_editor(),
-        KeyCode::Char('c') => app.open_note_source()?,
+        KeyCode::Char('c') => app.continue_reading()?,
         KeyCode::Char('t') => app.open_reader_technology()?,
+        KeyCode::Char('a') => {
+            if let Some(document) = app.reader.as_ref().map(|reader| reader.document.id) {
+                app.pick_lesson_for(document);
+            }
+        }
+        KeyCode::Char('m' | 'l' | 'x') => match app.current_lesson() {
+            Some(lesson) if key.code == KeyCode::Char('m') => app.toggle_understood(lesson)?,
+            Some(lesson) if key.code == KeyCode::Char('l') => app.open_study(lesson)?,
+            Some(lesson) => app.practice_lesson(lesson)?,
+            None => app.status = "Este documento no está en ninguna lección.".to_string(),
+        },
         _ => return Ok(false),
     }
     clamp(app);
     Ok(true)
 }
 
-fn learn(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
-    let modes = LearnMode::ALL;
-    let index = modes
-        .iter()
-        .position(|mode| *mode == app.learn_mode)
-        .unwrap_or(0);
+fn study(app: &mut App, key: KeyEvent, lesson: LessonKey) -> anyhow::Result<bool> {
     match key.code {
-        KeyCode::Right | KeyCode::Char('l') => {
-            app.set_learn_mode(modes[(index + 1) % modes.len()])?
+        KeyCode::Char('j') | KeyCode::Down => app.move_study(1),
+        KeyCode::Char('k') | KeyCode::Up => app.move_study(-1),
+        KeyCode::Char('g') => app.study.selected = 0,
+        KeyCode::Char('G') => app.study.selected = app.study.steps.len().saturating_sub(1),
+        KeyCode::Enter => app.open_study_step()?,
+        KeyCode::Char('c') => app.continue_lesson(lesson)?,
+        KeyCode::Char('m') => app.toggle_understood(lesson)?,
+        KeyCode::Char('x') => app.practice_lesson(lesson)?,
+        KeyCode::Char('r') => app.review_lesson(lesson)?,
+        KeyCode::Char('a') => app.pick_document_for(lesson),
+        KeyCode::Char(']') | KeyCode::Right => app.open_adjacent_lesson(lesson, 1)?,
+        KeyCode::Char('[') | KeyCode::Left => app.open_adjacent_lesson(lesson, -1)?,
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+fn progress(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bool> {
+    let len = app.technology_progress().len();
+    match key.code {
+        KeyCode::Left | KeyCode::Right | KeyCode::Char('h' | 'l') => {
+            ui.progress_activity = !ui.progress_activity;
         }
-        KeyCode::Left | KeyCode::Char('h') => {
-            app.set_learn_mode(modes[(index + modes.len() - 1) % modes.len()])?
+        KeyCode::Char('t') => app.set_screen(Screen::Pomodoro)?,
+        _ if ui.progress_activity || len == 0 => return Ok(false),
+        KeyCode::Char('j') | KeyCode::Down => ui.progress_index = (ui.progress_index + 1) % len,
+        KeyCode::Char('k') | KeyCode::Up => {
+            ui.progress_index = (ui.progress_index + len - 1) % len;
         }
-        _ if app.learn_mode == LearnMode::Explore => {
-            let ids = app.study_technologies();
-            let Some(last) = ids.len().checked_sub(1) else {
-                return Ok(false);
-            };
-            app.selected = app.selected.min(last);
-            let id = ids[app.selected];
-            match key.code {
-                KeyCode::Char('j') | KeyCode::Down => app.selected = (app.selected + 1) % ids.len(),
-                KeyCode::Char('k') | KeyCode::Up => {
-                    app.selected = (app.selected + last) % ids.len()
-                }
-                KeyCode::Char('g') => app.selected = 0,
-                KeyCode::Char('G') => app.selected = last,
-                KeyCode::Enter => app.open_technology(id)?,
-                KeyCode::Char('c') => app.continue_technology(id)?,
-                KeyCode::Char('x') => app.practice(id)?,
-                _ => return Ok(false),
-            }
+        KeyCode::Enter => {
+            let id = app.technology_progress()[ui.progress_index.min(len - 1)].id;
+            app.open_technology(id)?;
         }
-        _ if app.learn_mode == LearnMode::CodeLab => match key.code {
-            KeyCode::Char('j') | KeyCode::Down => app.move_learning_selection(1),
-            KeyCode::Char('k') | KeyCode::Up => app.move_learning_selection(-1),
-            KeyCode::Char('g') => app.selected = 0,
-            KeyCode::Char('G') => app.selected = app.code_lab.items.len().saturating_sub(1),
-            KeyCode::Enter => app.open_learning_item()?,
-            _ => return Ok(false),
-        },
-        _ => return list_keys(app, key),
+        _ => return Ok(false),
     }
     Ok(true)
 }
@@ -551,6 +596,16 @@ fn code_lab(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
         }
         KeyCode::Tab => app.cycle_lab_language()?,
         KeyCode::Enter => app.open_selected_exercise()?,
+        KeyCode::Char('e') => {
+            let lesson = app
+                .code_lab
+                .exercises
+                .get(app.code_lab.selected)
+                .and_then(|exercise| app.lesson_of_exercise(exercise.id));
+            if let Some(lesson) = lesson {
+                app.open_study(lesson)?;
+            }
+        }
         KeyCode::Char('t') => {
             let id = app
                 .code_lab
@@ -640,6 +695,12 @@ fn exercise(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bo
             }
         }
         KeyCode::Char('r') => run(app, ui),
+        KeyCode::Char('c') => {
+            if ui.editor.as_ref().is_some_and(CodeEditor::dirty) {
+                save(app, ui)?;
+            }
+            app.continue_exercise()?;
+        }
         KeyCode::Char('s') => save(app, ui)?,
         KeyCode::Char('o') => ui.output_expanded = !ui.output_expanded,
         KeyCode::Char('h') => {
@@ -754,6 +815,11 @@ fn lesson(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bool
         KeyCode::PageDown => app.scroll_lesson_content(10),
         KeyCode::PageUp => app.scroll_lesson_content(-10),
         KeyCode::Enter => app.submit_lesson_quiz()?,
+        KeyCode::Char('c') => {
+            if let Some(lesson) = app.current_lesson() {
+                app.open_study(lesson)?;
+            }
+        }
         KeyCode::Char('n') => {
             if let Some(lesson) = &app.code_lab.lesson {
                 let id = lesson.view.detail.lesson.id;

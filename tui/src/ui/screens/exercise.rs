@@ -43,7 +43,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         return;
     };
     let (header, body) = take_top(area, 2);
-    draw_header(frame, header, workspace, theme);
+    draw_header(frame, header, app, workspace, theme);
 
     let breakpoint = Breakpoint::of(area.width);
     let output_height = if ui.output_expanded {
@@ -88,10 +88,16 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     output(frame, output_area, app, workspace, ui, theme);
 }
 
-fn draw_header(frame: &mut Frame, area: Rect, workspace: &ExerciseWorkspace, theme: &Theme) {
+fn draw_header(
+    frame: &mut Frame,
+    area: Rect,
+    app: &App,
+    workspace: &ExerciseWorkspace,
+    theme: &Theme,
+) {
     let exercise = &workspace.exercise;
     let progress = &workspace.progress;
-    let left = vec![
+    let mut left = vec![
         Span::styled(
             format!("{} ", glyph::POINTER),
             Style::default().fg(theme.aqua),
@@ -106,6 +112,17 @@ fn draw_header(frame: &mut Frame, area: Rect, workspace: &ExerciseWorkspace, the
             theme.muted(),
         ),
     ];
+    if let Some(key) = app.lesson_of_exercise(exercise.id) {
+        left.push(Span::styled(
+            format!(
+                "  {}  lección {} {}",
+                glyph::SEP,
+                key.number(),
+                key.spec().title
+            ),
+            Style::default().fg(theme.blue),
+        ));
+    }
     let mut right = vec![Span::styled(
         format!(
             "{} {}",

@@ -8,6 +8,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph};
 
+use crate::app::study::LinkPicker;
 use crate::app::{App, PomodoroPhase, Prompt, QuickTarget, Screen, format_clock};
 
 use super::components::{
@@ -55,7 +56,7 @@ pub fn top_bar(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             left.push(pill(&format!("{number} {label}"), theme.bg, theme.primary));
         } else if breakpoint == Breakpoint::Tiny {
             continue;
-        } else if breakpoint.at_least(Breakpoint::Wide) {
+        } else if area.width >= 80 {
             left.push(Span::styled(format!(" {number} "), theme.faint()));
             left.push(Span::styled(format!("{label} "), theme.muted()));
         } else {
@@ -180,7 +181,13 @@ fn context_line(app: &App) -> Option<String> {
                 workspace.exercise.language
             )
         }),
-        Screen::Technology(id) => Some(format!("Biblioteca {} {id}", glyph::ARROW)),
+        Screen::Technology(id) => Some(format!("Aprender {} {id}", glyph::ARROW)),
+        Screen::Study(key) => Some(format!(
+            "Aprender {0} {1} {0} {2}",
+            glyph::ARROW,
+            key.technology,
+            key.number()
+        )),
         Screen::Documents => Some(format!(
             "{} documentos {} {}",
             app.documents.len(),
@@ -405,6 +412,7 @@ pub fn palette(frame: &mut Frame, area: Rect, palette: &PaletteState, theme: &Th
                     QuickTarget::Screen(_) => (glyph::BRAND, theme.primary),
                     QuickTarget::Technology(id) => ("■", logos::tint(id, theme)),
                     QuickTarget::Document(_) => ("▪", theme.muted),
+                    QuickTarget::Study(_) => (glyph::RING, theme.blue),
                     QuickTarget::Lesson(_) => (glyph::LOCK, theme.blue),
                     QuickTarget::Exercise(_) => (glyph::POINTER, theme.aqua),
                 };
@@ -431,6 +439,57 @@ pub fn palette(frame: &mut Frame, area: Rect, palette: &PaletteState, theme: &Th
             theme,
         )))
         .alignment(Alignment::Right),
+        footer,
+    );
+}
+
+/// Selector de lección o de documento para una asociación manual.
+pub fn link_picker(frame: &mut Frame, area: Rect, picker: &LinkPicker, theme: &Theme) {
+    let width = area.width.saturating_sub(6).min(84);
+    let height = area.height.saturating_sub(6).min(22);
+    let title = fit(&picker.title, width.saturating_sub(6) as usize);
+    let inner = modal(frame, area, theme, &title, width, height);
+    let (input, rest) = components::take_top(inner, 1);
+    frame.render_widget(
+        Paragraph::new(Line::from(vec![
+            Span::styled(format!("{} ", glyph::ARROW), theme.accent_bold()),
+            if picker.query.is_empty() {
+                Span::styled("escribe para filtrar…", theme.faint())
+            } else {
+                Span::styled(picker.query.clone(), theme.strong())
+            },
+            Span::styled("▏", theme.accent()),
+        ])),
+        input,
+    );
+    let (rule, rest) = components::take_top(rest, 1);
+    components::hrule(frame, rule, theme);
+    let (list_area, footer) = components::take_bottom(rest, 1);
+    let rows: Vec<Row> = picker
+        .visible()
+        .into_iter()
+        .map(|option| {
+            Row::new(vec![Span::styled(option.label.clone(), theme.text())]).right(vec![
+                Span::styled(format!("{} ", option.detail), theme.faint()),
+            ])
+        })
+        .collect();
+    if rows.is_empty() {
+        components::empty_state(
+            frame,
+            list_area,
+            theme,
+            "Sin resultados",
+            "Prueba con otra palabra.",
+        );
+    } else {
+        components::list(frame, list_area, theme, rows, Some(picker.selected), true);
+    }
+    frame.render_widget(
+        Paragraph::new(Line::from(Span::styled(
+            "Solo cambia la ruta: el archivo no se modifica.",
+            theme.faint(),
+        ))),
         footer,
     );
 }

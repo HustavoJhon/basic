@@ -1,4 +1,4 @@
-//! Explorar: la biblioteca de tecnologías.
+//! Aprender: el catálogo de tecnologías.
 //!
 //! Con espacio es una cuadrícula de logotipos; en terminales medianas usa
 //! marcas compactas y en las pequeñas se convierte en una lista. Un logotipo
@@ -11,10 +11,11 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use crate::app::App;
+use crate::route::Route;
 use crate::technology::TechnologyId;
 use crate::technology::library::Shelf;
 
-use super::widgets::{page_header, search_bar};
+use super::widgets::{page_header, relative_day, search_bar};
 use crate::ui::UiState;
 use crate::ui::components::{
     self, Row, empty_state, fit, fit_spans, justify, list, progress, take_bottom, take_top,
@@ -49,12 +50,15 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         .iter()
         .filter(|document| app.library.technology_of(document.id).is_some())
         .count();
+    let lessons: usize = app.routes.iter().map(|route| route.progress().1).sum();
     let separator = || Span::styled(format!(" {} ", glyph::SEP), theme.faint());
     let subtitle = vec![
         Span::styled(
             format!("{} tecnologías", app.library.shelves.len()),
             theme.muted(),
         ),
+        separator(),
+        Span::styled(format!("{lessons} lecciones"), theme.muted()),
         separator(),
         Span::styled(format!("{documents} documentos"), theme.muted()),
         separator(),
@@ -67,7 +71,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         Span::styled("orden ", theme.faint()),
         Span::styled(app.hub.order.label(), theme.muted()),
     ];
-    let body = page_header(frame, area, theme, "Biblioteca", subtitle, right);
+    let body = page_header(frame, area, theme, "Aprender", subtitle, right);
     let (search, body) = take_top(body, 2);
     search_bar(
         frame,
@@ -94,8 +98,8 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     // En 80×24 pesa más ver la cuadrícula que el pie.
     let two_rows = COMPACT.height * 2 + GAP;
     let grid_only = area.width >= 72 && (two_rows..two_rows + 3).contains(&body.height);
-    let (body, detail_area) = if body.height >= 14 && !grid_only {
-        take_bottom(body, 3)
+    let (body, detail_area) = if body.height >= 15 && !grid_only {
+        take_bottom(body, 4)
     } else {
         (body, Rect { height: 0, ..body })
     };
@@ -192,7 +196,15 @@ fn grid(
                     let cell = Rect::new(x, y, width, tile.height);
                     x = cell.right() + GAP;
                     if let Some(shelf) = app.shelf(*id) {
-                        card(frame, cell, theme, shelf, tile.size, selected == Some(*id));
+                        card(
+                            frame,
+                            cell,
+                            app,
+                            theme,
+                            shelf,
+                            tile.size,
+                            selected == Some(*id),
+                        );
                     }
                 }
             }
@@ -204,7 +216,16 @@ fn grid(
 }
 
 /// Ficha: logotipo, nombre, cantidad y progreso.
-fn card(frame: &mut Frame, area: Rect, theme: &Theme, shelf: &Shelf, size: Size, selected: bool) {
+#[allow(clippy::too_many_arguments)]
+fn card(
+    frame: &mut Frame,
+    area: Rect,
+    app: &App,
+    theme: &Theme,
+    shelf: &Shelf,
+    size: Size,
+    selected: bool,
+) {
     let background = if selected {
         theme.elevated
     } else if shelf.is_empty() {
@@ -265,47 +286,45 @@ fn card(frame: &mut Frame, area: Rect, theme: &Theme, shelf: &Shelf, size: Size,
             Line::from(Span::styled(fit("sin documentos", width), theme.faint())),
         ]
     } else {
-        let percent = format!(" {:>3.0}%", shelf.ratio() * 100.0);
+        let ratio = app.route(shelf.id).map_or(0.0, Route::ratio);
+        let percent = format!(" {:>3.0}%", ratio * 100.0);
         let mut bar = progress(
-            shelf.ratio(),
+            ratio,
             width.saturating_sub(text_width(&percent)),
             theme.green,
             theme,
         );
         bar.push(Span::styled(percent, theme.muted()));
         vec![
-            justify(name, amount(shelf, width, theme), width),
+            justify(name, amount(app, shelf, width, theme), width),
             Line::from(bar),
         ]
     };
     frame.render_widget(Paragraph::new(lines), text);
 }
 
-/// Cantidad de documentos e indicador de práctica en Code Lab.
-fn amount(shelf: &Shelf, width: usize, theme: &Theme) -> Vec<Span<'static>> {
+/// Lecciones con contenido e indicador de práctica en Code Lab.
+fn amount(app: &App, shelf: &Shelf, width: usize, theme: &Theme) -> Vec<Span<'static>> {
     let mut spans = Vec::new();
     let room =
         width.saturating_sub(text_width(shelf.id.name()) + if shelf.favorite { 3 } else { 1 });
     if shelf.has_lab() {
         spans.push(Span::styled(
-            format!(
-                "{}{} ",
-                glyph::POINTER,
-                shelf.lessons.len() + shelf.exercises.len()
-            ),
+            format!("{}{} ", glyph::POINTER, shelf.exercises.len()),
             Style::default().fg(theme.aqua),
         ));
     }
-    if shelf.documents == 0 {
+    let lessons = app.route(shelf.id).map_or(0, |route| route.progress().1);
+    if lessons == 0 {
         return spans;
     }
-    let plural = if shelf.documents == 1 { "" } else { "s" };
-    let long = format!("{} doc{plural}", shelf.documents);
+    let plural = if lessons == 1 { "ón" } else { "ones" };
+    let long = format!("{lessons} lecci{plural}");
     let used = components::spans_width(&spans);
     let text = if used + text_width(&long) <= room {
         long
     } else {
-        shelf.documents.to_string()
+        lessons.to_string()
     };
     spans.push(Span::styled(text, theme.faint()));
     spans
@@ -326,13 +345,13 @@ fn rows(
     let rows = ids
         .iter()
         .filter_map(|id| app.shelf(*id))
-        .map(|shelf| technology_row(shelf, theme))
+        .map(|shelf| technology_row(app, shelf, theme))
         .collect();
     list(frame, area, theme, rows, position, true);
 }
 
 /// Fila de una tecnología: marca, nombre, cantidad y progreso.
-pub fn technology_row(shelf: &Shelf, theme: &Theme) -> Row {
+fn technology_row(app: &App, shelf: &Shelf, theme: &Theme) -> Row {
     let mut left = vec![
         logos::mark(shelf.id, theme, shelf.is_empty()),
         Span::raw("  "),
@@ -354,28 +373,19 @@ pub fn technology_row(shelf: &Shelf, theme: &Theme) -> Row {
     let right = if shelf.is_empty() {
         vec![Span::styled("sin documentos ", theme.faint())]
     } else {
+        let ratio = app.route(shelf.id).map_or(0.0, Route::ratio);
+        let lessons = app.route(shelf.id).map_or(0, |route| route.progress().1);
         let mut right = Vec::new();
         if shelf.has_lab() {
             right.push(Span::styled(
-                format!(
-                    "{}{}  ",
-                    glyph::POINTER,
-                    shelf.lessons.len() + shelf.exercises.len()
-                ),
+                format!("{}{}  ", glyph::POINTER, shelf.exercises.len()),
                 Style::default().fg(theme.aqua),
             ));
         }
+        right.push(Span::styled(format!("{lessons:>3} lecc.  "), theme.faint()));
+        right.extend(progress(ratio, 8, theme.green, theme));
         right.push(Span::styled(
-            match shelf.documents {
-                0 => " ".repeat(10),
-                1 => "  1 doc   ".to_string(),
-                count => format!("{count:>3} docs  "),
-            },
-            theme.faint(),
-        ));
-        right.extend(progress(shelf.ratio(), 8, theme.green, theme));
-        right.push(Span::styled(
-            format!(" {:>3.0}% ", shelf.ratio() * 100.0),
+            format!(" {:>3.0}% ", ratio * 100.0),
             theme.muted(),
         ));
         right
@@ -392,7 +402,7 @@ fn detail(
     id: TechnologyId,
     hidden: usize,
 ) {
-    if area.height < 3 {
+    if area.height < 4 {
         return;
     }
     let width = area.width as usize;
@@ -417,10 +427,40 @@ fn detail(
                 Span::styled(more, theme.muted()),
             ]),
             Line::from(fit_spans(description, width)),
+            Line::from(fit_spans(facts(app, theme, id), width)),
             Line::from(fit_spans(actions(app, theme, id), width)),
         ]),
         area,
     );
+}
+
+/// Nivel, cantidad de contenido y última actividad.
+fn facts(app: &App, theme: &Theme, id: TechnologyId) -> Vec<Span<'static>> {
+    let (Some(route), Some(shelf)) = (app.route(id), app.shelf(id)) else {
+        return Vec::new();
+    };
+    let (_, available) = route.progress();
+    let total = route.lessons().count();
+    let mut facts = vec![format!("nivel {}", route.mastery().label())];
+    facts.push(if available == 0 {
+        format!("{total} lecciones por documentar")
+    } else {
+        format!("{available} de {total} lecciones con contenido")
+    });
+    if shelf.documents > 0 {
+        facts.push(format!("{} documentos", shelf.documents));
+    }
+    if let Some(at) = shelf.last_activity {
+        facts.push(format!("última actividad {}", relative_day(at)));
+    }
+    let mut spans = Vec::new();
+    for (index, fact) in facts.into_iter().enumerate() {
+        if index > 0 {
+            spans.push(Span::styled(format!(" {} ", glyph::SEP), theme.faint()));
+        }
+        spans.push(Span::styled(fact, theme.muted()));
+    }
+    spans
 }
 
 /// Lo que se puede hacer ahora mismo con una tecnología.

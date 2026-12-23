@@ -14,7 +14,9 @@ use crate::app::{App, QuickTarget};
 use crate::code_lab::domain::{DailyGoal, ItemType};
 use crate::domain::{ActivityDay, format_duration};
 
-use super::widgets::{self, heatmap, learning_badge, longest_streak, page_header, relative_day};
+use super::widgets::{
+    self, heatmap, learning_badge, longest_streak, page_header, relative_day, state_badge,
+};
 use crate::ui::UiState;
 use crate::ui::components::{
     self, Breakpoint, Hint, Row, STAT_HEIGHT, Stat, card, card_height, fit, list, pad, progress,
@@ -22,13 +24,17 @@ use crate::ui::components::{
 };
 use crate::ui::theme::{Theme, glyph};
 
-/// Elementos de «continuar», en orden: lección, ejercicio y documentos
-/// recientes. Cada uno lleva su destino y una etiqueta corta.
+/// Elementos de «continuar», en orden: siguiente lección de cada ruta
+/// empezada, última práctica y documentos recientes. Cada uno lleva su destino y una etiqueta corta.
 pub fn continue_targets(app: &App) -> Vec<(QuickTarget, &'static str)> {
-    let mut targets = Vec::new();
+    let mut targets: Vec<(QuickTarget, &'static str)> = app
+        .lessons_to_continue(3)
+        .into_iter()
+        .map(|key| (QuickTarget::Study(key), "ruta"))
+        .collect();
     for (item, _) in &app.code_lab_recent {
         match item.kind {
-            ItemType::Lesson => targets.push((QuickTarget::Lesson(item.id), "lección")),
+            ItemType::Lesson => targets.push((QuickTarget::Lesson(item.id), "code lab")),
             ItemType::Exercise => targets.push((QuickTarget::Exercise(item.id), "ejercicio")),
         }
     }
@@ -187,7 +193,7 @@ fn draw_continue(
     if targets.is_empty() {
         frame.render_widget(
             Paragraph::new(Span::styled(
-                "Todavía no hay actividad. Abre una nota con / o empieza en Code Lab (5).",
+                "Todavía no hay actividad. Elige una tecnología en Aprender (2).",
                 theme.muted(),
             )),
             list_area,
@@ -242,6 +248,23 @@ fn draw_continue(
                     Span::styled(document.title.clone(), theme.text()),
                 ])
                 .right(right)
+            }
+            QuickTarget::Study(key) => {
+                let Some(lesson) = app.lesson(*key) else {
+                    return Row::new(Vec::new());
+                };
+                Row::new(vec![
+                    Span::styled(pad(kind, kind_width), theme.info()),
+                    Span::styled(key.spec().title, theme.text()),
+                ])
+                .right(vec![
+                    Span::styled(
+                        format!("{} {}", key.technology, key.number()),
+                        theme.faint(),
+                    ),
+                    Span::raw("  "),
+                    state_badge(lesson.state, theme),
+                ])
             }
             QuickTarget::Screen(_) | QuickTarget::Technology(_) => Row::new(Vec::new()),
         })
@@ -400,7 +423,7 @@ fn draw_reviews(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         )));
     } else {
         lines.push(Line::from(vec![
-            Span::styled("4", theme.key()),
+            Span::styled("Espacio r", theme.key()),
             Span::styled(" para empezar a repasar", theme.faint()),
         ]));
     }
@@ -416,8 +439,8 @@ fn draw_shortcuts(frame: &mut Frame, area: Rect, theme: &Theme) {
         Hint::new("/", "buscar"),
         Hint::new("n", "nueva nota"),
         Hint::new("p", "pomodoro"),
-        Hint::new("3", "aprender"),
-        Hint::new("5", "code lab"),
+        Hint::new("2", "aprender"),
+        Hint::new("3", "code lab"),
         Hint::new("Espacio", "más"),
     ];
     let column = (body.width / 3).max(1) as usize;

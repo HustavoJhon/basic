@@ -12,8 +12,7 @@ use crate::code_lab::domain::NoteItemType;
 use crate::domain::{LearningStatus, ReviewRating};
 use crate::infra::catalog::unix_now;
 
-use super::learn::tabs;
-use super::widgets::{page_header, relative_day};
+use super::widgets::{page_header, relative_day, tabs};
 use crate::ui::UiState;
 use crate::ui::components::{
     self, Breakpoint, Row, card, card_height, empty_state, fit, list, split_columns, take_bottom,
@@ -41,7 +40,24 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
             ),
         ]
     };
-    let body = page_header(frame, area, theme, "Repasar", subtitle, Vec::new());
+    let scope = app.review_scope.as_ref().map(|scope| {
+        Span::styled(
+            format!("{} {}", scope.key.number(), scope.key.spec().title),
+            Style::default().fg(theme.blue),
+        )
+    });
+    let body = page_header(
+        frame,
+        area,
+        theme,
+        if scope.is_some() {
+            "Repasar la lección"
+        } else {
+            "Repasar"
+        },
+        subtitle,
+        scope.into_iter().collect(),
+    );
     let (tab_area, body) = take_top(body, 2);
     let on_concepts = app.screen == Screen::ConceptReview;
     let notes_label = format!("Notas {notes}");
@@ -89,7 +105,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
                 body,
                 theme,
                 "No hay notas para repasar",
-                "Las notas vuelven aquí cuando toca. Pulsa → para repasar conceptos.",
+                "Las notas vuelven aquí cuando toca. ←→ cambia entre notas y conceptos.",
             );
             return;
         }

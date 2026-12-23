@@ -17,9 +17,9 @@ use basic::app::{App, Screen};
 use basic::code_lab::domain::{AttemptStatus, ExecutionPhase, ExecutionResult};
 use basic::code_lab::runners::{CaseResult, RunOutcome};
 use basic::config::Config;
-use basic::domain::LearnMode;
 use basic::infra::sqlite::Database;
 use basic::paths::Paths;
+use basic::route::LessonKey;
 use basic::technology::TechnologyId;
 use basic::ui::{self, ConfirmAction, Overlay, PaletteState, UiState, snapshot};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -68,7 +68,7 @@ fn main() -> anyhow::Result<()> {
 
     let scenes: Vec<Scene> = vec![
         ("dashboard", |_, _| {}),
-        ("explore", |app, _| app.set_screen(Screen::Explore).unwrap()),
+        ("learn", |app, _| app.set_screen(Screen::Learn).unwrap()),
         ("documents", |app, _| {
             app.set_screen(Screen::Documents).unwrap()
         }),
@@ -76,9 +76,32 @@ fn main() -> anyhow::Result<()> {
         ("technology-lab", |app, _| open_technology(app, "csharp")),
         ("technology-git", |app, _| open_technology(app, "git")),
         ("technology-empty", |app, _| open_technology(app, "rust")),
-        ("learn-technologies", |app, _| {
-            app.set_screen(Screen::Learn).unwrap();
-            app.set_learn_mode(LearnMode::Explore).unwrap();
+        ("material", |app, _| {
+            open_technology(app, "javascript");
+            app.toggle_technology_view();
+        }),
+        ("study", |app, _| {
+            app.open_study(lesson("js/const")).unwrap()
+        }),
+        ("study-section", |app, _| {
+            app.open_study(lesson("js/let")).unwrap()
+        }),
+        ("study-practice", |app, _| {
+            app.open_study(lesson("js/arreglos")).unwrap()
+        }),
+        ("study-empty", |app, _| {
+            app.open_study(lesson("js/dom")).unwrap()
+        }),
+        ("practice", |app, _| {
+            app.practice_lesson(lesson("js/metodos-array")).unwrap()
+        }),
+        ("link", |app, _| {
+            app.open_study(lesson("js/dom")).unwrap();
+            app.pick_document_for(lesson("js/dom"));
+        }),
+        ("activity", |app, ui| {
+            app.set_screen(Screen::Progress).unwrap();
+            ui.progress_activity = true;
         }),
         ("search", |app, _| {
             app.set_screen(Screen::Documents).unwrap();
@@ -108,16 +131,13 @@ fn main() -> anyhow::Result<()> {
             }
             app.reader_scroll(0);
         }),
-        ("learn", |app, _| app.set_screen(Screen::Learn).unwrap()),
-        ("learn-codelab", |app, _| {
-            app.set_screen(Screen::Learn).unwrap();
-            app.set_learn_mode(LearnMode::CodeLab).unwrap();
-        }),
         ("review", |app, _| app.set_screen(Screen::Review).unwrap()),
         ("pomodoro", |app, _| {
             app.set_screen(Screen::Pomodoro).unwrap()
         }),
-        ("stats", |app, _| app.set_screen(Screen::Stats).unwrap()),
+        ("progress", |app, _| {
+            app.set_screen(Screen::Progress).unwrap()
+        }),
         ("codelab", |app, _| app.open_code_lab_screen().unwrap()),
         ("exercise", |app, _| {
             app.open_code_lab_screen().unwrap();
@@ -349,8 +369,12 @@ fn seed_demo(path: &std::path::Path) -> anyhow::Result<()> {
     Ok(())
 }
 
+fn lesson(key: &str) -> LessonKey {
+    LessonKey::parse(key).unwrap()
+}
+
 fn open_technology(app: &mut App, name: &str) {
-    app.set_screen(Screen::Explore).unwrap();
+    app.set_screen(Screen::Learn).unwrap();
     app.open_technology(TechnologyId::parse(name).unwrap())
         .unwrap();
 }

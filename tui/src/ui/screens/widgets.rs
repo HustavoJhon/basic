@@ -6,11 +6,12 @@ use std::collections::HashMap;
 use chrono::{Datelike, Duration, Local, NaiveDate, Timelike};
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
+use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use crate::domain::{ActivityDay, LearningStatus, activity_level};
+use crate::route::LessonState;
 
 use crate::ui::components::{self, fit, fit_spans, justify, take_top};
 use crate::ui::theme::{Theme, glyph};
@@ -151,6 +152,55 @@ pub fn search_bar(
             .style(Style::default().bg(background)),
         area,
     );
+}
+
+/// Fila de pestañas: la activa se eleva, el resto queda apagado.
+pub fn tabs(labels: &[(&str, bool)], width: usize, theme: &Theme) -> Line<'static> {
+    let mut spans = Vec::new();
+    for (label, active) in labels {
+        if *active {
+            spans.push(Span::styled(
+                format!(" {label} "),
+                Style::default()
+                    .fg(theme.fg)
+                    .bg(theme.elevated)
+                    .add_modifier(Modifier::BOLD),
+            ));
+        } else {
+            spans.push(Span::styled(format!(" {label} "), theme.muted()));
+        }
+        spans.push(Span::raw(" "));
+    }
+    justify(
+        spans,
+        vec![
+            Span::styled("←→ ", theme.key()),
+            Span::styled("cambiar", theme.faint()),
+        ],
+        width,
+    )
+}
+
+/// Color del estado de una lección: lo pendiente queda neutro, lo que está
+/// en curso en azul, lo que pide práctica en aqua y lo completado en verde.
+pub fn state_color(state: LessonState, theme: &Theme) -> Color {
+    match state {
+        LessonState::Missing => theme.faint,
+        LessonState::Pending => theme.muted,
+        LessonState::InProgress => theme.blue,
+        LessonState::Practice => theme.aqua,
+        LessonState::Completed => theme.green,
+    }
+}
+
+pub fn state_badge(state: LessonState, theme: &Theme) -> Span<'static> {
+    let symbol = match state {
+        LessonState::Missing => glyph::SEP,
+        LessonState::Pending => glyph::RING,
+        LessonState::InProgress | LessonState::Practice => glyph::HALF,
+        LessonState::Completed => glyph::CHECK,
+    };
+    Span::styled(symbol, Style::default().fg(state_color(state, theme)))
 }
 
 /// Glifo y color de un estado de aprendizaje.

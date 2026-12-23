@@ -1,5 +1,5 @@
-//! Vista de una tecnología: ficha con logotipo ampliado y su biblioteca
-//! completa por secciones.
+//! Vista de una tecnología: ficha con logotipo ampliado, su ruta de
+//! aprendizaje y, en otra pestaña, todo su material por secciones.
 //!
 //! Con ancho suficiente la ficha ocupa una columna; si no, se convierte en
 //! una cabecera y la lista usa todo el ancho.
@@ -10,15 +10,16 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
-use crate::app::explorer::{LevelFilter, Order, Section, StatusFilter};
+use crate::app::explorer::{LevelFilter, Order, Section, StatusFilter, TechnologyView};
 use crate::app::{App, QuickTarget};
 use crate::domain::Document;
+use crate::route::{Availability, Lesson, LessonState, Module};
 use crate::technology::TechnologyId;
 use crate::technology::classify::names_folder;
 use crate::technology::library::Shelf;
 
 use super::hub::actions;
-use super::widgets::{learning_badge, relative_day, search_bar};
+use super::widgets::{learning_badge, relative_day, search_bar, state_badge, state_color, tabs};
 use crate::ui::UiState;
 use crate::ui::components::{
     self, Row, card_height, empty_state, field, fit, fit_spans, justify, list, pad, progress,
@@ -49,11 +50,186 @@ pub fn draw(
             ..area
         };
         profile(frame, side, app, shelf, large, theme);
-        library(frame, main, app, shelf, theme);
+        contents(frame, main, app, shelf, theme);
     } else {
         let rest = banner(frame, area, app, shelf, theme);
-        library(frame, rest, app, shelf, theme);
+        contents(frame, rest, app, shelf, theme);
     }
+}
+
+fn contents(frame: &mut Frame, area: Rect, app: &App, shelf: &Shelf, theme: &Theme) {
+    let on_route = app.technology.view == TechnologyView::Route;
+    let (bar, body) = take_top(area, if area.height >= 20 { 2 } else { 1 });
+    let material = format!("Material {}", shelf.progress().1);
+    frame.render_widget(
+        Paragraph::new(tabs(
+            &[("Ruta", on_route), (&material, !on_route)],
+            bar.width as usize,
+            theme,
+        )),
+        Rect { height: 1, ..bar },
+    );
+    if on_route {
+        route(frame, body, app, shelf, theme);
+    } else {
+        library(frame, body, app, shelf, theme);
+    }
+}
+
+/// Módulos y lecciones en orden, con su estado.
+fn route(frame: &mut Frame, area: Rect, app: &App, shelf: &Shelf, theme: &Theme) {
+    let Some(route) = app.route(shelf.id) else {
+        return;
+    };
+    let visible = app.route_lessons(shelf.id);
+    let searching = app.search_mode || !app.technology.query.is_empty();
+    let area = if searching {
+        let (search, rest) = take_top(area, 2);
+        search_bar(
+            frame,
+            search,
+            theme,
+            &app.technology.query,
+            app.search_mode,
+            "Buscar una lección…",
+            visible.len(),
+        );
+        rest
+    } else {
+        area
+    };
+    if visible.is_empty() {
+        empty_state(
+            frame,
+            area,
+            theme,
+            "Ninguna lección coincide",
+            "Esc limpia la búsqueda.",
+        );
+        return;
+    }
+    let current = app.route_selected(shelf.id);
+    let next = route.next().map(|lesson| lesson.key);
+    let width = (area.width as usize).saturating_sub(3);
+    let roomy = area.height >= 16;
+    let mut rows = Vec::new();
+    let mut selected = None;
+    let mut stage = None;
+    for (index, module) in route.modules.iter().enumerate() {
+        let lessons: Vec<&Lesson> = module
+            .lessons
+            .iter()
+            .filter(|lesson| visible.contains(&lesson.key))
+            .collect();
+        if lessons.is_empty() {
+            continue;
+        }
+        if stage != Some(module.spec.stage) {
+            if stage.is_some() && roomy {
+                rows.push(Row::new(Vec::new()));
+            }
+            stage = Some(module.spec.stage);
+            let title = module.spec.stage.label().to_uppercase();
+            let rule = width.saturating_sub(text_width(&title) + 4);
+            rows.push(Row::new(vec![
+                Span::styled(title, theme.section()),
+                Span::raw(" "),
+                Span::styled(glyph::HRULE.repeat(rule), theme.rule()),
+            ]));
+        }
+        rows.push(module_row(index, module, theme));
+        for lesson in lessons {
+            if current == Some(lesson.key) {
+                selected = Some(rows.len());
+            }
+            rows.push(lesson_row(
+                app,
+                lesson,
+                module.locked(),
+                next == Some(lesson.key),
+                theme,
+            ));
+        }
+    }
+    list(frame, area, theme, rows, selected, true);
+}
+
+fn module_row(index: usize, module: &Module, theme: &Theme) -> Row {
+    let (done, total) = module.progress();
+    let right = if total == 0 {
+        vec![Span::styled("por documentar", theme.faint())]
+    } else if module.locked() && done < total {
+        vec![Span::styled(
+            format!("cerrado · faltan {} lecciones", module.missing_before),
+            theme.faint(),
+        )]
+    } else {
+        vec![Span::styled(
+            format!("{done}/{total}"),
+            if done == total {
+                theme.success()
+            } else {
+                theme.muted()
+            },
+        )]
+    };
+    Row::new(vec![
+        Span::styled(format!("{:02} ", index + 1), theme.muted()),
+        Span::styled(module.spec.title, theme.strong()),
+    ])
+    .right(right)
+}
+
+fn lesson_row(app: &App, lesson: &Lesson, locked: bool, next: bool, theme: &Theme) -> Row {
+    let missing = !lesson.is_available();
+    let dim = missing || (locked && lesson.state == LessonState::Pending);
+    let mut left = vec![
+        Span::raw("   "),
+        state_badge(lesson.state, theme),
+        Span::styled(format!(" {}  ", lesson.key.number()), theme.faint()),
+        Span::styled(
+            lesson.key.spec().title,
+            if dim { theme.faint() } else { theme.text() },
+        ),
+    ];
+    if next {
+        left.push(Span::styled("  siguiente", theme.info()));
+    }
+    let mut right = Vec::new();
+    if lesson.review {
+        right.push(Span::styled(
+            format!("{} ", glyph::REVIEW),
+            Style::default().fg(theme.purple),
+        ));
+    }
+    if !lesson.exercises.is_empty() {
+        right.push(Span::styled(
+            format!(
+                "{}{}/{}  ",
+                glyph::POINTER,
+                lesson.solved(),
+                lesson.exercises.len()
+            ),
+            Style::default().fg(theme.aqua),
+        ));
+    }
+    let minutes = lesson
+        .readings
+        .iter()
+        .filter(|reading| reading.primary)
+        .find_map(|reading| app.document(reading.document))
+        .map(|document| document.reading_minutes.max(1))
+        .or(lesson.quiz.as_ref().map(|quiz| i64::from(quiz.minutes)));
+    right.push(Span::styled(
+        match (lesson.availability(), minutes) {
+            (Availability::Missing, _) => "sin contenido".to_string(),
+            (Availability::PracticeOnly, _) => "solo práctica".to_string(),
+            (_, Some(minutes)) => format!("{minutes:>3} min"),
+            _ => String::new(),
+        },
+        theme.faint(),
+    ));
+    Row::new(left).right(right)
 }
 
 fn title(shelf: &Shelf, theme: &Theme) -> Vec<Span<'static>> {
@@ -95,11 +271,15 @@ fn states(shelf: &Shelf, theme: &Theme) -> Vec<Span<'static>> {
     spans
 }
 
-fn progress_line(shelf: &Shelf, width: usize, theme: &Theme) -> Vec<Span<'static>> {
-    let (done, total) = shelf.progress();
+/// Lecciones completadas de las que tienen contenido.
+fn progress_line(app: &App, shelf: &Shelf, width: usize, theme: &Theme) -> Vec<Span<'static>> {
+    let Some(route) = app.route(shelf.id) else {
+        return Vec::new();
+    };
+    let (done, total) = route.progress();
     let label = format!("  {done}/{total}");
     let mut spans = progress(
-        shelf.ratio(),
+        route.ratio(),
         width.saturating_sub(text_width(&label)).min(30),
         theme.green,
         theme,
@@ -123,14 +303,8 @@ fn profile(frame: &mut Frame, area: Rect, app: &App, shelf: &Shelf, large: bool,
         lines.push(Line::from(Span::styled(line, theme.muted())));
     }
     lines.push(Line::from(""));
-    let label = 12;
+    let label = 13;
     let value = width - label;
-    lines.push(field(
-        "documentos",
-        vec![Span::styled(shelf.documents.to_string(), theme.strong())],
-        label,
-        theme,
-    ));
     let mut last_activity = match shelf.last_activity {
         Some(at) => Span::styled(relative_day(at), theme.text()),
         None => Span::styled("todavía ninguna", theme.faint()),
@@ -146,38 +320,68 @@ fn profile(frame: &mut Frame, area: Rect, app: &App, shelf: &Shelf, large: bool,
     }
     if !shelf.is_empty() {
         lines.push(field(
-            "progreso",
-            progress_line(shelf, value, theme),
+            "lecciones",
+            progress_line(app, shelf, value, theme),
             label,
             theme,
         ));
     }
-    for (index, line) in chunk(states(shelf, theme), value).into_iter().enumerate() {
+    if let Some(route) = app.route(shelf.id) {
+        let (done, total) = route.modules_done();
+        if total > 0 {
+            lines.push(field(
+                "módulos",
+                vec![Span::styled(format!("{done}/{total}"), theme.text())],
+                label,
+                theme,
+            ));
+        }
+        let (solved, exercises) = route.exercises();
+        if exercises > 0 {
+            lines.push(field(
+                "ejercicios",
+                vec![Span::styled(
+                    format!("{solved}/{exercises} en Code Lab"),
+                    Style::default().fg(theme.aqua),
+                )],
+                label,
+                theme,
+            ));
+        }
         lines.push(field(
-            if index == 0 { "estado" } else { "" },
+            "dominio",
+            vec![Span::styled(route.mastery().label(), theme.strong())],
+            label,
+            theme,
+        ));
+        if route.missing() > 0 {
+            lines.push(field(
+                "por escribir",
+                vec![Span::styled(
+                    format!("{} lecciones sin explicación", route.missing()),
+                    theme.faint(),
+                )],
+                label,
+                theme,
+            ));
+        }
+    }
+    let mut documents = vec![Span::styled(shelf.documents.to_string(), theme.text())];
+    for (index, span) in states(shelf, theme).into_iter().enumerate() {
+        if index == 0 {
+            documents.push(Span::styled(format!(" {} ", glyph::SEP), theme.faint()));
+        }
+        documents.push(span);
+    }
+    for (index, line) in chunk(documents, value).into_iter().enumerate() {
+        lines.push(field(
+            if index == 0 { "documentos" } else { "" },
             line,
             label,
             theme,
         ));
     }
     lines.push(field("actividad", vec![last_activity], label, theme));
-    if shelf.has_lab() {
-        lines.push(field(
-            "code lab",
-            vec![Span::styled(
-                format!(
-                    "{}/{} lecciones · {}/{} problemas",
-                    shelf.lessons_done(),
-                    shelf.lessons.len(),
-                    shelf.exercises_done(),
-                    shelf.exercises.len()
-                ),
-                Style::default().fg(theme.aqua),
-            )],
-            label,
-            theme,
-        ));
-    }
     lines.push(Line::from(""));
     for line in chunk(actions(app, theme, shelf.id), width) {
         lines.push(Line::from(fit_spans(line, width)));
@@ -225,6 +429,36 @@ fn chunk(spans: Vec<Span<'static>>, width: usize) -> Vec<Vec<Span<'static>>> {
 /// Qué es el elemento seleccionado: tipo de material y por qué está aquí.
 fn selection(app: &App, width: usize, theme: &Theme) -> Vec<Line<'static>> {
     let mut lines = Vec::new();
+    if app.technology.view == TechnologyView::Route {
+        let lesson = app
+            .technology
+            .id
+            .and_then(|id| app.route_selected(id))
+            .and_then(|key| app.lesson(key));
+        let Some(lesson) = lesson else {
+            return lines;
+        };
+        let spec = lesson.key.spec();
+        lines.push(Line::from(Span::styled(
+            fit(&format!("{} {}", lesson.key.number(), spec.title), width),
+            theme.strong(),
+        )));
+        lines.push(Line::from(vec![
+            state_badge(lesson.state, theme),
+            Span::styled(
+                format!(" {}", lesson.state.label()),
+                Style::default().fg(state_color(lesson.state, theme)),
+            ),
+        ]));
+        for line in wrap(spec.summary, width).into_iter().take(3) {
+            lines.push(Line::from(Span::styled(line, theme.muted())));
+        }
+        lines.push(Line::from(Span::styled(
+            fit(&spec.concepts.join(" · "), width),
+            theme.faint(),
+        )));
+        return lines;
+    }
     match &app.technology.selected {
         Some(QuickTarget::Document(id)) => {
             let Some(document) = app.document(*id) else {
@@ -319,14 +553,14 @@ fn banner(frame: &mut Frame, area: Rect, app: &App, shelf: &Shelf, theme: &Theme
         let mut left = vec![logos::mark(shelf.id, theme, false), Span::raw("  ")];
         left.extend(title(shelf, theme));
         let mut second = vec![Span::styled(
-            format!("{} docs  ", shelf.documents),
+            format!("{} documentos  ", shelf.documents),
             theme.muted(),
         )];
         second.extend(states(shelf, theme));
         let width = header.width as usize;
         frame.render_widget(
             Paragraph::new(vec![
-                justify(left, progress_line(shelf, 16, theme), width),
+                justify(left, progress_line(app, shelf, 16, theme), width),
                 Line::from(fit_spans(second, width)),
             ]),
             header,
@@ -351,7 +585,7 @@ fn banner(frame: &mut Frame, area: Rect, app: &App, shelf: &Shelf, theme: &Theme
         facts.push(Span::styled(format!(" {} ", glyph::SEP), theme.faint()));
         facts.extend(split);
     }
-    let mut bar = progress_line(shelf, width.saturating_sub(16).min(40), theme);
+    let mut bar = progress_line(app, shelf, width.saturating_sub(16).min(40), theme);
     if let Some(at) = shelf.last_activity {
         bar.push(Span::styled(
             format!("  {} {}", glyph::SEP, relative_day(at)),

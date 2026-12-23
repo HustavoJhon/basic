@@ -1,35 +1,36 @@
 //! Fuente única de atajos: la barra de estado, la ayuda y el menú de
 //! acciones se generan desde aquí para que nunca se contradigan.
 
+use crate::app::explorer::TechnologyView;
+use crate::app::study::StudyStep;
 use crate::app::{App, Screen};
-use crate::domain::LearnMode;
 use crate::technology::TechnologyId;
 
 use super::components::Hint;
 use super::{ExercisePane, LessonPane, UiState};
 
-/// Secciones principales, en el orden de los dígitos 1–7.
-pub const SECTIONS: [(Screen, &str); 7] = [
+/// Secciones principales, en el orden de los dígitos 1–4.
+pub const SECTIONS: [(Screen, &str); 4] = [
     (Screen::Dashboard, "Inicio"),
-    (Screen::Explore, "Explorar"),
     (Screen::Learn, "Aprender"),
-    (Screen::Review, "Repasar"),
     (Screen::CodeLab, "Code Lab"),
-    (Screen::Pomodoro, "Pomodoro"),
-    (Screen::Stats, "Stats"),
+    (Screen::Progress, "Progreso"),
 ];
 
-/// Sección a la que pertenece una pantalla (las vistas de detalle heredan
-/// la sección de la que vienen).
+/// Sección a la que pertenece una pantalla. Las secundarias, como el repaso
+/// o el pomodoro, forman parte de la sección a la que sirven.
 pub fn section_index(screen: Screen) -> usize {
     match screen {
         Screen::Dashboard => 0,
-        Screen::Explore | Screen::Technology(_) | Screen::Documents | Screen::Reader => 1,
-        Screen::Learn => 2,
-        Screen::Review | Screen::ConceptReview => 3,
-        Screen::CodeLab | Screen::Exercise | Screen::Lesson => 4,
-        Screen::Pomodoro => 5,
-        Screen::Stats => 6,
+        Screen::Learn
+        | Screen::Technology(_)
+        | Screen::Study(_)
+        | Screen::Documents
+        | Screen::Reader
+        | Screen::Review
+        | Screen::ConceptReview => 1,
+        Screen::CodeLab | Screen::Exercise | Screen::Lesson => 2,
+        Screen::Progress | Screen::Pomodoro => 3,
     }
 }
 
@@ -37,18 +38,18 @@ pub fn section_index(screen: Screen) -> usize {
 pub fn mode_label(screen: Screen) -> &'static str {
     match screen {
         Screen::Dashboard => "INICIO",
-        Screen::Explore => "BIBLIOTECA",
-        Screen::Technology(_) => "TECNOLOGÍA",
+        Screen::Learn => "APRENDER",
+        Screen::Technology(_) => "RUTA",
+        Screen::Study(_) => "LECCIÓN",
         Screen::Documents => "DOCUMENTOS",
         Screen::Reader => "LECTURA",
-        Screen::Learn => "APRENDER",
         Screen::Review => "REPASO",
         Screen::ConceptReview => "CONCEPTOS",
         Screen::CodeLab => "CODE LAB",
         Screen::Exercise => "EJERCICIO",
-        Screen::Lesson => "LECCIÓN",
+        Screen::Lesson => "CUESTIONARIO",
         Screen::Pomodoro => "POMODORO",
-        Screen::Stats => "STATS",
+        Screen::Progress => "PROGRESO",
     }
 }
 
@@ -68,22 +69,23 @@ pub enum LeaderAction {
     NewNote,
     Reindex,
     Pomodoro,
+    RandomLesson,
     Help,
     Quit,
 }
 
 pub const LEADER: [(char, &str, LeaderAction); 13] = [
     ('h', "inicio", LeaderAction::Go(Screen::Dashboard)),
-    ('e', "biblioteca", LeaderAction::Go(Screen::Explore)),
+    ('a', "aprender", LeaderAction::Go(Screen::Learn)),
+    ('c', "code lab", LeaderAction::Go(Screen::CodeLab)),
+    ('s', "progreso", LeaderAction::Go(Screen::Progress)),
     (
         'd',
         "todos los documentos",
         LeaderAction::Go(Screen::Documents),
     ),
-    ('a', "aprender", LeaderAction::Go(Screen::Learn)),
-    ('r', "repasar", LeaderAction::Go(Screen::Review)),
-    ('c', "code lab", LeaderAction::Go(Screen::CodeLab)),
-    ('s', "estadísticas", LeaderAction::Go(Screen::Stats)),
+    ('r', "repasos pendientes", LeaderAction::Go(Screen::Review)),
+    ('z', "lección al azar", LeaderAction::RandomLesson),
     ('t', "pantalla pomodoro", LeaderAction::Go(Screen::Pomodoro)),
     ('p', "iniciar/pausar pomodoro", LeaderAction::Pomodoro),
     ('/', "buscar en todo", LeaderAction::Search),
@@ -126,7 +128,7 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             Hint::new("n", "nueva nota"),
             Hint::new("Espacio", "acciones"),
         ],
-        Screen::Explore => {
+        Screen::Learn => {
             let mut hints = vec![
                 Hint::new("Enter", "entrar"),
                 Hint::new("/", "buscar"),
@@ -134,6 +136,7 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
                 Hint::new("o", "orden"),
                 Hint::new("f", "favorita"),
                 Hint::new("a", "todos los documentos"),
+                Hint::new("z", "lección al azar"),
                 Hint::new("←↓↑→", "mover"),
             ];
             if has_exercises(app, app.hub_selected()) {
@@ -142,22 +145,57 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             hints
         }
         Screen::Technology(id) => {
-            let mut hints = vec![
-                Hint::new("Enter", "abrir"),
-                Hint::new("/", "buscar"),
-                Hint::new("s", "estado"),
-                Hint::new("d", "nivel"),
-                Hint::new("o", "orden"),
-                Hint::new("Tab", "sección"),
-                Hint::new("c", "continuar"),
-                Hint::new("f", "favorito"),
-                Hint::new("F", "fijar tecnología"),
-                Hint::new("n", "nueva nota"),
-                Hint::new("Esc", "volver"),
-            ];
+            let mut hints = if app.technology.view == TechnologyView::Route {
+                vec![
+                    Hint::new("Enter", "abrir la lección"),
+                    Hint::new("c", "continuar"),
+                    Hint::new("Tab", "módulo"),
+                    Hint::new("←→", "ruta/material"),
+                    Hint::new("/", "buscar"),
+                    Hint::new("F", "fijar tecnología"),
+                    Hint::new("n", "nueva nota"),
+                    Hint::new("Esc", "volver"),
+                ]
+            } else {
+                vec![
+                    Hint::new("Enter", "abrir"),
+                    Hint::new("←→", "ruta/material"),
+                    Hint::new("/", "buscar"),
+                    Hint::new("s", "estado"),
+                    Hint::new("d", "nivel"),
+                    Hint::new("o", "orden"),
+                    Hint::new("a", "asociar a una lección"),
+                    Hint::new("Tab", "sección"),
+                    Hint::new("c", "continuar"),
+                    Hint::new("f", "favorito"),
+                    Hint::new("F", "fijar tecnología"),
+                    Hint::new("n", "nueva nota"),
+                    Hint::new("Esc", "volver"),
+                ]
+            };
             if has_exercises(app, Some(id)) {
                 hints.insert(2, Hint::new("x", "practicar"));
             }
+            hints
+        }
+        Screen::Study(key) => {
+            let lesson = app.lesson(key);
+            let mut hints = vec![Hint::new("c", "continuar"), Hint::new("Enter", "abrir")];
+            if lesson.is_some_and(|lesson| lesson.readings.iter().any(|reading| reading.primary)) {
+                hints.push(Hint::new("m", "comprendida"));
+            }
+            if lesson.is_some_and(|lesson| !lesson.exercises.is_empty()) {
+                hints.push(Hint::new("x", "practicar"));
+            }
+            if app.study.steps.contains(&StudyStep::Review) {
+                hints.push(Hint::new("r", "repasar"));
+            }
+            hints.extend([
+                Hint::new("a", "asociar documento"),
+                Hint::new("[ ]", "lección anterior/siguiente"),
+                Hint::new("n", "nueva nota"),
+                Hint::new("Esc", "volver"),
+            ]);
             hints
         }
         Screen::Documents => vec![
@@ -196,22 +234,16 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             {
                 hints.push(Hint::new("t", "su tecnología"));
             }
+            if let Some(lesson) = app.current_lesson().and_then(|key| app.lesson(key)) {
+                hints.insert(1, Hint::new("m", "comprendida"));
+                hints.insert(2, Hint::new("l", "su lección"));
+                if !lesson.exercises.is_empty() {
+                    hints.insert(3, Hint::new("x", "practicar"));
+                }
+            }
+            hints.push(Hint::new("a", "asociar a una lección"));
             hints.push(Hint::new("p", "pomodoro"));
             hints.push(Hint::new("Esc", "volver"));
-            hints
-        }
-        Screen::Learn => {
-            let mut hints = vec![
-                Hint::new("←→", "modo"),
-                Hint::new("Enter", "abrir"),
-                Hint::new("j/k", "mover"),
-            ];
-            if app.learn_mode == LearnMode::Explore {
-                hints.insert(2, Hint::new("c", "continuar"));
-                hints.insert(3, Hint::new("x", "practicar"));
-            } else if app.learn_mode != LearnMode::CodeLab {
-                hints.push(Hint::new("p", "pomodoro"));
-            }
             hints
         }
         Screen::Review => vec![
@@ -226,11 +258,19 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             Hint::new("←→", "notas/conceptos"),
             Hint::new("j/k", "cola"),
         ],
+        Screen::CodeLab if app.code_lab.focus.is_some() => vec![
+            Hint::new("Enter", "abrir"),
+            Hint::new("j/k", "mover"),
+            Hint::new("e", "la lección"),
+            Hint::new("←→ Tab", "todos los ejercicios"),
+            Hint::new("Esc", "volver"),
+        ],
         Screen::CodeLab => vec![
             Hint::new("Enter", "abrir"),
             Hint::new("←→", "dificultad"),
             Hint::new("Tab", "lenguaje"),
-            Hint::new("t", "documentación"),
+            Hint::new("e", "su lección"),
+            Hint::new("t", "su tecnología"),
             Hint::new("j/k", "mover"),
         ],
         Screen::Exercise => {
@@ -245,6 +285,7 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
                 let mut hints = vec![
                     Hint::new("i", "editar"),
                     Hint::new("r", "ejecutar"),
+                    Hint::new("c", "seguir"),
                     Hint::new("s", "guardar"),
                     Hint::new("Tab", "panel"),
                     Hint::new("o", "salida"),
@@ -262,6 +303,7 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
         Screen::Lesson => vec![
             Hint::new("1-4", "responder"),
             Hint::new("Enter", "enviar"),
+            Hint::new("c", "su lección"),
             Hint::new(
                 "j/k",
                 if ui.lesson_pane == LessonPane::Quiz {
@@ -289,7 +331,13 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             }
             hints
         }
-        Screen::Stats => vec![Hint::new("i", "reindexar")],
+        Screen::Progress => vec![
+            Hint::new("←→", "vista"),
+            Hint::new("j/k", "tecnología"),
+            Hint::new("Enter", "abrir su ruta"),
+            Hint::new("t", "pomodoro"),
+            Hint::new("i", "reindexar"),
+        ],
     }
 }
 
@@ -310,7 +358,7 @@ pub fn help_groups(app: &App, ui: &UiState) -> Vec<(&'static str, Vec<Hint>)> {
     groups.push((
         "Navegación",
         vec![
-            Hint::new("1-7", "ir a una sección"),
+            Hint::new("1-4", "ir a una sección"),
             Hint::new("H / L", "sección anterior / siguiente"),
             Hint::new("Espacio", "menú de acciones"),
             Hint::new("/ Ctrl+K", "buscar en todo"),

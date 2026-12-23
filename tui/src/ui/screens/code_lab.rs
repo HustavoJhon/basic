@@ -9,6 +9,7 @@ use ratatui::widgets::Paragraph;
 use crate::app::App;
 use crate::code_lab::domain::{Difficulty, Exercise, ExerciseStatus};
 use crate::domain::format_duration;
+use crate::route::Lesson;
 
 use super::widgets::{page_header, relative_day};
 use crate::ui::UiState;
@@ -32,27 +33,48 @@ pub fn status_glyph(status: ExerciseStatus) -> &'static str {
 pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &Theme) {
     let stats = &app.code_lab.stats;
     let daily = &app.code_lab.daily;
-    let subtitle = vec![
-        Span::styled(
-            app.code_lab
-                .language
-                .map_or("Todos los lenguajes", |id| id.name()),
-            Style::default().fg(theme.aqua),
-        ),
-        Span::styled(format!(" {} ", glyph::SEP), theme.faint()),
-        Span::styled(
-            format!(
-                "{}/{} ejercicios resueltos",
-                stats.exercises_solved, stats.exercises
+    let focus = app.code_lab.focus.and_then(|key| app.lesson(key));
+    let subtitle = if let Some(lesson) = focus {
+        let key = lesson.key;
+        vec![
+            Span::styled(
+                key.technology.name(),
+                Style::default().fg(logos::tint(key.technology, theme)),
             ),
-            theme.muted(),
-        ),
-        Span::styled(format!(" {} ", glyph::SEP), theme.faint()),
-        Span::styled(
-            format!("{}/{} lecciones", stats.lessons_completed, stats.lessons),
-            theme.muted(),
-        ),
-    ];
+            Span::styled(format!(" {} ", glyph::ARROW), theme.faint()),
+            Span::styled(
+                format!("lección {} {}", key.number(), key.spec().title),
+                Style::default().fg(theme.blue),
+            ),
+            Span::styled(format!(" {} ", glyph::SEP), theme.faint()),
+            Span::styled(
+                format!("{}/{} resueltos", lesson.solved(), lesson.exercises.len()),
+                theme.muted(),
+            ),
+        ]
+    } else {
+        vec![
+            Span::styled(
+                app.code_lab
+                    .language
+                    .map_or("Todos los lenguajes", |id| id.name()),
+                Style::default().fg(theme.aqua),
+            ),
+            Span::styled(format!(" {} ", glyph::SEP), theme.faint()),
+            Span::styled(
+                format!(
+                    "{}/{} ejercicios resueltos",
+                    stats.exercises_solved, stats.exercises
+                ),
+                theme.muted(),
+            ),
+            Span::styled(format!(" {} ", glyph::SEP), theme.faint()),
+            Span::styled(
+                format!("{}/{} lecciones", stats.lessons_completed, stats.lessons),
+                theme.muted(),
+            ),
+        ]
+    };
     let mut right = vec![Span::styled("hoy ", theme.faint())];
     let goal = &daily.exercises;
     let ratio = if goal.target > 0 {
@@ -81,15 +103,14 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
     };
     let body = page_header(frame, area, theme, "Code Lab", subtitle, right);
     let (tab_area, body) = take_top(body, 2);
-    difficulty_tabs(
-        frame,
-        Rect {
-            height: 1,
-            ..tab_area
-        },
-        app,
-        theme,
-    );
+    let tab_area = Rect {
+        height: 1,
+        ..tab_area
+    };
+    match focus {
+        Some(lesson) => concepts_line(frame, tab_area, lesson, theme),
+        None => difficulty_tabs(frame, tab_area, app, theme),
+    }
 
     if app.code_lab.exercises.is_empty() {
         empty_state(
@@ -154,6 +175,29 @@ fn difficulty_tabs(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     );
 }
 
+/// Al practicar una lección, qué conceptos se trabajan.
+fn concepts_line(frame: &mut Frame, area: Rect, lesson: &Lesson, theme: &Theme) {
+    let mut spans = vec![Span::styled("SE PRACTICA  ", theme.section())];
+    for concept in lesson.key.spec().concepts {
+        spans.push(Span::styled(
+            format!(" {concept} "),
+            Style::default().fg(theme.aqua).bg(theme.surface),
+        ));
+        spans.push(Span::raw(" "));
+    }
+    frame.render_widget(
+        Paragraph::new(components::justify(
+            spans,
+            vec![
+                Span::styled("←→ ", theme.key()),
+                Span::styled("todos los ejercicios", theme.faint()),
+            ],
+            area.width as usize,
+        )),
+        area,
+    );
+}
+
 fn exercise_list(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let solved = app
         .code_lab
@@ -179,7 +223,19 @@ fn exercise_list(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
                 .map(|progress| progress.status)
                 .unwrap_or(ExerciseStatus::NotStarted);
             let mut right = Vec::new();
-            if wide {
+            let locked = app.exercise_requires(exercise.id);
+            if let Some(difficulty) = locked {
+                right.push(Span::styled(
+                    format!("tras un {}  ", difficulty.label()),
+                    theme.faint(),
+                ));
+            }
+            if app.code_lab.focus.is_some() {
+                right.push(Span::styled(
+                    exercise.difficulty.label(),
+                    Style::default().fg(theme.difficulty(exercise.difficulty)),
+                ));
+            } else if wide {
                 right.push(Span::styled(fit(&exercise.topic, 18), theme.faint()));
             }
             let attempts = progress.map(|progress| progress.attempts).unwrap_or(0);
@@ -207,7 +263,14 @@ fn exercise_list(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
                 ),
                 logos::mark_of(&exercise.language, theme),
                 Span::raw(" "),
-                Span::styled(exercise.title.clone(), theme.text()),
+                Span::styled(
+                    exercise.title.clone(),
+                    if locked.is_some() {
+                        theme.faint()
+                    } else {
+                        theme.text()
+                    },
+                ),
             ])
             .right(right)
         })
@@ -255,6 +318,18 @@ fn detail(frame: &mut Frame, area: Rect, app: &App, exercise: &Exercise, theme: 
         lines.push(Line::from(""));
     }
     let label = 11;
+    if let Some(key) = app.lesson_of_exercise(exercise.id) {
+        lines.push(Line::from(vec![
+            Span::styled(pad("lección", label), theme.muted()),
+            Span::styled(
+                fit(
+                    &format!("{} {}", key.number(), key.spec().title),
+                    width.saturating_sub(label),
+                ),
+                Style::default().fg(theme.blue),
+            ),
+        ]));
+    }
     lines.push(Line::from(vec![
         Span::styled(pad("casos", label), theme.muted()),
         Span::styled(

@@ -4,6 +4,7 @@
 //! depender de Ratatui ni de Crossterm.
 
 pub mod explorer;
+pub mod study;
 
 use std::collections::HashMap;
 use std::fs;
@@ -13,40 +14,43 @@ use std::time::Instant;
 use crate::code_lab::app::{CodeLabService, LessonView};
 use crate::code_lab::domain::{
     AttemptSummary, CodeLabItem, CodeLabStats, ConceptReview, DEFAULT_LANGUAGE, DailyProgress,
-    Difficulty, Exercise, ExerciseProgress, ItemType, NoteBacklink, NoteItemType, NoteLink,
-    QuizResult, note_template,
+    Difficulty, Exercise, ExerciseProgress, NoteBacklink, NoteItemType, NoteLink, QuizResult,
+    note_template,
 };
 use crate::code_lab::runners::{self, RunOutcome, RunRequest};
 use crate::config::Config;
-use crate::domain::{
-    ActivityDay, DashboardStats, Document, LearnMode, LearningStatus, ReviewRating,
-};
+use crate::domain::{ActivityDay, DashboardStats, Document, LearningStatus, ReviewRating};
 use crate::error::BasicError;
 use crate::infra::catalog::{self, PomodoroEntry};
 use crate::infra::index;
 use crate::infra::notes;
 use crate::infra::sqlite::Database;
+use crate::route::load::Headings;
+use crate::route::{LessonKey, Route};
 use crate::technology::TechnologyId;
 use crate::technology::library::{self, Library};
 
-use explorer::{HubState, TechnologyState};
+use explorer::{HubState, TechnologyState, TechnologyView};
+use study::{LabClock, LinkPicker, ReviewScope, StudyState, TechnologyProgress};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
     Dashboard,
-    /// Biblioteca de tecnologías.
-    Explore,
-    /// Una tecnología y todo su material.
+    /// Aprender: catálogo de tecnologías.
+    Learn,
+    /// Una tecnología: su ruta y todo su material.
     Technology(TechnologyId),
+    /// Una lección de la ruta.
+    Study(LessonKey),
     /// Lista plana del vault por categorías.
     Documents,
     Reader,
-    Learn,
     Review,
     Pomodoro,
-    Stats,
+    Progress,
     CodeLab,
     Exercise,
+    /// Lección de Code Lab con cuestionario.
     Lesson,
     ConceptReview,
 }
@@ -55,14 +59,14 @@ impl Screen {
     pub fn label(self) -> &'static str {
         match self {
             Self::Dashboard => "inicio",
-            Self::Explore => "explorar",
+            Self::Learn => "aprender",
             Self::Technology(id) => id.name(),
+            Self::Study(key) => key.spec().title,
             Self::Documents => "todos los documentos",
             Self::Reader => "lectura",
-            Self::Learn => "aprender",
             Self::Review => "repaso",
             Self::Pomodoro => "pomodoro",
-            Self::Stats => "estadísticas",
+            Self::Progress => "progreso",
             Self::CodeLab => "code lab",
             Self::Exercise => "ejercicio",
             Self::Lesson => "lección",
@@ -103,6 +107,10 @@ pub struct ReaderState {
     pub scroll: u16,
     /// Elemento de Code Lab del que procede la nota, si la nota lo declara.
     pub source: Option<NoteBacklink>,
+    /// Lección de la ruta que se está estudiando con este documento.
+    pub lesson: Option<LessonKey>,
+    /// Encabezado al que ir en cuanto se dibuje.
+    pub anchor: Option<String>,
 }
 
 /// Espacio de trabajo de un ejercicio de Code Lab.
@@ -135,12 +143,13 @@ pub struct CodeLabState {
     pub progress: HashMap<i64, ExerciseProgress>,
     pub stats: CodeLabStats,
     pub daily: DailyProgress,
-    pub items: Vec<CodeLabItem>,
     pub concepts: Vec<ConceptReview>,
     pub concept_index: usize,
     pub difficulty: Difficulty,
     /// Lenguaje visible; `None` muestra todos.
     pub language: Option<TechnologyId>,
+    /// Lección que se está practicando: solo sus ejercicios, en orden.
+    pub focus: Option<LessonKey>,
     pub selected: usize,
     pub workspace: Option<ExerciseWorkspace>,
     pub lesson: Option<LessonWorkspace>,
@@ -154,11 +163,11 @@ impl Default for CodeLabState {
             progress: HashMap::new(),
             stats: CodeLabStats::default(),
             daily: DailyProgress::default(),
-            items: Vec::new(),
             concepts: Vec::new(),
             concept_index: 0,
             difficulty: Difficulty::Easy,
             language: None,
+            focus: None,
             selected: 0,
             workspace: None,
             lesson: None,
@@ -225,7 +234,7 @@ pub struct Prompt {
     pub input: String,
 }
 
-/// Filtro de la lista de Explorar.
+/// Filtro de la lista de documentos.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum ExploreFilter {
     #[default]
@@ -264,6 +273,7 @@ pub enum QuickTarget {
     Exercise(i64),
     Lesson(i64),
     Technology(TechnologyId),
+    Study(LessonKey),
 }
 
 /// Resultado de la búsqueda global.
@@ -285,7 +295,6 @@ pub struct App {
     pub query: String,
     pub search_mode: bool,
     pub reader: Option<ReaderState>,
-    pub learn_mode: LearnMode,
     pub pomodoro: Pomodoro,
     pub stats: DashboardStats,
     pub activity: Vec<ActivityDay>,
@@ -299,6 +308,14 @@ pub struct App {
     pub library: Library,
     pub hub: HubState,
     pub technology: TechnologyState,
+    /// Ruta de cada tecnología, deducida del vault y de Code Lab.
+    pub routes: Vec<Route>,
+    headings: Headings,
+    pub study: StudyState,
+    pub review_scope: Option<ReviewScope>,
+    pub link_picker: Option<LinkPicker>,
+    progress: Vec<TechnologyProgress>,
+    lab_clock: LabClock,
     pub pomodoro_history: Vec<PomodoroEntry>,
     /// Pomodoros completados en los últimos 7 días y en total.
     pub pomodoro_totals: (i64, i64),
@@ -324,7 +341,6 @@ impl App {
             query: String::new(),
             search_mode: false,
             reader: None,
-            learn_mode: LearnMode::Continue,
             pomodoro,
             stats: DashboardStats::default(),
             activity: Vec::new(),
@@ -337,6 +353,13 @@ impl App {
             library: Library::default(),
             hub: HubState::default(),
             technology: TechnologyState::default(),
+            routes: Vec::new(),
+            headings: Headings::default(),
+            study: StudyState::default(),
+            review_scope: None,
+            link_picker: None,
+            progress: Vec::new(),
+            lab_clock: LabClock::default(),
             pomodoro_history: Vec::new(),
             pomodoro_totals: (0, 0),
             code_lab_recent: Vec::new(),
@@ -421,6 +444,11 @@ impl App {
         if let Screen::Technology(id) = self.screen {
             return self.refresh_technology(id);
         }
+        if let Screen::Study(key) = self.screen {
+            self.refresh_study(key);
+            self.selected = 0;
+            return Ok(());
+        }
 
         self.documents = match self.screen {
             Screen::Documents => {
@@ -436,28 +464,26 @@ impl App {
                 documents.retain(|document| self.explore_filter.matches(document, &self.library));
                 documents
             }
-            // Aquí se eligen tecnologías, no documentos.
-            Screen::Learn if self.learn_mode == LearnMode::Explore => Vec::new(),
-            Screen::Learn => {
-                let mut documents = catalog::learn_documents(&self.database, self.learn_mode)?;
-                if self.learn_mode == LearnMode::Random && documents.len() > 1 {
-                    let offset = (catalog::unix_now() as usize) % documents.len();
-                    documents.rotate_left(offset);
-                }
-                documents
-            }
             Screen::Review => {
-                self.review_queue = catalog::due_documents(&self.database)?;
+                self.review_queue = match self.scoped_reviews() {
+                    Some(documents) => documents,
+                    None => catalog::due_documents(&self.database)?,
+                };
                 self.review_queue.clone()
             }
             Screen::Dashboard => {
                 self.review_queue = catalog::due_documents(&self.database)?;
                 self.recent.clone()
             }
-            Screen::Pomodoro | Screen::Stats => catalog::list_documents(&self.database, Some(20))?,
+            Screen::Pomodoro => catalog::list_documents(&self.database, Some(20))?,
+            Screen::Progress => {
+                self.refresh_progress()?;
+                Vec::new()
+            }
             Screen::Reader
-            | Screen::Explore
+            | Screen::Learn
             | Screen::Technology(_)
+            | Screen::Study(_)
             | Screen::CodeLab
             | Screen::Exercise
             | Screen::Lesson
@@ -490,14 +516,57 @@ impl App {
         if screen == self.screen {
             return Ok(());
         }
+        self.flush_lab_time()?;
+        self.push_previous();
+        self.show(screen)
+    }
+
+    fn push_previous(&mut self) {
         self.previous.push(self.screen);
         if self.previous.len() > 12 {
             self.previous.remove(0);
         }
+    }
+
+    /// Cambia de pantalla sin dejar la actual en el historial.
+    fn replace_screen(&mut self, screen: Screen) -> Result<(), BasicError> {
+        self.flush_lab_time()?;
+        self.show(screen)
+    }
+
+    /// Va a una pantalla del recorrido. Si ya estaba en el historial vuelve
+    /// a ella; entre pasos del mismo recorrido no acumula pantallas.
+    fn return_to(&mut self, screen: Screen) -> Result<(), BasicError> {
+        if let Some(index) = self.previous.iter().rposition(|other| *other == screen) {
+            self.previous.truncate(index);
+            return self.replace_screen(screen);
+        }
+        match (self.screen, screen) {
+            (current, _) if current == screen => self.reload(),
+            (
+                Screen::Study(_) | Screen::Exercise | Screen::Lesson | Screen::Reader,
+                Screen::Study(_),
+            ) => self.replace_screen(screen),
+            _ => self.set_screen(screen),
+        }
+    }
+
+    fn show(&mut self, screen: Screen) -> Result<(), BasicError> {
         self.screen = screen;
         self.search_mode = false;
         self.selected = 0;
+        self.leave_review();
         self.reload()
+    }
+
+    /// El repaso de una lección termina al salir de él.
+    fn leave_review(&mut self) {
+        if !matches!(
+            self.screen,
+            Screen::Review | Screen::ConceptReview | Screen::Reader
+        ) {
+            self.review_scope = None;
+        }
     }
 
     fn needs_code_lab_refresh(&self) -> bool {
@@ -505,10 +574,10 @@ impl App {
             self.screen,
             Screen::Dashboard
                 | Screen::CodeLab
-                | Screen::Stats
+                | Screen::Progress
                 | Screen::Review
                 | Screen::ConceptReview
-        ) || (self.screen == Screen::Learn && self.learn_mode == LearnMode::CodeLab)
+        )
     }
 
     pub fn back(&mut self) -> Result<(), BasicError> {
@@ -520,13 +589,22 @@ impl App {
             self.help_visible = false;
             return Ok(());
         }
+        self.flush_lab_time()?;
         let read = if self.screen == Screen::Reader {
             self.reader.take().map(|reader| reader.document.id)
         } else {
             None
         };
-        let target = self.previous.pop().unwrap_or(Screen::Dashboard);
+        // Un lector ya cerrado no es un sitio al que volver.
+        let target = loop {
+            match self.previous.pop() {
+                Some(Screen::Reader) if self.reader.is_none() => {}
+                Some(screen) => break screen,
+                None => break Screen::Dashboard,
+            }
+        };
         self.screen = target;
+        self.leave_review();
         self.reload()?;
         if let (Some(id), Screen::Technology(_)) = (read, target) {
             self.follow_document(id);
@@ -545,6 +623,9 @@ impl App {
 
     pub fn selected_document(&self) -> Option<&Document> {
         if let Screen::Technology(_) = self.screen {
+            if self.technology.view == TechnologyView::Route {
+                return None;
+            }
             return match self.technology.selected {
                 Some(QuickTarget::Document(id)) => self.document(id),
                 _ => None,
@@ -562,7 +643,10 @@ impl App {
     }
 
     pub fn open_document(&mut self, id: i64) -> Result<(), BasicError> {
+        self.flush_lab_time()?;
         catalog::record_visit(&self.database, id)?;
+        // La lectura cuenta desde ya para la ruta y el catálogo.
+        self.refresh_library()?;
         let Some(document) = catalog::get_document(&self.database, id)? else {
             self.status = "El documento ya no existe en el índice.".to_string();
             return Ok(());
@@ -581,14 +665,27 @@ impl App {
             self.selected = index;
         }
         let source = NoteBacklink::parse(&body);
+        // Seguir leyendo dentro de una lección conserva la lección.
+        let studying = match self.screen {
+            Screen::Study(key) => Some(key),
+            Screen::Reader => self.reader.as_ref().and_then(|reader| reader.lesson),
+            _ => None,
+        }
+        .filter(|key| {
+            self.lesson(*key)
+                .is_some_and(|lesson| lesson.readings.iter().any(|reading| reading.document == id))
+        });
+        let lesson = studying.or_else(|| self.lesson_of_document(id));
         self.reader = Some(ReaderState {
             document,
             body,
             scroll: 0,
             source,
+            lesson,
+            anchor: None,
         });
         if self.screen != Screen::Reader {
-            self.previous.push(self.screen);
+            self.push_previous();
         }
         self.screen = Screen::Reader;
         self.stats = catalog::dashboard_stats(&self.database)?;
@@ -648,6 +745,7 @@ impl App {
 
     pub fn reader_scroll(&mut self, delta: i32) {
         if let Some(reader) = &mut self.reader {
+            reader.anchor = None;
             let next = reader.scroll as i32 + delta;
             reader.scroll = next.max(0) as u16;
         }
@@ -663,7 +761,7 @@ impl App {
         self.open_selected()
     }
 
-    /// Cambia el filtro de Explorar y recarga la lista.
+    /// Cambia el filtro de los documentos y recarga la lista.
     pub fn set_explore_filter(&mut self, filter: ExploreFilter) -> Result<(), BasicError> {
         if self.explore_filter == filter {
             return Ok(());
@@ -690,12 +788,12 @@ impl App {
         let mut results: Vec<(i64, QuickResult)> = Vec::new();
         for screen in [
             Screen::Dashboard,
-            Screen::Explore,
             Screen::Learn,
-            Screen::Review,
             Screen::CodeLab,
+            Screen::Progress,
+            Screen::Review,
             Screen::Pomodoro,
-            Screen::Stats,
+            Screen::Documents,
         ] {
             if let Some(value) = score(screen.label()) {
                 results.push((
@@ -748,6 +846,29 @@ impl App {
                 },
             ));
         }
+        let mut lessons: Vec<(i64, LessonKey)> = self
+            .routes
+            .iter()
+            .flat_map(Route::lessons)
+            .filter(|lesson| lesson.is_available())
+            .filter_map(|lesson| {
+                let spec = lesson.key.spec();
+                let text = format!("{} {} {}", spec.title, spec.slug, lesson.key.technology);
+                let value = score(&text)?;
+                Some((value, lesson.key))
+            })
+            .collect();
+        lessons.sort_by_key(|(value, _)| std::cmp::Reverse(*value));
+        for (value, key) in lessons.into_iter().take(10) {
+            results.push((
+                value,
+                QuickResult {
+                    target: QuickTarget::Study(key),
+                    title: key.spec().title.to_string(),
+                    detail: format!("lección · {} {}", key.technology, key.number()),
+                },
+            ));
+        }
         let service = CodeLabService::new(&mut self.database);
         for lesson in service.lessons()? {
             if let Some(value) = score(&lesson.title) {
@@ -756,7 +877,7 @@ impl App {
                     QuickResult {
                         target: QuickTarget::Lesson(lesson.id),
                         title: lesson.title.clone(),
-                        detail: "lección".to_string(),
+                        detail: "cuestionario · Code Lab".to_string(),
                     },
                 ));
             }
@@ -793,6 +914,7 @@ impl App {
             QuickTarget::Exercise(id) => self.open_exercise(*id),
             QuickTarget::Lesson(id) => self.open_lesson(*id),
             QuickTarget::Technology(id) => self.open_technology(*id),
+            QuickTarget::Study(key) => self.enter_lesson(*key),
         }
     }
 
@@ -836,7 +958,7 @@ impl App {
     /// Texto que filtra la pantalla actual.
     fn active_query(&mut self) -> &mut String {
         match self.screen {
-            Screen::Explore => &mut self.hub.query,
+            Screen::Learn => &mut self.hub.query,
             Screen::Technology(_) => &mut self.technology.query,
             _ => &mut self.query,
         }
@@ -859,26 +981,6 @@ impl App {
         let _ = self.refresh();
     }
 
-    pub fn cycle_learn_mode(&mut self) -> Result<(), BasicError> {
-        self.learn_mode = self.learn_mode.next();
-        self.selected = 0;
-        self.refresh()?;
-        if self.needs_code_lab_refresh() {
-            self.refresh_code_lab()?;
-        }
-        Ok(())
-    }
-
-    pub fn set_learn_mode(&mut self, mode: LearnMode) -> Result<(), BasicError> {
-        self.learn_mode = mode;
-        self.selected = 0;
-        self.refresh()?;
-        if self.needs_code_lab_refresh() {
-            self.refresh_code_lab()?;
-        }
-        Ok(())
-    }
-
     /// Califica el documento actual de la cola de repaso.
     pub fn rate_review(&mut self, rating: crate::domain::ReviewRating) -> Result<(), BasicError> {
         let Some(document) = self.review_queue.get(self.review_index).cloned() else {
@@ -886,6 +988,9 @@ impl App {
             return Ok(());
         };
         let outcome = catalog::record_review(&self.database, document.id, rating)?;
+        if let Some(scope) = &mut self.review_scope {
+            scope.done.insert(document.id);
+        }
         self.status = format!(
             "{}: {} → próximo repaso en {} días",
             document.title,
@@ -911,29 +1016,37 @@ impl App {
         let all = service.exercises()?;
         let stats = service.stats()?;
         let daily = service.daily_progress(lesson_target, exercise_target)?;
-        let items = service.learning_items()?;
         let concepts = service.due_concepts()?;
         let recent = service.recent_items()?;
         let mut progress = HashMap::new();
         for exercise in &all {
             progress.insert(exercise.id, service.exercise_progress(exercise.id)?);
         }
-        self.code_lab.exercises = all
-            .into_iter()
-            .filter(|exercise| {
-                exercise.difficulty == self.code_lab.difficulty
-                    && self
-                        .code_lab
-                        .language
-                        .is_none_or(|language| language.slug() == exercise.language)
-            })
-            .collect();
+        let focused = self.code_lab.focus.and_then(|key| self.lesson(key));
+        self.code_lab.exercises = if let Some(lesson) = focused {
+            lesson
+                .exercises
+                .iter()
+                .filter_map(|item| all.iter().find(|exercise| exercise.id == item.id))
+                .cloned()
+                .collect()
+        } else {
+            all.into_iter()
+                .filter(|exercise| {
+                    exercise.difficulty == self.code_lab.difficulty
+                        && self
+                            .code_lab
+                            .language
+                            .is_none_or(|language| language.slug() == exercise.language)
+                })
+                .collect()
+        };
         self.code_lab.progress = progress;
         self.code_lab.stats = stats;
         self.code_lab.daily = daily;
-        self.code_lab.items = items;
         self.code_lab.concepts = concepts;
         self.code_lab_recent = recent;
+        self.scope_concepts()?;
         if self.code_lab.concepts.is_empty() {
             self.code_lab.concept_index = 0;
         } else {
@@ -953,14 +1066,22 @@ impl App {
         Ok(())
     }
 
+    /// Code Lab completo, sin limitarse a una lección.
     pub fn open_code_lab_screen(&mut self) -> Result<(), BasicError> {
+        if self.code_lab.focus.take().is_some() {
+            self.code_lab.selected = 0;
+            if self.screen == Screen::CodeLab {
+                return self.reload();
+            }
+        }
         self.set_screen(Screen::CodeLab)
     }
 
     pub fn set_difficulty(&mut self, difficulty: Difficulty) -> Result<(), BasicError> {
-        if self.code_lab.difficulty == difficulty {
+        if self.code_lab.difficulty == difficulty && self.code_lab.focus.is_none() {
             return Ok(());
         }
+        self.code_lab.focus = None;
         self.code_lab.difficulty = difficulty;
         self.code_lab.selected = 0;
         self.refresh_code_lab()?;
@@ -981,6 +1102,7 @@ impl App {
     /// Pasa al siguiente lenguaje; después del último, a todos.
     pub fn cycle_lab_language(&mut self) -> Result<(), BasicError> {
         let languages = self.lab_languages();
+        self.code_lab.focus = None;
         self.code_lab.language = match self.code_lab.language {
             None => languages.first().copied(),
             Some(current) => languages
@@ -1011,10 +1133,18 @@ impl App {
             self.status = "No hay ejercicios disponibles.".to_string();
             return Ok(());
         };
+        if let Some(difficulty) = self.exercise_requires(exercise.id) {
+            self.status = format!(
+                "Todavía cerrado: resuelve antes un ejercicio {} de esta lección.",
+                difficulty.label()
+            );
+            return Ok(());
+        }
         self.open_exercise(exercise.id)
     }
 
     pub fn open_exercise(&mut self, exercise_id: i64) -> Result<(), BasicError> {
+        self.flush_lab_time()?;
         let (exercise, progress, code) = {
             let mut service = CodeLabService::new(&mut self.database);
             let Some(exercise) = service.exercise_detail(exercise_id)? else {
@@ -1037,9 +1167,10 @@ impl App {
             status: "Listo. Ctrl+Enter ejecuta, Ctrl+S guarda el borrador.".to_string(),
         });
         if self.screen != Screen::Exercise {
-            self.previous.push(self.screen);
+            self.push_previous();
         }
         self.screen = Screen::Exercise;
+        self.start_lab_clock();
         self.status = format!("Ejercicio abierto: {title}");
         Ok(())
     }
@@ -1106,6 +1237,7 @@ impl App {
         code: &str,
         outcome: RunOutcome,
     ) -> Result<(), BasicError> {
+        self.flush_lab_time()?;
         let summary = AttemptSummary::from(&outcome);
         let passed = outcome.passed();
         {
@@ -1124,9 +1256,11 @@ impl App {
             workspace.progress =
                 CodeLabService::new(&mut self.database).exercise_progress(exercise_id)?;
         }
+        // El progreso de la lección se deduce de sus ejercicios.
+        self.refresh_library()?;
         self.refresh_code_lab()?;
         self.status = if passed {
-            "Ejercicio superado.".to_string()
+            "Ejercicio superado. Esc y c para seguir con la lección.".to_string()
         } else {
             "Intento registrado; revisa los casos.".to_string()
         };
@@ -1186,27 +1320,8 @@ impl App {
         Ok(())
     }
 
-    pub fn move_learning_selection(&mut self, delta: isize) {
-        if self.code_lab.items.is_empty() {
-            return;
-        }
-        let len = self.code_lab.items.len() as isize;
-        self.selected = (self.selected as isize + delta).rem_euclid(len) as usize;
-    }
-
-    /// Abre el elemento seleccionado en Learning Mode.
-    pub fn open_learning_item(&mut self) -> Result<(), BasicError> {
-        let Some(item) = self.code_lab.items.get(self.selected).cloned() else {
-            self.status = "No hay elementos de Code Lab pendientes.".to_string();
-            return Ok(());
-        };
-        match item.kind {
-            ItemType::Exercise => self.open_exercise(item.id),
-            ItemType::Lesson => self.open_lesson(item.id),
-        }
-    }
-
     pub fn open_lesson(&mut self, lesson_id: i64) -> Result<(), BasicError> {
+        self.flush_lab_time()?;
         let view = {
             let mut service = CodeLabService::new(&mut self.database);
             let Some(view) = service.lesson_view(lesson_id)? else {
@@ -1227,9 +1342,10 @@ impl App {
             status: "Responde las preguntas y pulsa Enter para enviar.".to_string(),
         });
         if self.screen != Screen::Lesson {
-            self.previous.push(self.screen);
+            self.push_previous();
         }
         self.screen = Screen::Lesson;
+        self.start_lab_clock();
         self.status = format!("Lección abierta: {title}");
         Ok(())
     }
@@ -1287,9 +1403,10 @@ impl App {
                 }
             );
         }
+        self.refresh_library()?;
         self.refresh_code_lab()?;
         self.status = if passed {
-            "Lección completada.".to_string()
+            "Cuestionario superado. c sigue con la lección.".to_string()
         } else {
             "Cuestionario registrado; la lección necesita repaso.".to_string()
         };
@@ -1299,7 +1416,8 @@ impl App {
     pub fn start_new_note_prompt(&mut self) {
         let technology = match self.screen {
             Screen::Technology(id) => Some(id),
-            Screen::Explore => self.hub_selected(),
+            Screen::Learn => self.hub_selected(),
+            Screen::Study(key) => Some(key.technology),
             _ => None,
         };
         let input = technology
@@ -1529,23 +1647,14 @@ impl App {
                     .lesson
                     .as_ref()
                     .map(|lesson| lesson.view.title().to_string()),
+                Screen::Study(key) => Some(key.spec().title.to_string()),
                 _ => None,
             };
-            let (document_id, category) = if let Some(reader) = &self.reader {
-                (
-                    Some(reader.document.id),
-                    Some(reader.document.category.clone()),
-                )
-            } else if let Some(document) = self.selected_document() {
-                (Some(document.id), Some(document.category.clone()))
-            } else {
-                (None, None)
-            };
+            let (document_id, category) = self.focus_document().unzip();
             if self.pomodoro.label.is_none() {
-                self.pomodoro.label = self
-                    .reader
-                    .as_ref()
-                    .map(|reader| reader.document.title.clone());
+                self.pomodoro.label = document_id
+                    .and_then(|id| self.document(id))
+                    .map(|document| document.title.clone());
             }
             self.pomodoro.document_id = document_id;
             self.pomodoro.category = category;
@@ -1713,6 +1822,7 @@ mod tests {
     use tempfile::TempDir;
 
     use super::*;
+    use crate::code_lab::domain::ItemType;
     use crate::paths::Paths;
 
     fn fixture() -> (TempDir, Config) {
@@ -2011,39 +2121,6 @@ mod tests {
     }
 
     #[test]
-    fn learning_mode_shows_pending_items_and_opens_them() {
-        let (_temp, config) = fixture();
-        let mut app = App::new(config, Database::open_in_memory().unwrap()).unwrap();
-        app.refresh_code_lab().unwrap();
-        let exercise_id = app.code_lab.exercises[0].id;
-        app.apply_outcome(
-            exercise_id,
-            "código",
-            RunOutcome {
-                status: crate::code_lab::domain::AttemptStatus::Failed,
-                sdk_version: None,
-                compile_ok: Some(true),
-                tests_passed: 1,
-                tests_total: 4,
-                duration_ms: 100,
-                executions: Vec::new(),
-                cases: Vec::new(),
-            },
-        )
-        .unwrap();
-        app.set_learn_mode(LearnMode::CodeLab).unwrap();
-        assert!(app.code_lab.items.iter().any(|item| item.id == exercise_id));
-        app.selected = app
-            .code_lab
-            .items
-            .iter()
-            .position(|item| item.id == exercise_id)
-            .unwrap();
-        app.open_learning_item().unwrap();
-        assert_eq!(app.screen, Screen::Exercise);
-    }
-
-    #[test]
     fn code_lab_note_prompt_creates_a_linked_markdown_note() {
         let (_temp, config) = fixture();
         let mut app = App::new(config, Database::open_in_memory().unwrap()).unwrap();
@@ -2178,7 +2255,7 @@ mod tests {
         assert!(
             screens
                 .iter()
-                .any(|result| result.target == QuickTarget::Screen(Screen::Stats))
+                .any(|result| result.target == QuickTarget::Screen(Screen::Progress))
         );
     }
 

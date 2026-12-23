@@ -120,6 +120,13 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
             Style::default().fg(theme.aqua),
         ));
     }
+    if let Some(key) = reader.lesson {
+        meta.push(Span::styled(format!("  {}  ", glyph::SEP), theme.faint()));
+        meta.push(Span::styled(
+            format!("lección {} {}", key.number(), key.spec().title),
+            Style::default().fg(theme.blue),
+        ));
+    }
     let header = vec![
         Line::from(components::fit_spans(crumbs, width)),
         Line::from(title),
@@ -148,7 +155,15 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     let height = body.height as usize;
     let max_scroll = total.saturating_sub(height);
     ui.reader_max.set(max_scroll as u16);
-    let scroll = (reader.scroll as usize).min(max_scroll);
+    let anchor = reader.anchor.as_ref().and_then(|anchor| {
+        let heading = rendered
+            .headings
+            .iter()
+            .find(|heading| heading.text.trim() == anchor)?;
+        Some(heading.line)
+    });
+    let scroll = anchor.unwrap_or(reader.scroll as usize).min(max_scroll);
+    ui.reader_anchor.set(scroll as u16);
     let lines: Vec<Line> = rendered
         .lines
         .iter()
