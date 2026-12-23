@@ -41,27 +41,17 @@ pub fn top_bar(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let active = keymap::section_index(app.screen);
 
     let mut left = vec![
-        Span::styled(format!(" {} ", glyph::BRAND), theme.accent_bold()),
+        Span::styled(
+            format!(" {} ", glyph::BRAND),
+            theme.fg(theme.highlight).add_modifier(Modifier::BOLD),
+        ),
         Span::styled("basic ", theme.strong()),
-        Span::styled(" ", theme.faint()),
+        Span::styled(format!("{} ", glyph::VRULE), theme.rule()),
     ];
     for (index, (_, label)) in SECTIONS.iter().enumerate() {
         let number = (index + 1).to_string();
         if index == active {
-            left.push(Span::styled(
-                format!(" {number} "),
-                Style::default()
-                    .fg(theme.primary)
-                    .bg(theme.elevated)
-                    .add_modifier(Modifier::BOLD),
-            ));
-            left.push(Span::styled(
-                format!("{label} "),
-                Style::default()
-                    .fg(theme.fg)
-                    .bg(theme.elevated)
-                    .add_modifier(Modifier::BOLD),
-            ));
+            left.push(pill(&format!("{number} {label}"), theme.bg, theme.primary));
         } else if breakpoint == Breakpoint::Tiny {
             continue;
         } else if breakpoint.at_least(Breakpoint::Wide) {
