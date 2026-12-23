@@ -2,6 +2,14 @@
 
 Notas introductorias sobre seguridad y laboratorio personal.
 
+## Orden de lectura
+
+1. [Guía de inicio](init.md): áreas de estudio y recursos.
+2. [Hardening](hardening.md): SSH, cortafuegos, actualizaciones y copias.
+3. [Herramientas](IntroduccionCiberseguridad.md): extensiones y enlaces de consulta.
+
+> Practica solo en tus propios equipos, en laboratorios o con permiso escrito.
+
 ## Laboratorio básico
 
 1. [VirtualBox](https://www.virtualbox.org/) para virtualización.
@@ -17,9 +25,20 @@ Notas introductorias sobre seguridad y laboratorio personal.
 - Usa claves SSH en lugar de contraseñas cuando sea posible.
 - Haz copias de seguridad y prueba restauraciones.
 
-## Temas para profundizar
+## Los tres objetivos: la tríada CIA
 
-- Hardening de SSH.
-- Firewall (`ufw`, `nftables`).
-- Auditoría de logs (`journalctl`).
-- Cifrado de disco y backups.
+| Objetivo | Significa | Ejemplo de protección |
+|---|---|---|
+| Confidencialidad | Solo lee quien debe | Cifrado, permisos |
+| Integridad | Nadie altera los datos sin que se note | Hashes, firmas |
+| Disponibilidad | Funciona cuando se necesita | Copias, redundancia |
+
+## Ataques frecuentes
+
+| Ataque | En qué consiste | Defensa principal |
+|---|---|---|
+| Phishing | Engañar para obtener datos | Comprobar el dominio y usar passkeys o 2FA |
+| Fuerza bruta | Probar muchas contraseñas | Contraseñas largas, límite de intentos |
+| Ransomware | Cifrar archivos y pedir rescate | Copias desconectadas del equipo |
+| Inyección SQL | Alterar consultas | Consultas preparadas |
+| Denegación de servicio | Saturar un servicio | Límites, red de distribución |
