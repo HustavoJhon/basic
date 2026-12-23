@@ -13,7 +13,7 @@ use crate::domain::Document;
 use super::widgets::{learning_badge, page_header, relative_day};
 use crate::ui::UiState;
 use crate::ui::components::{
-    self, Breakpoint, Row, empty_state, fit, list, pad, section, split_columns, take_top, wrap,
+    self, Breakpoint, Row, card, empty_state, fit, list, pad, split_columns, take_top, wrap,
 };
 use crate::ui::input::explore_filters;
 use crate::ui::theme::{Theme, glyph};
@@ -46,14 +46,14 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     let show_preview = area.width >= 120;
     let (sidebar, rest) = if show_sidebar {
         let width = if breakpoint == Breakpoint::Full {
-            26
+            28
         } else {
-            22
+            25
         };
         let sidebar = Rect { width, ..body };
         let rest = Rect {
-            x: body.x + width + 3,
-            width: body.width.saturating_sub(width + 3),
+            x: body.x + width + 1,
+            width: body.width.saturating_sub(width + 1),
             ..body
         };
         (Some(sidebar), rest)
@@ -62,28 +62,19 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     };
     if let Some(sidebar) = sidebar {
         categories(frame, sidebar, app, ui, theme);
-        components::vrule(
-            frame,
-            Rect {
-                x: sidebar.right() + 1,
-                width: 1,
-                ..sidebar
-            },
-            theme,
-        );
     } else if ui.explore_sidebar {
         categories(frame, rest, app, ui, theme);
         return;
     }
 
     let (list_area, preview_area) = if show_preview {
-        let (left, right) = split_columns(rest, 56, 4);
+        let (left, right) = split_columns(rest, 56, 1);
         (left, Some(right))
     } else {
         (rest, None)
     };
     let meta = format!("{} · {}", app.documents.len(), app.explore_filter.label());
-    let list_body = section(
+    let list_body = card(
         frame,
         list_area,
         theme,
@@ -138,7 +129,7 @@ fn search_bar(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 }
 
 fn categories(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Theme) {
-    let body = section(frame, area, theme, "Categorías", "", ui.explore_sidebar);
+    let body = card(frame, area, theme, "Categorías", "", ui.explore_sidebar);
     let filters = explore_filters(app);
     let active = filters
         .iter()
@@ -233,7 +224,7 @@ pub fn document_list(frame: &mut Frame, area: Rect, app: &App, theme: &Theme, fo
 
 /// Vista previa del documento seleccionado.
 pub fn preview(frame: &mut Frame, area: Rect, document: Option<&Document>, theme: &Theme) {
-    let body = section(frame, area, theme, "Vista previa", "", false);
+    let body = card(frame, area, theme, "Vista previa", "", false);
     let Some(document) = document else {
         empty_state(frame, body, theme, "Selecciona un documento", "");
         return;

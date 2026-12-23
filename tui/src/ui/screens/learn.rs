@@ -14,7 +14,7 @@ use super::explore::{document_list, preview};
 use super::widgets::{page_header, relative_day};
 use crate::ui::UiState;
 use crate::ui::components::{
-    self, Breakpoint, Row, empty_state, fit, list, pad, progress, section, split_columns, take_top,
+    self, Breakpoint, Row, card, empty_state, fit, list, pad, progress, split_columns, take_top,
     wrap,
 };
 use crate::ui::theme::{Theme, glyph};
@@ -72,7 +72,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
 
     let wide = Breakpoint::of(area.width).at_least(Breakpoint::Compact);
     let (list_area, side) = if wide {
-        let (left, right) = split_columns(body, 56, 4);
+        let (left, right) = split_columns(body, 56, 1);
         (left, Some(right))
     } else {
         (body, None)
@@ -80,7 +80,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
 
     if app.learn_mode == LearnMode::CodeLab {
         let meta = format!("{} pendientes", app.code_lab.items.len());
-        let list_body = section(frame, list_area, theme, "Code Lab", &meta, true);
+        let list_body = card(frame, list_area, theme, "Code Lab", &meta, true);
         code_lab_items(frame, list_body, app, theme);
         if let Some(side) = side {
             code_lab_panel(frame, side, app, theme);
@@ -88,7 +88,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
         return;
     }
     let meta = format!("{} notas", app.documents.len());
-    let list_body = section(frame, list_area, theme, app.learn_mode.label(), &meta, true);
+    let list_body = card(frame, list_area, theme, app.learn_mode.label(), &meta, true);
     document_list(frame, list_body, app, theme, true);
     if let Some(side) = side {
         preview(frame, side, app.selected_document(), theme);
@@ -141,7 +141,7 @@ fn code_lab_items(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 }
 
 fn code_lab_panel(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    let body = section(frame, area, theme, "Progreso", "", false);
+    let body = card(frame, area, theme, "Progreso", "", false);
     let stats = &app.code_lab.stats;
     let width = body.width as usize;
     let bar = width.saturating_sub(22).clamp(8, 28);

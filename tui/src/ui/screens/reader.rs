@@ -12,7 +12,9 @@ use crate::code_lab::domain::NoteItemType;
 
 use super::widgets::learning_badge;
 use crate::ui::UiState;
-use crate::ui::components::{self, Breakpoint, empty_state, fit, section, take_bottom, take_top};
+use crate::ui::components::{
+    self, Breakpoint, card, card_height, empty_state, fit, take_bottom, take_top,
+};
 use crate::ui::markdown;
 use crate::ui::theme::{Theme, glyph};
 
@@ -39,7 +41,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         0
     };
     let (column, sidebar) = if sidebar_width > 0 {
-        let column_width = area.width.saturating_sub(sidebar_width + 4);
+        let column_width = area.width.saturating_sub(sidebar_width + 2);
         (
             Rect {
                 width: column_width,
@@ -200,8 +202,8 @@ fn outline(
     scroll: usize,
     theme: &Theme,
 ) {
-    let (top, bottom) = take_bottom(area, 6);
-    let body = section(frame, top, theme, "Contenido", "", false);
+    let (top, bottom) = take_bottom(area, card_height(3));
+    let body = card(frame, top, theme, "Contenido", "", false);
     let current = headings
         .iter()
         .rposition(|heading| heading.line <= scroll + 1)
@@ -248,7 +250,7 @@ fn outline(
     frame.render_widget(Paragraph::new(lines), body);
 
     // Documentos vecinos en la lista de la que se vino.
-    let neighbours = section(frame, bottom, theme, "En esta lista", "", false);
+    let neighbours = card(frame, bottom, theme, "En esta lista", "", false);
     let mut lines = Vec::new();
     let len = app.documents.len();
     if len > 1 {
