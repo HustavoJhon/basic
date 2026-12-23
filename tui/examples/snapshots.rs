@@ -20,6 +20,7 @@ use basic::config::Config;
 use basic::domain::LearnMode;
 use basic::infra::sqlite::Database;
 use basic::paths::Paths;
+use basic::technology::TechnologyId;
 use basic::ui::{self, ConfirmAction, Overlay, PaletteState, UiState, snapshot};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
@@ -68,20 +69,31 @@ fn main() -> anyhow::Result<()> {
     let scenes: Vec<Scene> = vec![
         ("dashboard", |_, _| {}),
         ("explore", |app, _| app.set_screen(Screen::Explore).unwrap()),
+        ("documents", |app, _| {
+            app.set_screen(Screen::Documents).unwrap()
+        }),
+        ("technology", |app, _| open_technology(app, "javascript")),
+        ("technology-lab", |app, _| open_technology(app, "csharp")),
+        ("technology-git", |app, _| open_technology(app, "git")),
+        ("technology-empty", |app, _| open_technology(app, "rust")),
+        ("learn-technologies", |app, _| {
+            app.set_screen(Screen::Learn).unwrap();
+            app.set_learn_mode(LearnMode::Explore).unwrap();
+        }),
         ("search", |app, _| {
-            app.set_screen(Screen::Explore).unwrap();
+            app.set_screen(Screen::Documents).unwrap();
             for character in "rust".chars() {
                 app.search_push(character);
             }
         }),
         ("search-empty", |app, _| {
-            app.set_screen(Screen::Explore).unwrap();
+            app.set_screen(Screen::Documents).unwrap();
             for character in "zzzqqq".chars() {
                 app.search_push(character);
             }
         }),
         ("reader", |app, _| {
-            app.set_screen(Screen::Explore).unwrap();
+            app.set_screen(Screen::Documents).unwrap();
             let id = app
                 .documents
                 .iter()
@@ -335,4 +347,10 @@ fn seed_demo(path: &std::path::Path) -> anyhow::Result<()> {
         )?;
     }
     Ok(())
+}
+
+fn open_technology(app: &mut App, name: &str) {
+    app.set_screen(Screen::Explore).unwrap();
+    app.open_technology(TechnologyId::parse(name).unwrap())
+        .unwrap();
 }
