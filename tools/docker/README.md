@@ -55,6 +55,11 @@ docker compose ps
 docker compose down
 ```
 
+## Sigue con
+
+- [Dockerfile y Compose](dockerfile_y_compose.md): crear imágenes y unir servicios.
+- [Cheat sheet](cheat.md): comandos de consulta rápida.
+
 ## Recursos
 
 - [Documentación oficial](https://docs.docker.com/)
