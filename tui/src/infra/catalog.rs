@@ -11,7 +11,7 @@ use fuzzy_matcher::skim::SkimMatcherV2;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::domain::{
-    ActivityDay, DashboardStats, Document, LearnMode, LearningStatus, ReviewOutcome, SearchScope,
+    ActivityDay, DashboardStats, Document, LearningStatus, ReviewOutcome, SearchScope,
     schedule_review,
 };
 use crate::error::BasicError;
@@ -299,41 +299,6 @@ fn fts_query(query: &str) -> String {
         .join(" AND ")
 }
 
-/// Documentos según el modo de Learning Mode.
-pub fn learn_documents(database: &Database, mode: LearnMode) -> Result<Vec<Document>, BasicError> {
-    let now = unix_now();
-    let (where_clause, order) = match mode {
-        LearnMode::Continue => (
-            "d.missing_at IS NULL AND COALESCE(ls.status, 'pending') IN ('in_progress', 'needs_review')",
-            "ls.last_opened_at DESC, d.title",
-        ),
-        LearnMode::Explore => ("d.missing_at IS NULL", "d.category, d.title"),
-        LearnMode::Pending => (
-            "d.missing_at IS NULL AND (COALESCE(ls.status, 'pending') = 'pending' OR d.is_stub = 1)",
-            "d.is_stub DESC, d.category, d.title",
-        ),
-        LearnMode::Review => (
-            "d.missing_at IS NULL AND ls.review_due_at IS NOT NULL AND ls.review_due_at <= ?1",
-            "ls.review_due_at, d.title",
-        ),
-        LearnMode::Random => ("d.missing_at IS NULL AND d.is_stub = 0", "d.title"),
-        // Code Lab tiene su propia cola; la TUI no usa documentos aquí.
-        LearnMode::CodeLab => ("0", "d.title"),
-    };
-    let sql = format!("{DOCUMENT_SELECT} WHERE {where_clause} ORDER BY {order}");
-    let mut statement = database.connection().prepare(&sql)?;
-    let rows = if mode == LearnMode::Review {
-        statement
-            .query_map([now], document_from_row)?
-            .collect::<Result<Vec<_>, _>>()?
-    } else {
-        statement
-            .query_map([], document_from_row)?
-            .collect::<Result<Vec<_>, _>>()?
-    };
-    Ok(rows)
-}
-
 /// Devuelve un documento indexado por su ruta relativa al vault.
 pub fn document_by_path(database: &Database, path: &str) -> Result<Option<Document>, BasicError> {
     let sql = format!("{DOCUMENT_SELECT} WHERE d.path = ?1");
@@ -346,7 +311,14 @@ pub fn document_by_path(database: &Database, path: &str) -> Result<Option<Docume
 
 /// Documentos con repaso pendiente.
 pub fn due_documents(database: &Database) -> Result<Vec<Document>, BasicError> {
-    learn_documents(database, LearnMode::Review)
+    let sql = format!(
+        "{DOCUMENT_SELECT}
+         WHERE d.missing_at IS NULL AND ls.review_due_at IS NOT NULL AND ls.review_due_at <= ?1
+         ORDER BY ls.review_due_at, d.title"
+    );
+    let mut statement = database.connection().prepare(&sql)?;
+    let rows = statement.query_map([unix_now()], document_from_row)?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
 /// Registra una apertura sin pintar actividad de estudio.

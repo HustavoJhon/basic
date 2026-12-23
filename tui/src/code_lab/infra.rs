@@ -794,48 +794,6 @@ pub fn rate_concept(
     Ok(outcome)
 }
 
-/// Lecciones en curso o a repasar y ejercicios intentados o a repasar.
-pub fn learning_items(database: &Database) -> Result<Vec<CodeLabItem>, BasicError> {
-    let mut statement = database.connection().prepare(
-        "SELECT id, kind, title, subtitle, status, due_at FROM (
-            SELECT l.id AS id, 'lesson' AS kind, l.title AS title,
-                   l.summary AS subtitle, COALESCE(p.status, 'not_started') AS status,
-                   p.review_due_at AS due_at, l.order_index AS ordering
-            FROM code_lab_lessons l
-            LEFT JOIN code_lab_lesson_progress p ON p.lesson_id = l.id
-            WHERE COALESCE(p.status, 'not_started') IN ('in_progress', 'needs_review')
-            UNION ALL
-            SELECT e.id, 'exercise', e.title, e.topic,
-                   COALESCE(p.status, 'not_started'), p.updated_at, e.level
-            FROM code_lab_exercises e
-            LEFT JOIN code_lab_exercise_progress p ON p.exercise_id = e.id
-            WHERE COALESCE(p.status, 'not_started') IN ('attempted', 'needs_review')
-         ) ORDER BY ordering, id LIMIT 40",
-    )?;
-    statement
-        .query_map([], |row| {
-            let kind = match row.get::<_, String>(1)?.as_str() {
-                "exercise" => ItemType::Exercise,
-                _ => ItemType::Lesson,
-            };
-            let status = row.get::<_, String>(4)?;
-            let label = match kind {
-                ItemType::Lesson => LessonStatus::parse(&status).label(),
-                ItemType::Exercise => ExerciseStatus::parse(&status).label(),
-            };
-            Ok(CodeLabItem {
-                id: row.get(0)?,
-                kind,
-                title: row.get(2)?,
-                subtitle: row.get(3)?,
-                status: label.to_string(),
-                due_at: row.get(5)?,
-            })
-        })?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(BasicError::from)
-}
-
 /// Última lección y último ejercicio abiertos, con su fecha de apertura.
 /// Solo lectura; alimenta «continuar» en el inicio.
 pub fn recent_items(database: &Database) -> Result<Vec<(CodeLabItem, i64)>, BasicError> {
@@ -1451,36 +1409,6 @@ mod tests {
                 .unwrap()
                 .iter()
                 .any(|item| item.id == concept.id)
-        );
-    }
-
-    #[test]
-    fn learning_items_reflect_progress() {
-        let mut database = seeded();
-        let lesson = first_lesson(&database);
-        open_lesson(&mut database, lesson).unwrap();
-        let exercise = list_exercises(&database, "csharp").unwrap()[0].id;
-        open_exercise(&mut database, exercise).unwrap();
-        let failed = AttemptSummary {
-            status: AttemptStatus::Failed,
-            duration_ms: 100,
-            tests_passed: 0,
-            tests_total: 4,
-            compile_ok: Some(true),
-            executions: Vec::new(),
-        };
-        record_attempt(&mut database, exercise, "código", &failed).unwrap();
-
-        let items = learning_items(&database).unwrap();
-        assert!(
-            items
-                .iter()
-                .any(|item| item.id == lesson && item.kind == ItemType::Lesson)
-        );
-        assert!(
-            items
-                .iter()
-                .any(|item| item.id == exercise && item.kind == ItemType::Exercise)
         );
     }
 

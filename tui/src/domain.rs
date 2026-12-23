@@ -1,7 +1,5 @@
 //! Modelos y reglas que no dependen de SQLite, Ratatui ni del sistema de archivos.
 
-use std::fmt;
-
 use serde::Serialize;
 
 /// Documento Markdown tal como lo consume la aplicación.
@@ -117,50 +115,6 @@ impl SearchScope {
             Self::Path => "ruta",
             Self::Category => "categoría",
             Self::Code => "código",
-        }
-    }
-}
-
-/// Modos de entrada de Learning Mode.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LearnMode {
-    Continue,
-    Explore,
-    Pending,
-    Review,
-    Random,
-    CodeLab,
-}
-
-impl LearnMode {
-    pub const ALL: [Self; 6] = [
-        Self::Continue,
-        Self::Explore,
-        Self::Pending,
-        Self::Review,
-        Self::Random,
-        Self::CodeLab,
-    ];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Continue => "continuar",
-            Self::Explore => "explorar",
-            Self::Pending => "pendientes",
-            Self::Review => "repasar",
-            Self::Random => "aleatorio",
-            Self::CodeLab => "code lab",
-        }
-    }
-
-    pub fn next(self) -> Self {
-        match self {
-            Self::Continue => Self::Explore,
-            Self::Explore => Self::Pending,
-            Self::Pending => Self::Review,
-            Self::Review => Self::Random,
-            Self::Random => Self::CodeLab,
-            Self::CodeLab => Self::Continue,
         }
     }
 }
@@ -301,12 +255,6 @@ pub fn format_duration(seconds: i64) -> String {
         format!("{minutes}m")
     } else {
         format!("{seconds}s")
-    }
-}
-
-impl fmt::Display for LearnMode {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(self.label())
     }
 }
 

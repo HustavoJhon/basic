@@ -7,10 +7,10 @@ use crate::code_lab::domain::{
 };
 use crate::code_lab::infra::{
     LessonDetail, SeedReport, code_lab_stats, concept, daily_progress, due_concepts,
-    exercise_detail, exercise_progress, item_language, learning_items, lesson_detail,
-    lesson_progress, list_exercises, list_lessons, load_draft, note_link, note_links,
-    open_exercise, open_lesson, rate_concept, recent_items, record_attempt, record_exercise_time,
-    record_lesson_time, reveal_solution, save_draft, save_note_link, seed_catalog, submit_quiz,
+    exercise_detail, exercise_progress, item_language, lesson_detail, lesson_progress,
+    list_exercises, list_lessons, load_draft, note_link, note_links, open_exercise, open_lesson,
+    rate_concept, recent_items, record_attempt, record_exercise_time, record_lesson_time,
+    reveal_solution, save_draft, save_note_link, seed_catalog, submit_quiz,
 };
 use crate::domain::{ReviewOutcome, ReviewRating};
 use crate::error::BasicError;
@@ -160,11 +160,6 @@ impl<'a> CodeLabService<'a> {
         rating: ReviewRating,
     ) -> Result<ReviewOutcome, BasicError> {
         rate_concept(self.database, concept_id, rating)
-    }
-
-    /// Elementos que Learning Mode debe mostrar para continuar.
-    pub fn learning_items(&self) -> Result<Vec<CodeLabItem>, BasicError> {
-        learning_items(self.database)
     }
 
     pub fn note_link(
