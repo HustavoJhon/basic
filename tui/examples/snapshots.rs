@@ -8,18 +8,20 @@
 //! ```
 //!
 //! `--demo` añade actividad sintética a la copia para revisar heatmaps y
-//! gráficos con datos.
+//! gráficos con datos. `BASIC_SNAPSHOT_DOC=ruta.md` elige la nota del lector;
+//! sin ella se usa la más larga.
 
 use std::path::PathBuf;
 
 use basic::app::{App, Screen};
-use basic::code_lab::domain::AttemptStatus;
+use basic::code_lab::domain::{AttemptStatus, ExecutionPhase, ExecutionResult};
 use basic::code_lab::runners::{CaseResult, RunOutcome};
 use basic::config::Config;
 use basic::domain::LearnMode;
 use basic::infra::sqlite::Database;
 use basic::paths::Paths;
 use basic::ui::{self, ConfirmAction, Overlay, PaletteState, UiState, snapshot};
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 type Scene = (&'static str, fn(&mut App, &mut UiState));
 
@@ -83,7 +85,11 @@ fn main() -> anyhow::Result<()> {
             let id = app
                 .documents
                 .iter()
-                .max_by_key(|document| document.word_count)
+                .max_by_key(|document| {
+                    let wanted = std::env::var("BASIC_SNAPSHOT_DOC").unwrap_or_default();
+                    let chosen = !wanted.is_empty() && document.path.ends_with(&wanted);
+                    (chosen, document.word_count)
+                })
                 .map(|document| document.id);
             if let Some(id) = id {
                 app.open_document(id).unwrap();
@@ -153,6 +159,52 @@ fn main() -> anyhow::Result<()> {
                 },
             )
             .unwrap();
+        }),
+        ("exercise-error", |app, ui| {
+            app.open_code_lab_screen().unwrap();
+            app.open_selected_exercise().unwrap();
+            let workspace = app.code_lab.workspace.as_mut().unwrap();
+            let id = workspace.exercise.id;
+            let code = "using System;\n\n// Suma los valores de una lista.\n\
+                        var datos = new List<int> { 3, 5, 8 };\nint total = 0;\n\n\
+                        foreach (var valor in datos)\n{\n    total += valor\n}\n\n\
+                        Console.WriteLine($\"Total: {total * 1.5}\");\n\n\
+                        record Punto(int X, int Y)\n{\n\
+                        \x20   public double Norma() => Math.Sqrt(X * X + Y * Y);\n}\n";
+            workspace.code = code.into();
+            ui.observe(app);
+            app.apply_outcome(
+                id,
+                code,
+                RunOutcome {
+                    status: AttemptStatus::Failed,
+                    sdk_version: Some("10.0.100".into()),
+                    compile_ok: Some(false),
+                    tests_passed: 0,
+                    tests_total: 3,
+                    duration_ms: 940,
+                    executions: vec![ExecutionResult {
+                        phase: ExecutionPhase::Build,
+                        command: "dotnet build".into(),
+                        exit_code: Some(1),
+                        stdout: "/tmp/x/Program.cs(9,19): error CS1002: Se esperaba ;\n\
+                                 /tmp/x/Program.cs(4,5): warning CS0219: Variable sin usar\n"
+                            .into(),
+                        stderr: String::new(),
+                        duration_ms: 940,
+                    }],
+                    cases: Vec::new(),
+                },
+            )
+            .unwrap();
+            // Una selección, para revisar su contraste sobre el código.
+            let editor = ui.editor.as_mut().unwrap();
+            for _ in 0..3 {
+                editor.handle_key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+            }
+            for _ in 0..14 {
+                editor.handle_key(KeyEvent::new(KeyCode::Right, KeyModifiers::SHIFT));
+            }
         }),
         ("lesson", |app, _| {
             app.refresh_code_lab().unwrap();
