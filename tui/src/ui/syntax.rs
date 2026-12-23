@@ -659,10 +659,11 @@ pub fn highlight(
                 number
             } else if lang.builtin_types().contains(&word.as_str()) {
                 kind
-            } else if next_non_space(&chars, index) == Some('(') && !after_new(&chars, start) {
+            } else if next_non_space(&chars, index) == Some('(') && !names_a_type(&chars, start) {
                 function
             } else if word.chars().next().is_some_and(char::is_uppercase)
                 && !matches!(lang, Lang::Shell | Lang::Sql | Lang::Json)
+                && !(lang == Lang::CSharp && is_member_or_short_name(&chars, start, index))
             {
                 kind
             } else if lang == Lang::Rust && chars.get(index) == Some(&'!') {
@@ -685,15 +686,22 @@ pub fn highlight(
     spans
 }
 
-/// `true` si la palabra que empieza en `start` sigue a `new`: `new Persona()`
-/// nombra un tipo, no una función.
-fn after_new(chars: &[char], start: usize) -> bool {
+/// Miembros (`Console.In`) y nombres de una letra (`int X`), que en C# van en
+/// mayúscula sin ser tipos. `T`, `K` y `V` suelen ser parámetros genéricos.
+fn is_member_or_short_name(chars: &[char], start: usize, end: usize) -> bool {
+    let member = start > 0 && chars[start - 1] == '.';
+    member || (end - start == 1 && !matches!(chars[start], 'T' | 'K' | 'V'))
+}
+
+/// `true` si la palabra que empieza en `start` sigue a `new`, `class`,
+/// `record` o `struct`: `new Persona()` nombra un tipo, no una función.
+fn names_a_type(chars: &[char], start: usize) -> bool {
     let before: String = chars[..start].iter().collect();
     let before = before.trim_end();
-    before.len() < start
-        && before
-            .strip_suffix("new")
-            .is_some_and(|rest| !rest.ends_with(|c: char| c.is_alphanumeric() || c == '_'))
+    let word = before
+        .rsplit(|c: char| !c.is_alphanumeric() && c != '_')
+        .next();
+    matches!(word, Some("new" | "class" | "record" | "struct"))
 }
 
 fn next_non_space(chars: &[char], from: usize) -> Option<char> {
@@ -783,6 +791,20 @@ mod tests {
             ("3", "number"),
             ("Sumar", "function"),
             ("1.5m", "number"),
+        ] {
+            assert_eq!(color_of(&spans, text), role, "{text}");
+        }
+
+        let spans = kinds(
+            "record Punto(int X, List<T> Y) { Console.In; }",
+            Lang::CSharp,
+        );
+        for (text, role) in [
+            ("Punto", "kind"),
+            ("T", "kind"),
+            (" X", "texto"),
+            ("Console", "kind"),
+            ("In", "texto"),
         ] {
             assert_eq!(color_of(&spans, text), role, "{text}");
         }
