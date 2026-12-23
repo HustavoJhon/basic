@@ -4,5 +4,5 @@ Notas de temas de aprendizaje y exploración.
 
 ## Secciones
 
-- [blockchain/](blockchain/): fundamentos y notas introductorias.
-- [latex/](latex/): composición tipográfica y documentación técnica.
+- [blockchain/](blockchain/): fundamentos, consenso, claves y un ejemplo práctico.
+- [latex/](latex/): documentos, fórmulas, imágenes y tablas.

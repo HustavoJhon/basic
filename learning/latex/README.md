@@ -56,3 +56,110 @@ pdflatex main.tex
 ```
 
 > Si el documento incluye referencias cruzadas, bibliografía, tabla de contenidos o índices, puede ser necesario compilar dos o tres veces para que se generen correctamente.
+
+Para que se encargue de esas repeticiones, usa `latexmk`:
+
+```bash
+latexmk -pdf main.tex
+```
+
+## 1.6 Estructura de un documento
+
+```tex
+\documentclass[12pt,a4paper]{article}
+\usepackage[spanish]{babel}
+\usepackage{amsmath}    % matemáticas
+\usepackage{graphicx}   % imágenes
+\usepackage{hyperref}   % enlaces
+
+\title{Mi informe}
+\author{Tu nombre}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+\section{Introducción}
+Texto con \textbf{negrita} y \emph{énfasis}.
+
+\subsection{Objetivos}
+Un párrafo nuevo se crea con una línea en blanco.
+\end{document}
+```
+
+Lo que va antes de `\begin{document}` se llama **preámbulo**.
+
+| Clase | Para |
+|---|---|
+| `article` | Trabajos y artículos |
+| `report` | Informes largos con capítulos |
+| `book` | Libros |
+| `beamer` | Presentaciones |
+
+## 1.7 Listas
+
+```tex
+\begin{itemize}      % con viñetas
+  \item Uno
+  \item Dos
+\end{itemize}
+
+\begin{enumerate}    % numerada
+  \item Primero
+  \item Segundo
+\end{enumerate}
+```
+
+## 1.8 Matemáticas
+
+```tex
+En el texto: $E = mc^2$.
+
+\begin{equation}
+  x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+  \label{eq:cuadratica}
+\end{equation}
+
+La ecuación~\eqref{eq:cuadratica} resuelve la cuadrática.
+```
+
+| Quiero | Escribo |
+|---|---|
+| Superíndice y subíndice | `x^{2}`, `x_{1}` |
+| Fracción | `\frac{a}{b}` |
+| Raíz | `\sqrt{x}` |
+| Sumatoria | `\sum_{i=1}^{n} i` |
+| Integral | `\int_{0}^{1} x \, dx` |
+
+## 1.9 Imágenes y tablas
+
+```tex
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{grafico.png}
+  \caption{Ventas por mes}
+  \label{fig:ventas}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{lr}
+    \hline
+    Producto & Precio \\
+    \hline
+    Libro    & 20 \\
+    \hline
+  \end{tabular}
+  \caption{Precios}
+\end{table}
+```
+
+Las figuras son flotantes: LaTeX decide su posición. Cítalas con
+`\ref{fig:ventas}` en vez de escribir «la imagen de abajo».
+
+## 1.10 Errores comunes
+
+- Los caracteres `% $ & # _ { }` son especiales: escríbelos con `\` delante.
+- `Undefined control sequence`: comando mal escrito o falta su paquete.
+- Aparece `??` en lugar de un número: compila otra vez o revisa la etiqueta.
