@@ -43,17 +43,14 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         0.0
     };
     let mut right = vec![Span::styled("tema ", theme.faint())];
-    right.extend(progress(ratio, 12, theme.purple, theme));
+    right.extend(progress(ratio, 12, theme.green, theme));
     right.push(Span::styled(
         format!(" {}/{}", stats.lessons_completed, stats.lessons),
         theme.muted(),
     ));
     let title_line = components::justify(
         vec![
-            Span::styled(
-                format!("{} ", glyph::LOCK),
-                Style::default().fg(theme.purple),
-            ),
+            Span::styled(format!("{} ", glyph::LOCK), Style::default().fg(theme.blue)),
             Span::styled(detail.title.clone(), theme.title()),
         ],
         if width >= 90 { right } else { Vec::new() },

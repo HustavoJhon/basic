@@ -112,7 +112,7 @@ fn code_lab_items(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         .iter()
         .map(|item| {
             let (kind, color) = match item.kind {
-                ItemType::Lesson => ("lección", theme.purple),
+                ItemType::Lesson => ("lección", theme.blue),
                 ItemType::Exercise => ("ejercicio", theme.aqua),
             };
             let status_color = if item.status.contains("repasar") {
@@ -158,7 +158,7 @@ fn code_lab_panel(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             "lecciones",
             stats.lessons_completed,
             stats.lessons,
-            theme.purple,
+            theme.blue,
         ),
         (
             "ejercicios",

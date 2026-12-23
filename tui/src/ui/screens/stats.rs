@@ -105,7 +105,7 @@ fn kpis(frame: &mut Frame, area: Rect, app: &App, theme: &Theme, breakpoint: Bre
             "Pomodoros",
             app.pomodoro_totals.1.to_string(),
             format!("{} esta semana", app.pomodoro_totals.0),
-            theme.red,
+            theme.fg,
         ),
         stat(
             "Ejercicios",
@@ -254,7 +254,7 @@ fn code_lab(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             "lecciones",
             stats.lessons_completed,
             stats.lessons,
-            theme.purple,
+            theme.blue,
         ),
         (
             "ejercicios",

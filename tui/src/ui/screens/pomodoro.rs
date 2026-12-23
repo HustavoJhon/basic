@@ -57,9 +57,9 @@ fn big_clock(clock: &str, color: Color) -> Vec<Line<'static>> {
 
 fn phase_color(phase: PomodoroPhase, theme: &Theme) -> Color {
     match phase {
-        PomodoroPhase::Focus => theme.red,
+        PomodoroPhase::Focus => theme.blue,
         PomodoroPhase::ShortBreak => theme.green,
-        PomodoroPhase::LongBreak => theme.aqua,
+        PomodoroPhase::LongBreak => theme.green,
     }
 }
 
@@ -77,7 +77,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
     let right = vec![
         Span::styled(
             format!("{} hoy", app.stats.pomodoros_today),
-            Style::default().fg(theme.red),
+            Style::default().fg(theme.green),
         ),
         Span::styled(
             format!(
@@ -177,11 +177,11 @@ fn timer(frame: &mut Frame, area: Rect, app: &App, color: Color, theme: &Theme) 
     let mut cycle = Vec::new();
     for index in 0..every {
         let (symbol, style) = if index < position {
-            (glyph::DOT, Style::default().fg(theme.red))
+            (glyph::DOT, Style::default().fg(theme.green))
         } else if index == position && pomodoro.phase == PomodoroPhase::Focus {
             (
                 if running { glyph::HALF } else { glyph::RING },
-                Style::default().fg(if running { theme.red } else { theme.muted }),
+                Style::default().fg(if running { theme.blue } else { theme.muted }),
             )
         } else {
             (glyph::RING, Style::default().fg(theme.border))

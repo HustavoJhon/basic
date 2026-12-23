@@ -119,7 +119,7 @@ fn summary(app: &App, theme: &Theme) -> [Stat; 4] {
     let mut dots: Vec<Span<'static>> = (0..every)
         .map(|index| {
             if index < done {
-                Span::styled(format!("{} ", glyph::DOT), theme.fg(theme.red))
+                Span::styled(format!("{} ", glyph::DOT), theme.fg(theme.green))
             } else {
                 Span::styled(format!("{} ", glyph::RING), theme.rule())
             }
@@ -149,7 +149,7 @@ fn summary(app: &App, theme: &Theme) -> [Stat; 4] {
             label: "Pomodoros",
             value: done.to_string(),
             detail: dots,
-            color: theme.red,
+            color: theme.fg,
         },
         Stat {
             label: "Por repasar",
@@ -205,7 +205,7 @@ fn draw_continue(
                     .find(|(item, _)| item.id == *id && kind_matches(item.kind, target))
                     .expect("elemento reciente");
                 let color = if matches!(target, QuickTarget::Lesson(_)) {
-                    theme.purple
+                    theme.blue
                 } else {
                     theme.aqua
                 };

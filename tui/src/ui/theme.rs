@@ -61,13 +61,13 @@ pub struct Theme {
     pub faint: Color,
     /// Foco, selección y elemento activo. Nada más.
     pub primary: Color,
-    /// Completado, correcto, actividad.
+    /// Completado, correcto, actividad y descansos.
     pub green: Color,
-    /// En curso, información, enlaces.
+    /// En curso: lecciones, concentración, ejecución. También enlaces.
     pub blue: Color,
     /// Práctica y código.
     pub aqua: Color,
-    /// Error, fallo, concentración.
+    /// Error y fallo.
     pub red: Color,
     /// Repaso espaciado.
     pub purple: Color,

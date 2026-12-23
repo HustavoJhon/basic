@@ -394,7 +394,7 @@ fn editor(
     if workspace.solution.is_some() {
         left.push(Span::styled(
             "  solución de referencia",
-            Style::default().fg(theme.purple),
+            Style::default().fg(theme.warning),
         ));
     }
     let (line, column) = code_editor.cursor_position();
@@ -566,7 +566,7 @@ fn output(
     if workspace.solution.is_some() {
         lines.push(Line::from(Span::styled(
             "La solución de referencia está en el editor; ejecutarla sí cuenta como intento.",
-            Style::default().fg(theme.purple),
+            Style::default().fg(theme.warning),
         )));
     }
 

@@ -66,7 +66,7 @@ pub fn top_bar(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     if app.pomodoro.session_id.is_some() || app.pomodoro.running {
         let color = match (app.pomodoro.running, app.pomodoro.phase) {
             (false, _) => theme.muted,
-            (true, PomodoroPhase::Focus) => theme.red,
+            (true, PomodoroPhase::Focus) => theme.blue,
             (true, _) => theme.green,
         };
         let symbol = if app.pomodoro.running {
@@ -112,7 +112,7 @@ pub fn status_bar(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme:
     let (mode, mode_bg) = if app.search_mode {
         ("BUSCAR", theme.blue)
     } else if app.screen == Screen::Exercise && ui.editing {
-        ("EDITAR", theme.green)
+        ("EDITAR", theme.aqua)
     } else {
         (keymap::mode_label(app.screen), theme.primary)
     };
@@ -401,8 +401,8 @@ pub fn palette(frame: &mut Frame, area: Rect, palette: &PaletteState, theme: &Th
             .map(|result| {
                 let (symbol, color) = match result.target {
                     QuickTarget::Screen(_) => (glyph::BRAND, theme.primary),
-                    QuickTarget::Document(_) => ("▪", theme.blue),
-                    QuickTarget::Lesson(_) => (glyph::LOCK, theme.purple),
+                    QuickTarget::Document(_) => ("▪", theme.muted),
+                    QuickTarget::Lesson(_) => (glyph::LOCK, theme.blue),
                     QuickTarget::Exercise(_) => (glyph::POINTER, theme.aqua),
                 };
                 Row::new(vec![
