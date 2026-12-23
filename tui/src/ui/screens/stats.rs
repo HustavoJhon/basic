@@ -4,7 +4,7 @@
 use chrono::{Datelike, Duration, Local};
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::{Color, Modifier, Style};
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
@@ -15,9 +15,10 @@ use crate::domain::format_duration;
 use super::widgets::{heat_legend, heatmap, longest_streak, page_header, weekly_seconds};
 use crate::ui::UiState;
 use crate::ui::components::{
-    self, Breakpoint, bar_chart, fit, meter, pad, pad_left, progress, section, take_top,
+    self, Breakpoint, STAT_HEIGHT, Stat, bar_chart, card, card_height, meter, pad, pad_left,
+    progress, stat_row, take_top,
 };
-use crate::ui::theme::{Theme, glyph, mix};
+use crate::ui::theme::{Theme, glyph};
 
 pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &Theme) {
     let breakpoint = Breakpoint::of(area.width);
@@ -36,15 +37,15 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
     let (kpi_area, body) = take_top(
         body,
         if breakpoint.at_least(Breakpoint::Compact) {
-            3
+            STAT_HEIGHT
         } else {
-            5
+            STAT_HEIGHT * 2
         },
     );
     kpis(frame, kpi_area, app, theme, breakpoint);
 
-    // Encabezado + meses + 7 días + leyenda; sin meses si falta altura.
-    let heat_height = if body.height >= 22 { 11 } else { 9 };
+    // Marco + meses + 7 días + leyenda; sin meses si falta altura.
+    let heat_height = card_height(if body.height >= 20 { 9 } else { 8 });
     let (heat_area, rest) = take_top(body, heat_height.min(body.height));
     activity(frame, heat_area, app, theme);
 
@@ -52,18 +53,23 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
         return;
     }
     if breakpoint.at_least(Breakpoint::Wide) {
-        let gap = 5;
+        let gap = 1;
         let column = (rest.width.saturating_sub(gap * 2)) / 3;
         let areas = [0, 1, 2].map(|index| Rect {
             x: rest.x + (column + gap) * index,
-            width: column,
+            // La última columna absorbe el resto de la división.
+            width: if index == 2 {
+                rest.width - (column + gap) * 2
+            } else {
+                column
+            },
             ..rest
         });
         weekly(frame, areas[0], app, theme);
         categories(frame, areas[1], app, theme);
         code_lab(frame, areas[2], app, theme);
     } else if breakpoint.at_least(Breakpoint::Compact) {
-        let (left, right) = components::split_columns(rest, 50, 4);
+        let (left, right) = components::split_columns(rest, 50, 1);
         weekly(frame, left, app, theme);
         code_lab(frame, right, app, theme);
     } else {
@@ -74,58 +80,64 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
 fn kpis(frame: &mut Frame, area: Rect, app: &App, theme: &Theme, breakpoint: Breakpoint) {
     let total: i64 = app.activity.iter().map(|day| day.study_seconds).sum();
     let lab = &app.code_lab.stats;
-    let items: Vec<(String, &str, Color)> = vec![
-        (format_duration(total), "estudiado", theme.green),
-        (app.pomodoro_totals.1.to_string(), "pomodoros", theme.red),
-        (
+    let average = total / app.activity.len().max(1) as i64;
+    let percent = |done: i32, total: i32| {
+        if total > 0 {
+            format!("{}% hecho", done * 100 / total)
+        } else {
+            "sin datos".to_string()
+        }
+    };
+    let stat = |label, value, detail: String, color| Stat {
+        label,
+        value,
+        detail: vec![Span::styled(detail, theme.faint())],
+        color,
+    };
+    let items = [
+        stat(
+            "Estudio",
+            format_duration(total),
+            format!("{} al día", format_duration(average)),
+            theme.primary,
+        ),
+        stat(
+            "Pomodoros",
+            app.pomodoro_totals.1.to_string(),
+            format!("{} esta semana", app.pomodoro_totals.0),
+            theme.red,
+        ),
+        stat(
+            "Ejercicios",
             format!("{}/{}", lab.exercises_solved, lab.exercises),
-            "ejercicios",
+            percent(lab.exercises_solved, lab.exercises),
             theme.aqua,
         ),
-        (
+        stat(
+            "Lecciones",
             format!("{}/{}", lab.lessons_completed, lab.lessons),
-            "lecciones",
+            percent(lab.lessons_completed, lab.lessons),
             theme.purple,
         ),
-        (
+        stat(
+            "Racha",
             format!("{} días", app.stats.streak_days),
-            "racha",
+            "seguidos".to_string(),
             theme.warning,
         ),
-        (
+        stat(
+            "Mejor racha",
             format!("{} días", longest_streak(&app.activity)),
-            "mejor racha",
-            theme.muted,
+            "último año".to_string(),
+            theme.green,
         ),
     ];
-    let per_row = if breakpoint.at_least(Breakpoint::Compact) {
-        6
+    if breakpoint.at_least(Breakpoint::Compact) {
+        stat_row(frame, area, theme, &items);
     } else {
-        3
-    };
-    let column = (area.width / per_row as u16).max(1);
-    for (index, (value, label, color)) in items.iter().enumerate() {
-        let row = index / per_row;
-        let col = index % per_row;
-        let cell = Rect {
-            x: area.x + column * col as u16,
-            y: area.y + row as u16 * 2,
-            width: column.saturating_sub(2),
-            height: 2,
-        };
-        if cell.bottom() > area.bottom() {
-            break;
-        }
-        frame.render_widget(
-            Paragraph::new(vec![
-                Line::from(Span::styled(
-                    fit(value, cell.width as usize),
-                    Style::default().fg(*color).add_modifier(Modifier::BOLD),
-                )),
-                Line::from(Span::styled(fit(label, cell.width as usize), theme.faint())),
-            ]),
-            cell,
-        );
+        let (top, bottom) = take_top(area, STAT_HEIGHT);
+        stat_row(frame, top, theme, &items[..3]);
+        stat_row(frame, bottom, theme, &items[3..]);
     }
 }
 
@@ -136,7 +148,7 @@ fn activity(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         .map(|day| format_duration(day.study_seconds))
         .unwrap_or_default();
     let meta = format!("hoy {today}");
-    let body = section(frame, area, theme, "Actividad", &meta, false);
+    let body = card(frame, area, theme, "Actividad", &meta, false);
     let (map, legend) = components::take_bottom(body, 1);
     let cell = if map.width >= 60 { 2 } else { 1 };
     heatmap(frame, map, theme, &app.activity, cell, true);
@@ -152,11 +164,11 @@ fn weekly(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let this_week = values.last().copied().unwrap_or(0);
     let average = values.iter().sum::<i64>() / weeks as i64;
     let meta = format!(
-        "{} esta semana · media {}",
+        "{} · media {}",
         format_duration(this_week),
         format_duration(average)
     );
-    let body = section(frame, area, theme, "Evolución semanal", &meta, false);
+    let body = card(frame, area, theme, "Evolución semanal", &meta, false);
     let today = Local::now().date_naive();
     let monday = today - Duration::days(today.weekday().num_days_from_monday() as i64);
     let labels: Vec<String> = (0..weeks)
@@ -172,10 +184,10 @@ fn weekly(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         .collect();
     let minutes: Vec<i64> = values.iter().map(|seconds| seconds / 60).collect();
     let chart = Rect {
-        height: body.height.min(7),
+        height: body.height.min(12),
         ..body
     };
-    let bar_width = ((chart.width / weeks as u16).saturating_sub(2)).clamp(1, 2);
+    let bar_width = ((chart.width / weeks as u16).saturating_sub(1)).clamp(1, 4);
     bar_chart(
         frame,
         chart,
@@ -189,7 +201,7 @@ fn weekly(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 }
 
 fn categories(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    let body = section(frame, area, theme, "Por categoría", "documentos", false);
+    let body = card(frame, area, theme, "Por categoría", "documentos", false);
     let max = app
         .stats
         .categories
@@ -212,7 +224,7 @@ fn categories(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             spans.extend(meter(
                 *count as f64 / max as f64,
                 bar_width,
-                mix(theme.blue, theme.bg, 0.8),
+                theme.chart,
                 theme,
             ));
             spans.push(Span::styled(pad_left(&count.to_string(), 4), theme.text()));
@@ -225,10 +237,10 @@ fn categories(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 fn code_lab(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let stats = &app.code_lab.stats;
     let meta = format!("{} en el lab", format_duration(stats.seconds_spent));
-    let body = section(frame, area, theme, "Code Lab", &meta, false);
+    let body = card(frame, area, theme, "Code Lab", &meta, false);
     let width = body.width as usize;
     let label = 12;
-    let bar = width.saturating_sub(label + 8).clamp(4, 30);
+    let bar = width.saturating_sub(label + 8).max(4);
     let ratio = |done: i32, total: i32| {
         if total > 0 {
             done as f64 / total as f64
@@ -269,7 +281,9 @@ fn code_lab(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             Style::default().fg(theme.purple),
         ),
     ]));
-    lines.push(Line::from(""));
+    if body.height >= 9 {
+        lines.push(Line::from(""));
+    }
     let day = if app.code_lab.daily.day.is_empty() {
         String::new()
     } else {
