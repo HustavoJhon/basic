@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::env;
 use std::fmt;
 use std::fs;
@@ -8,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::BasicError;
 use crate::infra::fs::atomic_write;
 use crate::paths::{Paths, expand_tilde};
+use crate::technology::TechnologyId;
 
 /// Temas que se pueden elegir en `[ui] theme`; el primero es el predeterminado.
 pub const THEMES: [&str; 1] = ["gruvbox-dark"];
@@ -38,6 +40,7 @@ pub struct Config {
     pub pomodoro: PomodoroConfig,
     pub ui: UiConfig,
     pub code_lab: CodeLabConfig,
+    pub technologies: TechnologiesConfig,
 }
 
 impl Default for Config {
@@ -53,6 +56,7 @@ impl Default for Config {
             pomodoro: PomodoroConfig::default(),
             ui: UiConfig::default(),
             code_lab: CodeLabConfig::default(),
+            technologies: TechnologiesConfig::default(),
         }
     }
 }
@@ -188,6 +192,15 @@ impl Config {
                 "ui.theme «{}» no está disponible; se usa {}",
                 self.ui.theme, THEMES[0]
             ));
+        }
+        for (path, names) in &self.technologies.paths {
+            for name in names {
+                if TechnologyId::parse(name).is_none() {
+                    warnings.push(format!(
+                        "technologies.paths: «{name}» no es una tecnología conocida ({path}); se ignora"
+                    ));
+                }
+            }
         }
         warnings
     }
@@ -348,6 +361,36 @@ impl Default for CodeLabConfig {
     }
 }
 
+/// Asociaciones manuales entre notas y tecnologías.
+///
+/// Solo hacen falta cuando la detección no acierta. La ruta puede ser una
+/// nota o una carpeta; gana la más concreta. Una lista vacía desvincula.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct TechnologiesConfig {
+    pub paths: BTreeMap<String, Vec<String>>,
+}
+
+impl TechnologiesConfig {
+    /// Tecnologías fijadas para una ruta relativa al vault, si las hay.
+    pub fn for_path(&self, path: &str) -> Option<Vec<TechnologyId>> {
+        self.paths
+            .iter()
+            .filter(|(rule, _)| {
+                let rule = rule.trim_matches('/');
+                path.strip_prefix(rule)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+            })
+            .max_by_key(|(rule, _)| rule.trim_matches('/').len())
+            .map(|(_, names)| {
+                names
+                    .iter()
+                    .filter_map(|name| TechnologyId::parse(name))
+                    .collect()
+            })
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum IconSet {
@@ -483,6 +526,30 @@ mod tests {
                 .iter()
                 .any(|issue| issue.contains("daily_lessons"))
         );
+    }
+
+    #[test]
+    fn manual_technologies_use_the_most_specific_path() {
+        let config: Config = toml::from_str(
+            "[technologies.paths]\n\"notas\" = [\"rust\"]\n\"notas/web/\" = [\"JavaScript\", \"html\"]\n\"notas/web/diario.md\" = []\n\"x\" = [\"cobol\"]\n",
+        )
+        .unwrap();
+        let slugs = |path: &str| {
+            config
+                .technologies
+                .for_path(path)
+                .map(|ids| ids.iter().map(|id| id.slug()).collect::<Vec<_>>())
+        };
+        assert_eq!(slugs("notas/a.md"), Some(vec!["rust"]));
+        assert_eq!(
+            slugs("notas/web/a.md"),
+            Some(vec!["javascript", "html-css"])
+        );
+        assert_eq!(slugs("notas/web/diario.md"), Some(vec![]));
+        assert_eq!(slugs("notas-viejas/a.md"), None);
+        assert!(config.warnings().iter().any(|text| text.contains("cobol")));
+        let text = config.to_toml().unwrap();
+        assert!(toml::from_str::<Config>(&text).is_ok());
     }
 
     #[test]
