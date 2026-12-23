@@ -504,6 +504,15 @@ pub fn mark(id: TechnologyId, theme: &Theme, dim: bool) -> Span<'static> {
     Span::styled(format!("{:^5}", id.get().mark), style)
 }
 
+/// Marca de un lenguaje de Code Lab, que comparte identificador con su
+/// tecnología.
+pub fn mark_of(language: &str, theme: &Theme) -> Span<'static> {
+    match TechnologyId::parse(language) {
+        Some(id) => mark(id, theme, false),
+        None => Span::styled(format!("{language:^5}"), theme.muted()),
+    }
+}
+
 /// Ancho y alto de un logotipo en celdas.
 pub fn measure(id: TechnologyId, size: Size) -> (u16, u16) {
     let pixels = pixels(id, size);

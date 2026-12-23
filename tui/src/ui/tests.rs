@@ -53,7 +53,7 @@ fn code_lab_screen_lists_easy_exercises() {
 }
 
 #[test]
-fn difficulty_keys_switch_the_exercise_list() {
+fn difficulty_and_language_keys_filter_the_exercise_list() {
     let (_temp, mut app) = fixture();
     app.open_code_lab_screen().unwrap();
     let mut ui = UiState::default();
@@ -76,6 +76,11 @@ fn difficulty_keys_switch_the_exercise_list() {
     )
     .unwrap();
     assert_eq!(app.code_lab.difficulty, Difficulty::Hard);
+    let all = app.code_lab.exercises.len();
+    assert!(all > 1);
+    while app.code_lab.language != Some(technology("c#")) {
+        press(&mut app, &mut ui, KeyCode::Tab);
+    }
     assert_eq!(app.code_lab.exercises.len(), 1);
 }
 
@@ -276,6 +281,7 @@ fn reader_hides_the_backlink_and_navigates_with_c() {
 #[test]
 fn concept_review_screen_accepts_a_rating() {
     let (_temp, mut app) = fixture();
+    study_first_lesson(&mut app);
     app.open_concept_review_screen().unwrap();
     let first = app.code_lab.concepts[0].concept.clone();
     let mut ui = UiState::default();
@@ -303,6 +309,17 @@ fn technology(name: &str) -> crate::technology::TechnologyId {
 }
 
 /// Vault pequeño con dos tecnologías y una nota suelta.
+/// Abre una lección de Code Lab: sus conceptos entran en la cola de repaso.
+fn study_first_lesson(app: &mut App) {
+    let id = app
+        .shelf(technology("c#"))
+        .and_then(|shelf| shelf.lessons.first())
+        .map(|lesson| lesson.id)
+        .unwrap();
+    app.open_lesson(id).unwrap();
+    app.back().unwrap();
+}
+
 fn library_fixture() -> (TempDir, App) {
     let (temp, mut app) = fixture();
     let js = "development/javascript";
@@ -517,7 +534,7 @@ fn reader_shows_outline_and_moves_between_documents() {
 #[test]
 fn review_tabs_switch_between_notes_and_concepts() {
     let (_temp, mut app) = fixture();
-    app.refresh_code_lab().unwrap();
+    study_first_lesson(&mut app);
     app.set_screen(Screen::Review).unwrap();
     let mut ui = UiState::default();
     let rendered = render(120, 35, &app, &mut ui);
@@ -668,7 +685,7 @@ fn practice_and_documentation_are_linked_but_not_mixed() {
     let (_temp, mut app) = library_fixture();
     let mut ui = UiState::default();
     app.set_screen(Screen::Explore).unwrap();
-    app.open_technology(technology("js")).unwrap();
+    app.open_technology(technology("docker")).unwrap();
     press(&mut app, &mut ui, KeyCode::Char('x'));
     assert!(app.status.contains("no tiene ejercicios"));
 

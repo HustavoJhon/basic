@@ -6,16 +6,21 @@
 //! [`runner_for`], sin tocar el editor ni el progreso.
 
 mod csharp;
+mod javascript;
 mod process;
 mod workspace;
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+use std::time::Instant;
 
-use crate::code_lab::domain::{AttemptStatus, AttemptSummary, ExecutionResult, TestSpec};
+use crate::code_lab::domain::{
+    AttemptStatus, AttemptSummary, ExecutionPhase, ExecutionResult, TestSpec,
+};
 use crate::error::BasicError;
 
 pub use csharp::CSharpRunner;
+pub use javascript::JavaScriptRunner;
 pub use workspace::Workspace;
 
 /// Tiempo máximo por defecto para cada fase y caso de prueba.
@@ -99,13 +104,17 @@ impl RunOutcome {
 
     /// Líneas del código (desde 1) con errores de compilación, en orden.
     ///
-    /// Reconoce el formato `Archivo(línea,columna): error CÓDIGO: …`.
+    /// Reconoce `Archivo(línea,columna): error CÓDIGO: …`, de .NET, y
+    /// `ruta/main.js:línea`, de Node.js.
     pub fn compile_error_lines(&self) -> Vec<usize> {
         let mut lines: Vec<usize> = if self.compile_ok == Some(false) {
             self.first_error()
                 .unwrap_or("")
                 .lines()
                 .filter_map(|text| {
+                    if let Some((_, line)) = text.rsplit_once("main.js:") {
+                        return line.trim().parse().ok();
+                    }
                     let (location, _) = text.split_once("): error ")?;
                     let (_, position) = location.rsplit_once('(')?;
                     position.split(',').next()?.trim().parse().ok()
@@ -140,12 +149,102 @@ pub trait LanguageRunner: Send + Sync {
     fn run(&self, request: &RunRequest) -> Result<RunOutcome, BasicError>;
 }
 
+/// Ejecuta todos los casos y reúne el resultado. `execute` recibe el nombre
+/// de la fase y la entrada del caso.
+fn run_cases(
+    request: &RunRequest,
+    sdk_version: Option<String>,
+    mut executions: Vec<ExecutionResult>,
+    started: Instant,
+    mut execute: impl FnMut(&str, &str) -> Result<ExecutionResult, BasicError>,
+) -> Result<RunOutcome, BasicError> {
+    let mut cases = Vec::new();
+    for (index, case) in request.test_spec.cases.iter().enumerate() {
+        let execution = execute(&format!("case-{index:02}"), &case.input)?;
+        let actual = normalize_output(&execution.stdout);
+        let expected = normalize_output(&case.expected_output);
+        cases.push(CaseResult {
+            name: case.name.clone(),
+            passed: execution.succeeded() && actual == expected,
+            visible: case.visible,
+            expected,
+            actual,
+            duration_ms: execution.duration_ms,
+        });
+        executions.push(execution);
+    }
+    if cases.is_empty() {
+        executions.push(skipped(
+            ExecutionPhase::Test,
+            "la especificación no define casos de prueba",
+        ));
+    }
+    let passed = cases.iter().filter(|case| case.passed).count();
+    Ok(RunOutcome {
+        status: if !cases.is_empty() && passed == cases.len() {
+            AttemptStatus::Passed
+        } else {
+            AttemptStatus::Failed
+        },
+        sdk_version,
+        compile_ok: Some(true),
+        tests_passed: passed as i32,
+        tests_total: cases.len() as i32,
+        duration_ms: elapsed_ms(started.elapsed().as_millis()),
+        executions,
+        cases,
+    })
+}
+
+fn is_plausible_version(version: &str) -> bool {
+    !version.is_empty()
+        && version.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '.' | '-' | '+')
+        })
+}
+
+fn skipped(phase: ExecutionPhase, reason: &str) -> ExecutionResult {
+    ExecutionResult {
+        phase,
+        command: String::new(),
+        exit_code: None,
+        stdout: String::new(),
+        stderr: format!("Fase omitida: {reason}"),
+        duration_ms: 0,
+    }
+}
+
+fn failed_outcome(
+    sdk_version: Option<String>,
+    compile_ok: Option<bool>,
+    spec: &TestSpec,
+    executions: Vec<ExecutionResult>,
+    elapsed: u128,
+) -> RunOutcome {
+    RunOutcome {
+        status: AttemptStatus::Failed,
+        sdk_version,
+        compile_ok,
+        tests_passed: 0,
+        tests_total: spec.cases.len() as i32,
+        duration_ms: elapsed_ms(elapsed),
+        executions,
+        cases: Vec::new(),
+    }
+}
+
+fn elapsed_ms(elapsed: u128) -> u64 {
+    u64::try_from(elapsed).unwrap_or(u64::MAX)
+}
+
 static CSHARP: OnceLock<CSharpRunner> = OnceLock::new();
+static JAVASCRIPT: OnceLock<JavaScriptRunner> = OnceLock::new();
 
 /// Runner por defecto para el lenguaje indicado.
 pub fn runner_for(language: &str) -> Option<&'static dyn LanguageRunner> {
     match language {
         "csharp" => Some(CSHARP.get_or_init(CSharpRunner::new)),
+        "javascript" => Some(JAVASCRIPT.get_or_init(JavaScriptRunner::new)),
         _ => None,
     }
 }
@@ -186,6 +285,10 @@ mod tests {
             cases: Vec::new(),
         };
         assert_eq!(outcome.compile_error_lines(), vec![2, 7]);
+        outcome.executions[0].stdout.clear();
+        outcome.executions[0].stderr =
+            "/x/project/main.js:4\nlet = ;\n    ^\nSyntaxError: Unexpected token".into();
+        assert_eq!(outcome.compile_error_lines(), vec![4]);
         // Un fallo en los casos no es un error de compilación.
         outcome.compile_ok = Some(true);
         assert!(outcome.compile_error_lines().is_empty());
@@ -199,11 +302,11 @@ mod tests {
     }
 
     #[test]
-    fn only_csharp_is_registered_for_now() {
-        assert_eq!(
-            runner_for("csharp").expect("runner de C#").language_code(),
-            "csharp"
-        );
+    fn every_catalog_language_has_its_runner() {
+        for catalog in crate::code_lab::catalog::all_catalogs() {
+            let code = catalog.language.code;
+            assert_eq!(runner_for(code).expect(code).language_code(), code);
+        }
         assert!(runner_for("rust").is_none());
     }
 

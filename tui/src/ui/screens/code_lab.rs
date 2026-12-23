@@ -16,6 +16,7 @@ use crate::ui::components::{
     self, Breakpoint, Row, card, empty_state, fit, list, pad, pad_left, progress, split_columns,
     take_top, wrap,
 };
+use crate::ui::logos;
 use crate::ui::markdown;
 use crate::ui::theme::{Theme, glyph};
 
@@ -32,7 +33,12 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
     let stats = &app.code_lab.stats;
     let daily = &app.code_lab.daily;
     let subtitle = vec![
-        Span::styled("C#", Style::default().fg(theme.aqua)),
+        Span::styled(
+            app.code_lab
+                .language
+                .map_or("Todos los lenguajes", |id| id.name()),
+            Style::default().fg(theme.aqua),
+        ),
         Span::styled(format!(" {} ", glyph::SEP), theme.faint()),
         Span::styled(
             format!(
@@ -136,7 +142,12 @@ fn difficulty_tabs(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     frame.render_widget(
         Paragraph::new(components::justify(
             spans,
-            vec![Span::styled("←→ dificultad", theme.faint())],
+            vec![
+                Span::styled("←→ ", theme.key()),
+                Span::styled("dificultad  ", theme.faint()),
+                Span::styled("Tab ", theme.key()),
+                Span::styled("lenguaje", theme.faint()),
+            ],
             area.width as usize,
         )),
         area,
@@ -194,6 +205,8 @@ fn exercise_list(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
                     format!("{} ", status_glyph(status)),
                     Style::default().fg(theme.exercise_status(status)),
                 ),
+                logos::mark_of(&exercise.language, theme),
+                Span::raw(" "),
                 Span::styled(exercise.title.clone(), theme.text()),
             ])
             .right(right)

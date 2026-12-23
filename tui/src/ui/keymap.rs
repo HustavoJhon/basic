@@ -229,6 +229,7 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
         Screen::CodeLab => vec![
             Hint::new("Enter", "abrir"),
             Hint::new("←→", "dificultad"),
+            Hint::new("Tab", "lenguaje"),
             Hint::new("t", "documentación"),
             Hint::new("j/k", "mover"),
         ],

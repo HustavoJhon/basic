@@ -139,6 +139,8 @@ pub struct CodeLabState {
     pub concepts: Vec<ConceptReview>,
     pub concept_index: usize,
     pub difficulty: Difficulty,
+    /// Lenguaje visible; `None` muestra todos.
+    pub language: Option<TechnologyId>,
     pub selected: usize,
     pub workspace: Option<ExerciseWorkspace>,
     pub lesson: Option<LessonWorkspace>,
@@ -156,6 +158,7 @@ impl Default for CodeLabState {
             concepts: Vec::new(),
             concept_index: 0,
             difficulty: Difficulty::Easy,
+            language: None,
             selected: 0,
             workspace: None,
             lesson: None,
@@ -201,6 +204,7 @@ impl Pomodoro {
 /// Datos necesarios para crear una nota enlazada con un elemento de Code Lab.
 #[derive(Debug, Clone)]
 pub struct CodeLabNoteDraft {
+    pub language: String,
     pub item_type: NoteItemType,
     pub item_id: i64,
     pub title: String,
@@ -343,6 +347,7 @@ impl App {
             editor_request: None,
         };
         library::ensure(&mut app.database, &app.config.technologies)?;
+        CodeLabService::new(&mut app.database).seed()?;
         app.recover_pomodoro()?;
         app.reload()?;
         Ok(app)
@@ -763,7 +768,11 @@ impl App {
                     QuickResult {
                         target: QuickTarget::Exercise(exercise.id),
                         title: exercise.title.clone(),
-                        detail: format!("ejercicio · {}", exercise.difficulty.label()),
+                        detail: format!(
+                            "ejercicio · {} · {}",
+                            language_name(&exercise.language),
+                            exercise.difficulty.label()
+                        ),
                     },
                 ));
             }
@@ -898,8 +907,7 @@ impl App {
     pub fn refresh_code_lab(&mut self) -> Result<(), BasicError> {
         let lesson_target = self.config.code_lab.daily_lessons;
         let exercise_target = self.config.code_lab.daily_exercises;
-        let mut service = CodeLabService::new(&mut self.database);
-        service.seed()?;
+        let service = CodeLabService::new(&mut self.database);
         let all = service.exercises()?;
         let stats = service.stats()?;
         let daily = service.daily_progress(lesson_target, exercise_target)?;
@@ -912,7 +920,13 @@ impl App {
         }
         self.code_lab.exercises = all
             .into_iter()
-            .filter(|exercise| exercise.difficulty == self.code_lab.difficulty)
+            .filter(|exercise| {
+                exercise.difficulty == self.code_lab.difficulty
+                    && self
+                        .code_lab
+                        .language
+                        .is_none_or(|language| language.slug() == exercise.language)
+            })
             .collect();
         self.code_lab.progress = progress;
         self.code_lab.stats = stats;
@@ -951,6 +965,36 @@ impl App {
         self.code_lab.selected = 0;
         self.refresh_code_lab()?;
         self.status = format!("Dificultad: {}.", difficulty.label());
+        Ok(())
+    }
+
+    /// Lenguajes que tienen ejercicios, en el orden del registro.
+    pub fn lab_languages(&self) -> Vec<TechnologyId> {
+        self.library
+            .shelves
+            .iter()
+            .filter(|shelf| !shelf.exercises.is_empty())
+            .map(|shelf| shelf.id)
+            .collect()
+    }
+
+    /// Pasa al siguiente lenguaje; después del último, a todos.
+    pub fn cycle_lab_language(&mut self) -> Result<(), BasicError> {
+        let languages = self.lab_languages();
+        self.code_lab.language = match self.code_lab.language {
+            None => languages.first().copied(),
+            Some(current) => languages
+                .iter()
+                .skip_while(|id| **id != current)
+                .nth(1)
+                .copied(),
+        };
+        self.code_lab.selected = 0;
+        self.refresh_code_lab()?;
+        self.status = match self.code_lab.language {
+            Some(id) => format!("Ejercicios de {id}."),
+            None => "Ejercicios de todos los lenguajes.".to_string(),
+        };
         Ok(())
     }
 
@@ -1301,15 +1345,11 @@ impl App {
         item_type: NoteItemType,
         item_id: i64,
     ) -> Result<Option<String>, BasicError> {
-        Ok(
-            crate::code_lab::infra::note_link(
-                &self.database,
-                DEFAULT_LANGUAGE,
-                item_type,
-                item_id,
-            )?
-            .map(|link| link.note_path),
-        )
+        use crate::code_lab::infra::{item_language, note_link};
+        let Some(language) = item_language(&self.database, item_type, item_id)? else {
+            return Ok(None);
+        };
+        Ok(note_link(&self.database, &language, item_type, item_id)?.map(|link| link.note_path))
     }
 
     fn code_lab_note_draft(
@@ -1318,9 +1358,12 @@ impl App {
         item_id: i64,
     ) -> Result<CodeLabNoteDraft, BasicError> {
         let service = CodeLabService::new(&mut self.database);
-        let template = note_template(DEFAULT_LANGUAGE);
+        let language = service
+            .item_language(item_type, item_id)?
+            .unwrap_or_else(|| DEFAULT_LANGUAGE.to_string());
+        let template = note_template(&language);
         let marker = NoteBacklink {
-            language: DEFAULT_LANGUAGE.to_string(),
+            language: language.clone(),
             item_type,
             item_id,
         }
@@ -1343,7 +1386,7 @@ impl App {
                 (
                     lesson.title.clone(),
                     body,
-                    format!("code-lab/{}/{}.md", DEFAULT_LANGUAGE, lesson.slug),
+                    format!("code-lab/{language}/{}.md", lesson.slug),
                 )
             }
             NoteItemType::Exercise => {
@@ -1365,10 +1408,7 @@ impl App {
                 (
                     exercise.title.clone(),
                     body,
-                    format!(
-                        "code-lab/{}/ejercicio-{}.md",
-                        DEFAULT_LANGUAGE, exercise.slug
-                    ),
+                    format!("code-lab/{language}/ejercicio-{}.md", exercise.slug),
                 )
             }
             NoteItemType::Concept => {
@@ -1391,6 +1431,7 @@ impl App {
             }
         };
         Ok(CodeLabNoteDraft {
+            language,
             item_type,
             item_id,
             title,
@@ -1447,7 +1488,7 @@ impl App {
                 let document_id = catalog::document_by_path(&self.database, &created.relative)?
                     .map(|document| document.id);
                 let link = NoteLink {
-                    language: DEFAULT_LANGUAGE.to_string(),
+                    language: draft.language,
                     item_type: draft.item_type,
                     item_id: draft.item_id,
                     note_path: created.relative.clone(),
@@ -1637,6 +1678,11 @@ pub fn phase_seconds(config: &Config, phase: PomodoroPhase) -> i64 {
     minutes as i64 * 60
 }
 
+/// Nombre visible de un lenguaje de Code Lab.
+pub fn language_name(code: &str) -> &str {
+    TechnologyId::parse(code).map_or(code, |id| id.name())
+}
+
 fn note_target_error(kind: &str, id: i64) -> BasicError {
     BasicError::InvalidConfig {
         path: "code-lab/notes".into(),
@@ -1737,6 +1783,7 @@ mod tests {
     fn code_lab_lists_easy_exercises_and_opens_without_an_attempt() {
         let (_temp, config) = fixture();
         let mut app = App::new(config, Database::open_in_memory().unwrap()).unwrap();
+        app.code_lab.language = TechnologyId::parse("csharp");
         app.open_code_lab_screen().unwrap();
         assert_eq!(app.code_lab.exercises.len(), 3);
         assert!(
@@ -1758,6 +1805,7 @@ mod tests {
     fn code_lab_filters_all_difficulties() {
         let (_temp, config) = fixture();
         let mut app = App::new(config, Database::open_in_memory().unwrap()).unwrap();
+        app.code_lab.language = TechnologyId::parse("csharp");
         app.open_code_lab_screen().unwrap();
         assert_eq!(app.code_lab.exercises.len(), 3);
 
@@ -1773,7 +1821,19 @@ mod tests {
         app.set_difficulty(Difficulty::Hard).unwrap();
         assert_eq!(app.code_lab.exercises.len(), 1);
         assert_eq!(app.code_lab.exercises[0].slug, "frecuencias-palabras");
-        assert_eq!(app.code_lab.progress.len(), 6);
+
+        // Sin lenguaje elegido se ven todos.
+        app.cycle_lab_language().unwrap();
+        assert_eq!(app.code_lab.language, None);
+        assert!(app.code_lab.exercises.len() > 1);
+        app.cycle_lab_language().unwrap();
+        assert_eq!(app.code_lab.language, TechnologyId::parse("js"));
+        assert!(
+            app.code_lab
+                .exercises
+                .iter()
+                .all(|exercise| exercise.language == "javascript")
+        );
     }
 
     #[test]
@@ -1841,7 +1901,19 @@ mod tests {
                 );
             }
         }
-        assert_eq!(app.code_lab.progress.len(), 6);
+
+        // Sin lenguaje elegido se ven todos.
+        app.cycle_lab_language().unwrap();
+        assert_eq!(app.code_lab.language, None);
+        assert!(app.code_lab.exercises.len() > 1);
+        app.cycle_lab_language().unwrap();
+        assert_eq!(app.code_lab.language, TechnologyId::parse("js"));
+        assert!(
+            app.code_lab
+                .exercises
+                .iter()
+                .all(|exercise| exercise.language == "javascript")
+        );
     }
 
     #[test]
@@ -2034,6 +2106,8 @@ mod tests {
     fn rating_a_concept_advances_the_review_queue() {
         let (_temp, config) = fixture();
         let mut app = App::new(config, Database::open_in_memory().unwrap()).unwrap();
+        let lesson = CodeLabService::new(&mut app.database).lessons().unwrap()[0].id;
+        app.open_lesson(lesson).unwrap();
         app.open_concept_review_screen().unwrap();
         let total = app.code_lab.concepts.len();
         assert!(total > 0);

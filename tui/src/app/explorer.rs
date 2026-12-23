@@ -459,6 +459,7 @@ impl App {
             return Ok(());
         };
         self.code_lab.difficulty = difficulty;
+        self.code_lab.language = Some(id);
         self.set_screen(Screen::CodeLab)?;
         self.code_lab.selected = self
             .code_lab

@@ -550,13 +550,12 @@ mod tests {
         assert_eq!(csharp.documents, 0);
         assert!(!csharp.lessons.is_empty() && !csharp.exercises.is_empty());
         assert!(csharp.next_exercise().is_some());
-        assert!(
-            library
-                .shelves
-                .iter()
-                .filter(|shelf| shelf.has_lab())
-                .count()
-                == 1
-        );
+        let with_lab: Vec<&str> = library
+            .shelves
+            .iter()
+            .filter(|shelf| shelf.has_lab())
+            .map(|shelf| shelf.id.slug())
+            .collect();
+        assert_eq!(with_lab, ["javascript", "csharp"]);
     }
 }

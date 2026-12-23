@@ -4,12 +4,15 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use crate::code_lab::domain::{AttemptStatus, ExecutionPhase, ExecutionResult, TestSpec};
+use crate::code_lab::domain::{ExecutionPhase, ExecutionResult};
 use crate::error::BasicError;
 
 use super::process::{self, CommandSpec};
 use super::workspace::Workspace;
-use super::{CaseResult, Detection, LanguageRunner, RunOutcome, RunRequest, normalize_output};
+use super::{
+    Detection, LanguageRunner, RunOutcome, RunRequest, failed_outcome, is_plausible_version,
+    run_cases, skipped,
+};
 
 const LANGUAGE: &str = "csharp";
 const PROJECT_NAME: &str = "BasicRunner";
@@ -187,59 +190,15 @@ impl LanguageRunner for CSharpRunner {
             .join("Release")
             .join(&framework)
             .join(format!("{PROJECT_NAME}.dll"));
-        let mut cases = Vec::new();
-        let mut passed = 0;
-
-        for (index, case) in request.test_spec.cases.iter().enumerate() {
-            let label = format!("case-{index:02}");
-            let execution = self.execute(
+        run_cases(request, sdk_version, executions, started, |label, input| {
+            self.execute(
                 &workspace,
                 ExecutionPhase::Run,
-                &label,
+                label,
                 &[process::arg(&dll)],
-                Some(&case.input),
+                Some(input),
                 timeout,
-            )?;
-            executions.push(execution.clone());
-            let actual = normalize_output(&execution.stdout);
-            let expected = normalize_output(&case.expected_output);
-            let case_passed = execution.succeeded() && actual == expected;
-            if case_passed {
-                passed += 1;
-            }
-            cases.push(CaseResult {
-                name: case.name.clone(),
-                passed: case_passed,
-                visible: case.visible,
-                expected,
-                actual,
-                duration_ms: execution.duration_ms,
-            });
-        }
-
-        if cases.is_empty() {
-            executions.push(skipped(
-                ExecutionPhase::Test,
-                "la especificación no define casos de prueba",
-            ));
-        }
-
-        let tests_total = request.test_spec.cases.len() as i32;
-        let status = if !cases.is_empty() && passed == tests_total {
-            AttemptStatus::Passed
-        } else {
-            AttemptStatus::Failed
-        };
-
-        Ok(RunOutcome {
-            status,
-            sdk_version,
-            compile_ok: Some(true),
-            tests_passed: passed,
-            tests_total,
-            duration_ms: elapsed_ms(started.elapsed().as_millis()),
-            executions,
-            cases,
+            )
         })
     }
 }
@@ -298,52 +257,11 @@ fn target_framework(version: &str) -> Option<String> {
     Some(format!("net{major}.0"))
 }
 
-fn is_plausible_version(version: &str) -> bool {
-    !version.is_empty()
-        && version.chars().all(|character| {
-            character.is_ascii_alphanumeric() || matches!(character, '.' | '-' | '+')
-        })
-}
-
-fn skipped(phase: ExecutionPhase, reason: &str) -> ExecutionResult {
-    ExecutionResult {
-        phase,
-        command: String::new(),
-        exit_code: None,
-        stdout: String::new(),
-        stderr: format!("Fase omitida: {reason}"),
-        duration_ms: 0,
-    }
-}
-
-fn failed_outcome(
-    sdk_version: Option<String>,
-    compile_ok: Option<bool>,
-    spec: &TestSpec,
-    executions: Vec<ExecutionResult>,
-    elapsed: u128,
-) -> RunOutcome {
-    RunOutcome {
-        status: AttemptStatus::Failed,
-        sdk_version,
-        compile_ok,
-        tests_passed: 0,
-        tests_total: spec.cases.len() as i32,
-        duration_ms: elapsed_ms(elapsed),
-        executions,
-        cases: Vec::new(),
-    }
-}
-
-fn elapsed_ms(elapsed: u128) -> u64 {
-    u64::try_from(elapsed).unwrap_or(u64::MAX)
-}
-
 #[cfg(test)]
 mod tests {
     use tempfile::TempDir;
 
-    use crate::code_lab::domain::TestCase;
+    use crate::code_lab::domain::{AttemptStatus, TestCase, TestSpec};
 
     use super::*;
 

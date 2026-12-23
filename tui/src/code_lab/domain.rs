@@ -290,6 +290,13 @@ pub const CSHARP_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
     practice_heading: "Practica en C#",
 };
 
+pub const JAVASCRIPT_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
+    language: "javascript",
+    code_fence: "js",
+    concepts_heading: "Conceptos de JavaScript",
+    practice_heading: "Practica en JavaScript",
+};
+
 pub const GENERIC_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
     language: "generic",
     code_fence: "text",
@@ -299,10 +306,10 @@ pub const GENERIC_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
 
 /// Devuelve la plantilla del lenguaje, con una genérica como reserva.
 pub fn note_template(language: &str) -> NoteTemplate {
-    if language == DEFAULT_LANGUAGE {
-        CSHARP_NOTE_TEMPLATE
-    } else {
-        GENERIC_NOTE_TEMPLATE
+    match language {
+        DEFAULT_LANGUAGE => CSHARP_NOTE_TEMPLATE,
+        "javascript" => JAVASCRIPT_NOTE_TEMPLATE,
+        _ => GENERIC_NOTE_TEMPLATE,
     }
 }
 
@@ -946,6 +953,7 @@ mod tests {
         let csharp = note_template(DEFAULT_LANGUAGE);
         assert_eq!(csharp.code_fence, "csharp");
         assert_eq!(csharp.concepts_heading, "Conceptos de C#");
+        assert_eq!(note_template("javascript").code_fence, "js");
         assert_eq!(note_template("python").code_fence, "text");
     }
 

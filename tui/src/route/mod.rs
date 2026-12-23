@@ -239,6 +239,35 @@ mod tests {
     }
 
     #[test]
+    fn every_exercise_and_quiz_belongs_to_exactly_one_lesson() {
+        use crate::code_lab::catalog::all_catalogs;
+        for id in TechnologyId::all() {
+            let catalog = all_catalogs()
+                .into_iter()
+                .find(|catalog| catalog.language.code == id.slug());
+            let mut practice: Vec<&str> = LessonKey::all(id)
+                .flat_map(|key| key.spec().practice)
+                .copied()
+                .collect();
+            let mut quizzes: Vec<&str> = LessonKey::all(id)
+                .filter_map(|key| key.spec().lab)
+                .collect();
+            let (mut exercises, mut lessons) = catalog
+                .map(|catalog| {
+                    let slugs = catalog.exercises.iter().map(|exercise| exercise.slug);
+                    let lessons = catalog.lessons.iter().map(|lesson| lesson.slug);
+                    (slugs.collect::<Vec<_>>(), lessons.collect::<Vec<_>>())
+                })
+                .unwrap_or_default();
+            for list in [&mut practice, &mut quizzes, &mut exercises, &mut lessons] {
+                list.sort_unstable();
+            }
+            assert_eq!(practice, exercises, "{id}: ejercicios");
+            assert_eq!(quizzes, lessons, "{id}: lecciones de Code Lab");
+        }
+    }
+
+    #[test]
     fn numbers_follow_the_position_in_the_route() {
         let key = LessonKey::parse("javascript/const").unwrap();
         assert_eq!(key.module().slug, "variables");

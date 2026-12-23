@@ -4,10 +4,12 @@
 //! UI. La infraestructura las inserta de forma idempotente en SQLite.
 
 mod csharp;
+mod javascript;
 
 use crate::code_lab::domain::Difficulty;
 
 pub use csharp::{csharp_catalog, csharp_exercises};
+pub use javascript::javascript_catalog;
 
 /// Datos declarativos de un lenguaje.
 #[derive(Debug, Clone)]
@@ -97,5 +99,5 @@ pub struct CatalogSeed {
 
 /// Catálogos disponibles en esta versión.
 pub fn all_catalogs() -> Vec<CatalogSeed> {
-    vec![csharp_catalog()]
+    vec![csharp_catalog(), javascript_catalog()]
 }

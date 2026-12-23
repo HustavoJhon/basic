@@ -549,9 +549,9 @@ fn code_lab(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
         KeyCode::Char('G') => {
             app.code_lab.selected = app.code_lab.exercises.len().saturating_sub(1)
         }
+        KeyCode::Tab => app.cycle_lab_language()?,
         KeyCode::Enter => app.open_selected_exercise()?,
         KeyCode::Char('t') => {
-            // Hoy todo Code Lab es de un lenguaje; se toma del ejercicio.
             let id = app
                 .code_lab
                 .exercises

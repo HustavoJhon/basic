@@ -354,6 +354,43 @@ pub fn record_lesson_time(
     Ok(())
 }
 
+/// Acumula el tiempo dedicado a un ejercicio ya abierto.
+pub fn record_exercise_time(
+    database: &Database,
+    exercise_id: i64,
+    seconds: i64,
+) -> Result<(), BasicError> {
+    if seconds > 0 {
+        database.connection().execute(
+            "UPDATE code_lab_exercise_progress
+             SET seconds_spent = seconds_spent + ?1, updated_at = ?2
+             WHERE exercise_id = ?3",
+            rusqlite::params![seconds, unix_now(), exercise_id],
+        )?;
+    }
+    Ok(())
+}
+
+/// Lenguaje de una lección, un ejercicio o un concepto.
+pub fn item_language(
+    database: &Database,
+    item_type: NoteItemType,
+    item_id: i64,
+) -> Result<Option<String>, BasicError> {
+    let query = match item_type {
+        NoteItemType::Lesson => {
+            "SELECT p.language FROM code_lab_lessons l
+             JOIN code_lab_paths p ON p.id = l.path_id WHERE l.id = ?1"
+        }
+        NoteItemType::Exercise => "SELECT language FROM code_lab_exercises WHERE id = ?1",
+        NoteItemType::Concept => "SELECT language FROM code_lab_concept_review WHERE id = ?1",
+    };
+    Ok(database
+        .connection()
+        .query_row(query, [item_id], |row| row.get(0))
+        .optional()?)
+}
+
 /// Corrige un cuestionario y persiste el mejor resultado y el estado.
 pub fn submit_quiz(
     database: &mut Database,
@@ -537,7 +574,8 @@ pub fn record_attempt(
         "INSERT INTO code_lab_attempts
          (exercise_id, started_at, finished_at, duration_seconds, status,
           tests_passed, tests_total, compile_ok, language, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?2)",
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
+                 (SELECT language FROM code_lab_exercises WHERE id = ?1), ?2)",
         rusqlite::params![
             exercise_id,
             now - summary.duration_seconds(),
@@ -546,8 +584,7 @@ pub fn record_attempt(
             summary.status.as_str(),
             summary.tests_passed,
             summary.tests_total,
-            summary.compile_ok.map(i32::from),
-            crate::code_lab::domain::DEFAULT_LANGUAGE
+            summary.compile_ok.map(i32::from)
         ],
     )?;
     let attempt_id = transaction.last_insert_rowid();
@@ -599,9 +636,22 @@ pub fn record_attempt(
     Ok(attempt_id)
 }
 
+/// Condición de un concepto `c` pendiente en `?1`. Uno sin fecha solo cuenta
+/// si ya se ha trabajado: lo que no se ha estudiado no se puede repasar.
+const CONCEPT_DUE: &str = "(c.due_at <= ?1 OR (c.due_at IS NULL AND (
+    EXISTS (SELECT 1 FROM code_lab_lessons l
+            JOIN code_lab_paths r ON r.id = l.path_id
+            JOIN code_lab_lesson_progress p ON p.lesson_id = l.id
+            WHERE r.language = c.language AND p.status <> 'not_started'
+              AND EXISTS (SELECT 1 FROM json_each(l.concepts_json) WHERE value = c.concept))
+    OR EXISTS (SELECT 1 FROM code_lab_exercises e
+            JOIN code_lab_exercise_progress p ON p.exercise_id = e.id
+            WHERE e.language = c.language AND p.status <> 'not_started'
+              AND EXISTS (SELECT 1 FROM json_each(e.concepts_json) WHERE value = c.concept)))))";
+
 /// Resumen agregado de Code Lab para la TUI y la CLI.
 pub fn code_lab_stats(database: &Database, now: i64) -> Result<CodeLabStats, BasicError> {
-    Ok(database.connection().query_row(
+    let query = format!(
         "SELECT
             (SELECT count(*) FROM code_lab_languages),
             (SELECT count(*) FROM code_lab_paths),
@@ -613,45 +663,43 @@ pub fn code_lab_stats(database: &Database, now: i64) -> Result<CodeLabStats, Bas
             (SELECT count(*) FROM code_lab_attempts WHERE status = 'passed'),
             (SELECT COALESCE(sum(seconds_spent), 0) FROM code_lab_lesson_progress)
              + (SELECT COALESCE(sum(seconds_spent), 0) FROM code_lab_exercise_progress),
-            (SELECT count(*) FROM code_lab_concept_review
-             WHERE due_at IS NULL OR due_at <= ?1)",
-        [now],
-        |row| {
-            let count = |index: usize| -> Result<i32, rusqlite::Error> {
-                i32::try_from(row.get::<_, i64>(index)?).map_err(|_| {
-                    rusqlite::Error::InvalidColumnType(
-                        index,
-                        "count".to_string(),
-                        rusqlite::types::Type::Integer,
-                    )
-                })
-            };
-            Ok(CodeLabStats {
-                languages: count(0)?,
-                paths: count(1)?,
-                lessons: count(2)?,
-                lessons_completed: count(3)?,
-                exercises: count(4)?,
-                exercises_solved: count(5)?,
-                attempts: count(6)?,
-                attempts_passed: count(7)?,
-                seconds_spent: row.get(8)?,
-                concepts_due: count(9)?,
+            (SELECT count(*) FROM code_lab_concept_review c WHERE {CONCEPT_DUE})"
+    );
+    Ok(database.connection().query_row(&query, [now], |row| {
+        let count = |index: usize| -> Result<i32, rusqlite::Error> {
+            i32::try_from(row.get::<_, i64>(index)?).map_err(|_| {
+                rusqlite::Error::InvalidColumnType(
+                    index,
+                    "count".to_string(),
+                    rusqlite::types::Type::Integer,
+                )
             })
-        },
-    )?)
+        };
+        Ok(CodeLabStats {
+            languages: count(0)?,
+            paths: count(1)?,
+            lessons: count(2)?,
+            lessons_completed: count(3)?,
+            exercises: count(4)?,
+            exercises_solved: count(5)?,
+            attempts: count(6)?,
+            attempts_passed: count(7)?,
+            seconds_spent: row.get(8)?,
+            concepts_due: count(9)?,
+        })
+    })?)
 }
 
 /// Conceptos con repaso pendiente, ordenados por antigüedad.
 pub fn due_concepts(database: &Database, now: i64) -> Result<Vec<ConceptReview>, BasicError> {
-    let mut statement = database.connection().prepare(
+    let mut statement = database.connection().prepare(&format!(
         "SELECT id, language, concept, level, interval_days, ease_factor,
                 due_at, lapses, last_reviewed_at
-         FROM code_lab_concept_review
-         WHERE due_at IS NULL OR due_at <= ?1
+         FROM code_lab_concept_review c
+         WHERE {CONCEPT_DUE}
          ORDER BY due_at IS NULL DESC, due_at, concept
-         LIMIT 50",
-    )?;
+         LIMIT 50"
+    ))?;
     statement
         .query_map([now], row_to_concept)?
         .collect::<Result<Vec<_>, _>>()
@@ -1152,7 +1200,7 @@ mod tests {
         assert_eq!(first, second);
         assert_eq!(first.lessons, 5);
         assert_eq!(first.questions, 10);
-        assert_eq!(first.exercises, 6);
+        assert_eq!(first.exercises, 38);
         assert_eq!(list_lessons(&database, "csharp").unwrap().len(), 5);
         assert_eq!(list_exercises(&database, "csharp").unwrap().len(), 6);
     }
@@ -1301,17 +1349,50 @@ mod tests {
         assert_eq!(solved.attempts, 2);
         assert_eq!(solved.best_tests_passed, 4);
         assert!(solved.solved_at.is_some());
+        record_exercise_time(&database, id, 45).unwrap();
+        assert_eq!(exercise_progress(&database, id).unwrap().seconds_spent, 45);
     }
 
     #[test]
-    fn seed_prepares_concepts_and_aggregated_stats() {
-        let database = seeded();
+    fn attempts_keep_the_language_of_their_exercise() {
+        let mut database = seeded();
+        let id = list_exercises(&database, "javascript").unwrap()[0].id;
+        let failed = AttemptSummary {
+            status: AttemptStatus::Failed,
+            duration_ms: 1,
+            tests_passed: 0,
+            tests_total: 1,
+            compile_ok: Some(true),
+            executions: Vec::new(),
+        };
+        record_attempt(&mut database, id, "", &failed).unwrap();
+        let language: String = database
+            .connection()
+            .query_row("SELECT language FROM code_lab_attempts", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(language, "javascript");
+        assert_eq!(
+            item_language(&database, NoteItemType::Exercise, id).unwrap(),
+            Some(language)
+        );
+    }
+
+    #[test]
+    fn only_studied_concepts_are_due() {
+        let mut database = seeded();
         let now = crate::infra::catalog::unix_now();
+        assert!(due_concepts(&database, now).unwrap().is_empty());
+        assert_eq!(code_lab_stats(&database, now).unwrap().concepts_due, 0);
+
+        let lesson = first_lesson(&database);
+        open_lesson(&mut database, lesson).unwrap();
         let concepts = due_concepts(&database, now).unwrap();
         assert!(!concepts.is_empty());
         let stats = code_lab_stats(&database, now).unwrap();
         assert_eq!(stats.lessons, 5);
-        assert_eq!(stats.exercises, 6);
+        assert!(stats.exercises > 6);
         assert_eq!(stats.concepts_due, concepts.len() as i32);
         assert_eq!(stats.attempts, 0);
     }
@@ -1319,6 +1400,8 @@ mod tests {
     #[test]
     fn rating_a_concept_schedules_its_next_review() {
         let mut database = seeded();
+        let lesson = first_lesson(&database);
+        open_lesson(&mut database, lesson).unwrap();
         let concept =
             due_concepts(&database, crate::infra::catalog::unix_now()).unwrap()[0].clone();
         let now = crate::infra::catalog::unix_now();
