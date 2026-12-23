@@ -344,30 +344,65 @@ pub fn card(
     meta: &str,
     focused: bool,
 ) -> Rect {
-    if area.height < 4 || area.width < 20 {
+    if area.height < 3 || area.width < 20 {
         return section(frame, area, theme, title, meta, focused);
     }
-    let (border, title_style) = if focused {
-        (theme.accent(), theme.section_focused())
+    let title_style = if focused {
+        theme.section_focused()
     } else {
-        (theme.rule(), theme.section())
+        theme.section()
     };
     let title = fit(&title.to_uppercase(), area.width as usize - 6);
     // El título manda: los metadatos se recortan o desaparecen.
     let free = (area.width as usize).saturating_sub(text_width(&title) + 9);
+    let right = if !meta.is_empty() && free >= 6 {
+        vec![Span::styled(fit(meta, free), theme.muted())]
+    } else {
+        Vec::new()
+    };
+    panel(
+        frame,
+        area,
+        theme,
+        vec![Span::styled(title, title_style)],
+        right,
+        focused,
+    )
+}
+
+/// Marco de tarjeta con títulos ya compuestos. El izquierdo se recorta
+/// para no pisar al derecho. Devuelve el área interior.
+pub fn panel(
+    frame: &mut Frame,
+    area: Rect,
+    theme: &Theme,
+    left: Vec<Span<'static>>,
+    right: Vec<Span<'static>>,
+    focused: bool,
+) -> Rect {
+    let padded = |spans: Vec<Span<'static>>| {
+        let mut line = vec![Span::raw(" ")];
+        line.extend(spans);
+        line.push(Span::raw(" "));
+        Line::from(line)
+    };
+    let reserved = if right.is_empty() {
+        4
+    } else {
+        spans_width(&right) + 7
+    };
+    let left = fit_spans(left, (area.width as usize).saturating_sub(reserved));
     let mut block = Block::default()
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
-        .border_style(border)
-        .title(Line::from(Span::styled(format!(" {title} "), title_style)));
-    if !meta.is_empty() && free >= 6 {
-        block = block.title(
-            Line::from(Span::styled(
-                format!(" {} ", fit(meta, free)),
-                theme.muted(),
-            ))
-            .right_aligned(),
-        );
+        .border_style(if focused {
+            theme.accent()
+        } else {
+            theme.rule()
+        })
+        .title(padded(left));
+    if !right.is_empty() {
+        block = block.title(padded(right).right_aligned());
     }
     let inner = block.inner(area);
     frame.render_widget(block, area);
@@ -426,44 +461,6 @@ pub fn stat_row(frame: &mut Frame, area: Rect, theme: &Theme, stats: &[Stat]) {
             inner,
         );
     }
-}
-
-/// Encabezado con una línea fina hasta el borde: `TÍTULO ─────── meta`.
-pub fn section_rule(
-    frame: &mut Frame,
-    area: Rect,
-    theme: &Theme,
-    title: &str,
-    meta: &str,
-    focused: bool,
-) -> Rect {
-    if area.height == 0 {
-        return area;
-    }
-    let (header, body) = take_top(area, 1);
-    let width = header.width as usize;
-    let style = if focused {
-        theme.section_focused()
-    } else {
-        theme.section()
-    };
-    let title = title.to_uppercase();
-    let meta_width = if meta.is_empty() {
-        0
-    } else {
-        text_width(meta) + 2
-    };
-    let rule = width.saturating_sub(text_width(&title) + 1 + meta_width);
-    let mut spans = vec![
-        Span::styled(title, style),
-        Span::raw(" "),
-        Span::styled(glyph::HRULE.repeat(rule), theme.rule()),
-    ];
-    if !meta.is_empty() {
-        spans.push(Span::styled(format!(" {meta} "), theme.faint()));
-    }
-    frame.render_widget(Paragraph::new(Line::from(fit_spans(spans, width))), header);
-    body
 }
 
 // ── Indicadores ─────────────────────────────────────────────────────────
@@ -870,9 +867,9 @@ mod tests {
 
     #[test]
     fn card_without_room_falls_back_to_a_section() {
-        let (text, inner) = drawn_card(30, 3, "Hoy", "");
+        let (text, inner) = drawn_card(30, 2, "Hoy", "");
         assert!(text.starts_with("HOY"));
-        assert_eq!(inner, Rect::new(0, 1, 30, 2));
+        assert_eq!(inner, Rect::new(0, 1, 30, 1));
     }
 
     #[test]

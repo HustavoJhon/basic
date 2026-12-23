@@ -13,7 +13,7 @@ use crate::domain::format_duration;
 use super::widgets::{page_header, relative_day};
 use crate::ui::UiState;
 use crate::ui::components::{
-    self, Breakpoint, Row, empty_state, fit, list, pad, pad_left, progress, section, split_columns,
+    self, Breakpoint, Row, card, empty_state, fit, list, pad, pad_left, progress, split_columns,
     take_top, wrap,
 };
 use crate::ui::markdown;
@@ -97,7 +97,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
     }
     let wide = Breakpoint::of(area.width).at_least(Breakpoint::Compact);
     let (list_area, detail_area) = if wide {
-        let (left, right) = split_columns(body, 54, 5);
+        let (left, right) = split_columns(body, 54, 1);
         (left, Some(right))
     } else {
         (body, None)
@@ -156,7 +156,7 @@ fn exercise_list(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         })
         .count();
     let meta = format!("{solved}/{} resueltos", app.code_lab.exercises.len());
-    let body = section(frame, area, theme, "Ejercicios", &meta, true);
+    let body = card(frame, area, theme, "Ejercicios", &meta, true);
     let wide = body.width >= 56;
     let rows = app
         .code_lab
@@ -203,7 +203,7 @@ fn exercise_list(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 }
 
 fn detail(frame: &mut Frame, area: Rect, app: &App, exercise: &Exercise, theme: &Theme) {
-    let body = section(frame, area, theme, "Ficha", "", false);
+    let body = card(frame, area, theme, "Ficha", "", false);
     let width = body.width as usize;
     let mut lines = Vec::new();
     for line in wrap(&exercise.title, width) {

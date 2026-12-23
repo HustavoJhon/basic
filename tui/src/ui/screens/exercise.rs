@@ -13,7 +13,7 @@ use crate::code_lab::domain::{Exercise, NoteItemType};
 
 use super::code_lab::status_glyph;
 use crate::ui::components::{
-    self, Breakpoint, empty_state, fit, fit_spans, justify, pad, section_rule, take_bottom,
+    Breakpoint, card, card_height, empty_state, fit, fit_spans, justify, pad, panel, take_bottom,
     take_top, text_width, wrap,
 };
 use crate::ui::markdown;
@@ -51,7 +51,8 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
             .max(8)
             .min(body.height.saturating_sub(6))
     } else {
-        3
+        // Una fila, más el aviso cuando se ha revelado la solución.
+        card_height(1 + u16::from(workspace.solution.is_some()))
     };
 
     if !breakpoint.at_least(Breakpoint::Compact) {
@@ -78,20 +79,11 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         ..top
     };
     let editor_area = Rect {
-        x: top.x + left_width + 3,
-        width: top.width.saturating_sub(left_width + 3),
+        x: top.x + left_width + 1,
+        width: top.width.saturating_sub(left_width + 1),
         ..top
     };
     problem(frame, problem_area, app, workspace, ui, theme);
-    components::vrule(
-        frame,
-        Rect {
-            x: top.x + left_width + 1,
-            width: 1,
-            ..top
-        },
-        theme,
-    );
     editor(frame, editor_area, workspace, ui, theme);
     output(frame, output_area, app, workspace, ui, theme);
 }
@@ -187,6 +179,7 @@ fn problem(
     theme: &Theme,
 ) {
     let focused = ui.exercise_pane == ExercisePane::Problem && !ui.editing;
+    let area = card(frame, area, theme, "Enunciado", "", focused);
     let lines = problem_lines(app, &workspace.exercise, ui, theme, area.width, focused);
     let scrollable = lines.len() > area.height as usize;
     // Si hay más contenido, la última fila indica cuánto queda.
@@ -246,8 +239,7 @@ fn problem_lines(
 ) -> Vec<Line<'static>> {
     let text_width = width as usize;
     let block = Style::default().fg(theme.fg).bg(theme.surface);
-    let mut lines = vec![heading("Enunciado", "", focused, theme)];
-    lines.extend(markdown::render(&exercise.description_md, theme, width).lines);
+    let mut lines = markdown::render(&exercise.description_md, theme, width).lines;
     lines.push(Line::from(""));
 
     if !exercise.examples.is_empty() {
@@ -378,9 +370,8 @@ fn editor(
     theme: &Theme,
 ) {
     let focused = ui.exercise_pane == ExercisePane::Editor;
-    let (header, body) = take_top(area, 1);
     let Some(code_editor) = &ui.editor else {
-        empty_state(frame, body, theme, "Preparando el editor…", "");
+        empty_state(frame, area, theme, "Preparando el editor…", "");
         return;
     };
     let mut left = vec![
@@ -411,10 +402,7 @@ fn editor(
         format!("Ln {line}, Col {column}"),
         theme.faint(),
     )];
-    frame.render_widget(
-        Paragraph::new(justify(left, right, header.width as usize)),
-        header,
-    );
+    let body = panel(frame, area, theme, left, right, focused);
     code_editor.render(frame, body, focused, ui.editing && focused);
 }
 
@@ -437,7 +425,7 @@ fn output(
     } else {
         "o expandir"
     };
-    let body = section_rule(frame, area, theme, "Salida", toggle, focused);
+    let body = card(frame, area, theme, "Salida", toggle, focused);
     let width = body.width as usize;
 
     let mut lines: Vec<Line<'static>> = Vec::new();

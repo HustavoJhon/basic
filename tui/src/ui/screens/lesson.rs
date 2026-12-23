@@ -13,7 +13,7 @@ use crate::domain::format_duration;
 
 use super::widgets::relative_day;
 use crate::ui::components::{
-    self, Breakpoint, empty_state, fit, fit_spans, progress, rows, section, split_columns,
+    self, Breakpoint, card, empty_state, fit, fit_spans, progress, rows, split_columns,
     take_bottom, take_top, wrap,
 };
 use crate::ui::markdown;
@@ -90,7 +90,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
 
     let wide = Breakpoint::of(area.width).at_least(Breakpoint::Compact);
     let (content_area, quiz_area) = if wide {
-        split_columns(body, 58, 4)
+        split_columns(body, 58, 1)
     } else {
         let [top, bottom] = rows(
             body,
@@ -99,30 +99,12 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
                 ratatui::layout::Constraint::Percentage(50),
             ],
         );
-        (
-            top,
-            Rect {
-                y: bottom.y + 1,
-                height: bottom.height.saturating_sub(1),
-                ..bottom
-            },
-        )
+        (top, bottom)
     };
-    if wide {
-        components::vrule(
-            frame,
-            Rect {
-                x: content_area.right() + 2,
-                width: 1,
-                ..content_area
-            },
-            theme,
-        );
-    }
 
     // Contenido.
     let content_focused = ui.lesson_pane == LessonPane::Content;
-    let content_body = section(
+    let content_body = card(
         frame,
         content_area,
         theme,
@@ -168,7 +150,7 @@ fn quiz(
         .count();
     let meta = format!("{answered}/{} respondidas", questions.len());
     let focused = ui.lesson_pane == LessonPane::Quiz;
-    let body = section(frame, area, theme, "Cuestionario", &meta, focused);
+    let body = card(frame, area, theme, "Cuestionario", &meta, focused);
     // En pantallas bajas el pie se reduce al estado para dejar sitio a las opciones.
     let footer_height = if body.height >= 16 { 4 } else { 2 };
     let (body, footer) = take_bottom(body, footer_height);
