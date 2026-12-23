@@ -38,8 +38,9 @@ Este repositorio es dos cosas a la vez:
 1. **Un vault de Markdown** (compatible con Obsidian) donde guardo apuntes de
    arquitectura, desarrollo, Linux, herramientas y aprendizaje en general.
 2. **BASIC**, una aplicación de terminal escrita en Rust que indexa ese vault,
-   ofrece búsqueda, repaso espaciado, Pomodoro, estadísticas y un laboratorio
-   de código (Code Lab) con ejercicios reales de C#.
+   lo convierte en rutas de aprendizaje ordenadas por tecnología y ofrece búsqueda,
+   repaso espaciado, Pomodoro, progreso y un laboratorio de código (Code Lab)
+   con ejercicios reales de JavaScript y C#.
 
 El principio central es simple: **Markdown es la fuente de verdad; SQLite es
 solo un índice y un registro de estado**. La aplicación nunca reescribe una
@@ -65,7 +66,7 @@ interfaz: `basic doctor --strict`.
 
 ## Qué incluye
 
-### BASIC TUI (F2–F26)
+### BASIC TUI (F2–F27)
 
 - Interfaz Ratatui minimalista con tema Gruvbox Dark:
   barra de secciones, barra de estado contextual, búsqueda global, menú de acciones y
@@ -73,13 +74,16 @@ interfaz: `basic doctor --strict`.
 - Indexado incremental con FTS5 e insensible a acentos.
 - Explorador, búsqueda difusa y de contenido, visor Markdown y creación
   segura de notas.
-- Learning Mode, Pomodoro con persistencia y estadísticas con heatmap.
-- Repaso tipo SM-2 para notas y conceptos.
+- Rutas de aprendizaje para 17 tecnologías: módulos y lecciones numerados,
+  enlazados con los documentos que ya existen y con los huecos a la vista.
+- Progreso y dominio por tecnología, Pomodoro con persistencia y heatmap.
+- Repaso opcional tipo SM-2 para notas y conceptos.
 
 ### Code Lab
 
-- Catálogo declarativo de lecciones y ejercicios de C# con semilla idempotente.
-- Pantalla tipo IDE con editor resaltado, panel de salida plegable, borradores y ejecución síncrona con el SDK local
+- Ejercicios de JavaScript y C# vinculados a su lección, de fácil a difícil.
+- Catálogo declarativo con semilla idempotente.
+- Pantalla tipo IDE con editor resaltado, panel de salida plegable, borradores y ejecución síncrona con Node.js o el SDK de .NET local
   en un workspace temporal fuera del vault.
 - Casos de prueba visibles y ocultos, timeouts y solución solo bajo petición.
 - Dificultad, progreso de lecciones, intentos y conceptos con repaso SM-2.

@@ -5,11 +5,10 @@ Sistema personal de conocimiento y aprendizaje para la terminal.
 Markdown es la fuente de verdad; SQLite es índice y estado complementario.
 Las notas existentes nunca se reescriben automáticamente.
 
-> Estado: **F2–F26 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
-> explorador y búsqueda, visor Markdown, creación de notas, Learning Mode,
-> Pomodoro, estadísticas con heatmap y repaso tipo SM-2. Code Lab añade el
-> esquema v6, el dominio del lenguaje, el editor TUI reutilizable, el runner
-> síncrono de C#, lecciones con cuestionario, ejercicios con borradores e
+> Estado: **F2–F27 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
+> rutas de aprendizaje por tecnología, búsqueda, visor Markdown, creación de notas,
+> Pomodoro, progreso con heatmap y repaso tipo SM-2. Code Lab añade el editor TUI
+> reutilizable, los runners de JavaScript y C#, lecciones con cuestionario, ejercicios con borradores e
 > intentos, filtro por dificultad, repaso de conceptos, estadísticas propias,
 > notas Markdown enlazadas, objetivos diarios y exportación del progreso.
 
@@ -31,6 +30,8 @@ Para comprobar la instalación sin abrir la TUI: `basic doctor --strict`.
 - Rust estable (edición 2024, MSRV 1.89).
 - SQLite se compila embebido con `rusqlite` (`bundled`) e incluye FTS5; no hace
   falta instalarlo en el sistema.
+- Opcional, para ejecutar ejercicios de Code Lab: Node.js (JavaScript) o el SDK de
+  .NET 10 (C#).
 
 ## Instalación
 
@@ -62,9 +63,14 @@ basic new notas/idea --title "Idea" --no-index
 basic review                  # repasos pendientes
 basic review --json
 
+basic route                   # rutas de aprendizaje y su progreso
+basic route javascript        # módulos, lecciones y qué las documenta
+basic route --missing         # lecciones sin explicación
+basic route --json
+
 basic code-lab seed           # puebla lecciones y ejercicios
 basic code-lab seed --json
-basic code-lab lessons        # lista las lecciones de C#
+basic code-lab lessons        # lista las lecciones con cuestionario
 basic code-lab lessons --json
 basic code-lab stats           # progreso agregado de lecciones y ejercicios
 basic code-lab stats --json
@@ -107,42 +113,44 @@ el modo actual, los avisos y las acciones de la pantalla. Detalles en
 
 | Tecla | Acción |
 |---|---|
-| `1`–`7` | Inicio, Explorar, Aprender, Repasar, Code Lab, Pomodoro, Stats |
+| `1`–`4` | Inicio, Aprender, Code Lab, Progreso |
 | `H` / `L` | sección anterior / siguiente |
-| `Espacio` | menú de acciones (estilo which-key) |
-| `/` o `Ctrl+K` | búsqueda global de notas, lecciones, ejercicios y pantallas; en Explorar, filtra la pantalla |
+| `Espacio` | menú de acciones: repasos pendientes, documentos, Pomodoro, lección al azar… |
+| `/` o `Ctrl+K` | búsqueda global de notas, lecciones, ejercicios y pantallas; en Aprender, filtra la pantalla |
 | `Tab` | cambiar de panel dentro de la pantalla |
-| `←` `→` / `h` `l` | pestañas internas: modos, dificultad, notas/conceptos |
+| `←` `→` / `h` `l` | pestañas internas: ruta/material, dificultad, notas/conceptos |
 | `j` `k` `g` `G` `Enter` | mover, inicio, final, abrir |
 | `p` | iniciar o pausar el Pomodoro desde cualquier pantalla |
 | `n` | nueva nota (o nota enlazada en lecciones, conceptos y ejercicios) |
 | `?` | ayuda de la pantalla actual |
 | `Esc` / `q` | volver / salir (pide confirmación con un Pomodoro en marcha o cambios sin guardar) |
 
-En Repasar, Conceptos y Lecciones los dígitos `1`–`4` califican o responden
+En los repasos y los cuestionarios los dígitos `1`–`4` califican o responden
 (otra vez, difícil, bien, fácil); la barra inferior siempre lo indica.
 
 ### Por pantalla
 
 | Pantalla | Teclas propias |
 |---|---|
-| Inicio | `Enter` continúa la última lección, ejercicio o nota |
-| Explorar | flechas mover, `Enter` entrar, `/` buscar, `o` orden, `f` favorita, `c` continuar, `x` practicar, `a` todos los documentos |
-| Tecnología | `/` buscar, `s` estado, `d` nivel, `o` orden, `Tab` sección, `f` favorito, `c` continuar, `x` practicar |
+| Inicio | `Enter` continúa una ruta, un ejercicio o una nota |
+| Aprender | flechas mover, `Enter` entrar, `/` buscar, `o` orden, `f` favorita, `c` continuar, `x` practicar, `a` todos los documentos, `z` lección al azar |
+| Tecnología | `←` `→` ruta/material, `Enter` abrir, `Tab` módulo, `c` continuar, `x` practicar, `F` fijar |
+| Lección | `c` siguiente paso, `m` comprendida, `x` practicar, `r` repasar, `a` asociar documento, `[` `]` lección anterior/siguiente |
+| Material | `/` buscar, `a` asociar a una lección, `s` estado, `d` nivel, `o` orden, `Tab` sección, `f` favorito, `c` continuar, `x` practicar |
 | Todos los documentos | `Tab` categorías ↔ documentos, `/` filtrar |
-| Lector | `[` `]` documento anterior/siguiente, `s` estado, `f` favorito, `e` editor externo, `c` origen de Code Lab, `d`/`u` media página |
-| Aprender | `←` `→` modo |
+| Lector | `[` `]` documento anterior/siguiente, `s` estado, `f` favorito, `e` editor externo, `m` comprendida, `l` su lección, `x` practicar, `a` asociar, `c` seguir (u origen de Code Lab), `d`/`u` media página |
 | Repasar | `1`–`4` calificar, `Enter` leer la nota, `←` `→` notas/conceptos |
-| Code Lab | `←` `→` dificultad, `Enter` abrir |
+| Code Lab | `←` `→` dificultad, `Tab` lenguaje, `Enter` abrir, `e` su lección, `t` su tecnología |
 | Ejercicio | ver abajo |
-| Lección | `1`–`4` responder, `Enter` enviar, `Tab` contenido ↔ cuestionario |
+| Cuestionario | `1`–`4` responder, `Enter` enviar, `Tab` contenido ↔ cuestionario, `c` su lección |
+| Progreso | `←` `→` tecnologías/actividad, `Enter` abrir su ruta, `t` Pomodoro |
 | Pomodoro | `Espacio` iniciar/pausar, `s` saltar fase, `x` reiniciar (con confirmación) |
 
 ### Tamaños
 
 | Ancho | Experiencia |
 |---|---|
-| ≥ 150 | completa: índice del documento, tres columnas en Explorar |
+| ≥ 150 | completa: índice del documento, logotipos ampliados |
 | ≥ 110 | amplia: dos columnas |
 | ≥ 90 | compacta |
 | ≥ 70 | mínima, una columna |
@@ -168,8 +176,9 @@ vez que se solicite.
 
 ### Práctica en Code Lab
 
-Pulsa `5` para abrir los ejercicios de C# y `←`/`→` para cambiar entre fácil,
-medio y difícil. `Enter` abre el ejercicio en un pequeño IDE: enunciado a la
+Pulsa `3` para abrir los ejercicios, `←`/`→` para cambiar entre fácil, medio y
+difícil y `Tab` para elegir lenguaje. Desde una lección, `x` muestra solo los suyos,
+ordenados por dificultad. `Enter` abre el ejercicio en un pequeño IDE: enunciado a la
 izquierda (descripción, ejemplos, restricciones, conceptos, pistas y casos de
 prueba), editor con numeración y resaltado a la derecha y panel de salida
 plegable abajo. En terminales estrechas los tres paneles se muestran como
@@ -178,7 +187,7 @@ pestañas.
 El editor arranca en modo edición. `Esc` pasa a modo normal, donde `Tab`
 cambia de panel, `j`/`k` desplazan, `i` vuelve a editar, `r` ejecuta, `s`
 guarda, `o` pliega la salida, `h` muestra la siguiente pista, `v` la solución
-(con confirmación) y `n` la nota enlazada; otro `Esc` vuelve al catálogo. En
+(con confirmación), `c` sigue con la lección y `n` abre la nota enlazada; otro `Esc` vuelve al catálogo. En
 ambos modos funcionan `F5` o `Ctrl+Enter` (ejecutar), `Ctrl+S` (guardar), `F6`
 (salida), `Ctrl+V` y `Ctrl+N`. La salida muestra el veredicto, los tests
 superados, el tiempo, los errores de compilación resumidos y cada caso visible
@@ -189,19 +198,26 @@ Abrir un ejercicio no cuenta como intento. Cada ejecución registra un intento,
 sus trazas por fase y el mejor resultado; el tiempo de Code Lab se acumula por
 separado del Pomodoro.
 
-### Learning Mode, repaso y estadísticas
+### Rutas, repaso y progreso
 
-El modo «code lab» de Aprender muestra las lecciones en curso o a
-repasar y los ejercicios intentados o a repasar. `Enter` abre la lección con su
-cuestionario o el ejercicio con el editor. Una lección solo se completa cuando
-todas las respuestas son correctas; abrirla no la completa.
+En Aprender, cada tecnología tiene una ruta con módulos y lecciones numerados. Una
+lección reúne los documentos del vault que la explican, sus ejercicios y un repaso
+opcional; `c` lleva siempre al siguiente paso. Se completa cuando la explicación
+está marcada como comprendida (`m`), el cuestionario superado y los ejercicios
+fáciles resueltos: abrirla no la completa. Las lecciones sin documentos se muestran
+como «sin contenido». Detalles en
+[`docs/design/F27-learning-routes.md`](../docs/design/F27-learning-routes.md).
 
-Los conceptos de lecciones y ejercicios se registran automáticamente en una
-cola de repaso. En Repasar (`4`), pulsa `→` para ver el concepto actual, califícalo con `1`–`4` y
-el siguiente se programa con la misma curva SM-2 que el repaso de notas. El
-tiempo de repaso no se añade al Pomodoro.
+Para fijar la lección de un documento pulsa `a` o declárala en su frontmatter con
+`lesson: javascript/const`.
 
-La pantalla de estadísticas muestra, junto al heatmap, las lecciones
+Los conceptos de lecciones y ejercicios entran en la cola de repaso cuando se
+empiezan a trabajar. `Espacio` `r` abre los repasos pendientes; `←` `→` cambia entre
+notas y conceptos, y `1`–`4` califican con la misma curva SM-2. El tiempo de repaso
+no se añade al Pomodoro.
+
+Progreso muestra, por tecnología, módulos, lecciones, ejercicios, dominio, tiempo y
+repasos. En su pestaña de actividad están el heatmap, las lecciones de Code Lab
 completadas, los ejercicios resueltos, los intentos superados, los conceptos
 pendientes, el tiempo acumulado en Code Lab y los objetivos del día. Los
 objetivos se configuran en `config.toml`:
@@ -420,6 +436,7 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F24 | Tema Sentry, tarjetas y selección de tema |
 | F25 | Sistema de temas Gruvbox y resaltado de código |
 | F26 | Biblioteca visual de tecnologías (esquema v6) |
+| F27 | Rutas de aprendizaje y Code Lab integrado, con JavaScript (esquema v7) |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).
@@ -440,8 +457,8 @@ src/
 ├── domain.rs          # modelos, SM-2, actividad y formato
 ├── error.rs           # errores tipados
 ├── app.rs             # estado, acciones y prompts (sin Ratatui)
-├── ui.rs              # pantallas Ratatui, eventos y tema Gruvbox
-├── ui/markdown.rs     # Markdown a líneas de Ratatui
+├── app/               # catálogo de tecnologías y estudio de lecciones
+├── ui/                # pantallas Ratatui, atajos, Markdown y tema Gruvbox
 ├── infra/
 │   ├── markdown.rs    # metadatos, etiquetas, enlaces y excerpt
 │   ├── index.rs       # escaneo, upsert, FTS, tags y enlaces
@@ -449,6 +466,8 @@ src/
 │   ├── notes.rs       # creación de notas con frontmatter
 │   ├── sqlite.rs      # apertura, migraciones y conexión
 │   └── fs.rs          # escritura atómica
+├── technology/        # registro, clasificación y biblioteca
+├── route/             # planes de estudio, estado de las lecciones y enlaces
 └── code_lab/
     ├── domain.rs      # catálogo, progreso, notas y plantillas
     ├── app.rs         # servicios: seed, lecciones, intentos, repaso, informe

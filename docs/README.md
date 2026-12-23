@@ -23,3 +23,4 @@ La carpeta [`design/`](design/) contiene auditorías y notas por fase:
 - [F24-sentry-theme.md](design/F24-sentry-theme.md): tema Sentry y tarjetas (sustituido).
 - [F25-gruvbox-theme.md](design/F25-gruvbox-theme.md): sistema de temas Gruvbox.
 - [F26-technology-library.md](design/F26-technology-library.md): biblioteca visual de tecnologías.
+- [F27-learning-routes.md](design/F27-learning-routes.md): rutas de aprendizaje y Code Lab integrado.
