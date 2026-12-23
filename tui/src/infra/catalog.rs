@@ -417,6 +417,17 @@ pub fn set_status(
     Ok(())
 }
 
+/// Segundos de concentración completados por documento.
+pub fn study_seconds_by_document(database: &Database) -> Result<Vec<(i64, i64)>, BasicError> {
+    let mut statement = database.connection().prepare(
+        "SELECT document_id, sum(actual_seconds) FROM pomodoro_sessions
+         WHERE phase = 'focus' AND status = 'completed' AND document_id IS NOT NULL
+         GROUP BY document_id",
+    )?;
+    let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
 /// Aplica una calificación de repaso y registra el historial.
 pub fn record_review(
     database: &Database,

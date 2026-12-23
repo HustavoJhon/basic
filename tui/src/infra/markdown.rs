@@ -176,28 +176,62 @@ pub fn parse_document(raw: &str, relative_path: &str) -> ParsedDocument {
     }
 }
 
-/// Encabezados del documento, sin formato y en orden. Ignora los `#` que
-/// están dentro de bloques de código.
-pub fn headings(raw: &str) -> Vec<String> {
-    let (_, body) = split_frontmatter(raw);
-    let mut headings = Vec::new();
-    let mut current: Option<String> = None;
-    for event in Parser::new_ext(body, Options::all()) {
+/// Encabezado con su nivel y su posición en el cuerpo.
+struct Mark {
+    level: usize,
+    text: String,
+    start: usize,
+}
+
+fn marks(body: &str) -> Vec<Mark> {
+    let mut marks = Vec::new();
+    let mut current: Option<Mark> = None;
+    for (event, range) in Parser::new_ext(body, Options::all()).into_offset_iter() {
         match event {
-            Event::Start(Tag::Heading { .. }) => current = Some(String::new()),
+            Event::Start(Tag::Heading { level, .. }) => {
+                current = Some(Mark {
+                    level: level as usize,
+                    text: String::new(),
+                    start: range.start,
+                });
+            }
             Event::End(TagEnd::Heading(_)) => {
-                headings.extend(current.take().map(|text| text.trim().to_string()));
+                if let Some(mut mark) = current.take() {
+                    mark.text = mark.text.trim().to_string();
+                    marks.push(mark);
+                }
             }
             Event::Text(text) | Event::Code(text) => {
                 if let Some(current) = &mut current {
-                    current.push_str(&text);
+                    current.text.push_str(&text);
                 }
             }
             _ => {}
         }
     }
-    headings.retain(|heading| !heading.is_empty());
-    headings
+    marks.retain(|mark| !mark.text.is_empty());
+    marks
+}
+
+/// Encabezados de un documento, en orden y sin formato.
+pub fn headings(raw: &str) -> Vec<String> {
+    marks(split_frontmatter(raw).1)
+        .into_iter()
+        .map(|mark| mark.text)
+        .collect()
+}
+
+/// Texto de una sección con su encabezado, hasta el siguiente encabezado del
+/// mismo nivel o superior.
+pub fn section(raw: &str, heading: &str) -> Option<String> {
+    let body = split_frontmatter(raw).1;
+    let marks = marks(body);
+    let index = marks.iter().position(|mark| mark.text == heading)?;
+    let end = marks[index + 1..]
+        .iter()
+        .find(|mark| mark.level <= marks[index].level)
+        .map_or(body.len(), |mark| mark.start);
+    Some(body[marks[index].start..end].to_string())
 }
 
 /// Título de respaldo: nombre del archivo o carpeta para readmes.
@@ -378,6 +412,16 @@ fn truncate(value: &str, max_chars: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_section_ends_at_the_next_heading_of_its_level() {
+        let raw = "---\ntags: a\n---\n# T\n\n## `const`\n\nuno\n\n### Ejemplo\n\n```\n## no\n```\n\n## let\n\ndos\n";
+        let text = section(raw, "const").unwrap();
+        assert!(text.starts_with("## `const`") && text.contains("### Ejemplo"));
+        assert!(text.contains("## no") && !text.contains("dos"));
+        assert!(section(raw, "let").unwrap().ends_with("dos\n"));
+        assert_eq!(section(raw, "no"), None);
+    }
 
     #[test]
     fn classification_fields_are_read_from_the_frontmatter() {

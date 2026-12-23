@@ -371,6 +371,22 @@ pub fn record_exercise_time(
     Ok(())
 }
 
+/// Segundos dedicados a lecciones y ejercicios, por lenguaje.
+pub fn seconds_by_language(database: &Database) -> Result<Vec<(String, i64)>, BasicError> {
+    let mut statement = database.connection().prepare(
+        "SELECT language, sum(seconds) FROM (
+             SELECT e.language, p.seconds_spent AS seconds
+             FROM code_lab_exercise_progress p JOIN code_lab_exercises e ON e.id = p.exercise_id
+             UNION ALL
+             SELECT r.language, p.seconds_spent
+             FROM code_lab_lesson_progress p JOIN code_lab_lessons l ON l.id = p.lesson_id
+             JOIN code_lab_paths r ON r.id = l.path_id)
+         GROUP BY language",
+    )?;
+    let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
 /// Lenguaje de una lección, un ejercicio o un concepto.
 pub fn item_language(
     database: &Database,
@@ -1351,6 +1367,10 @@ mod tests {
         assert!(solved.solved_at.is_some());
         record_exercise_time(&database, id, 45).unwrap();
         assert_eq!(exercise_progress(&database, id).unwrap().seconds_spent, 45);
+        assert_eq!(
+            seconds_by_language(&database).unwrap(),
+            [("csharp".to_string(), 45)]
+        );
     }
 
     #[test]
