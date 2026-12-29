@@ -9,6 +9,8 @@ use ratatui::text::Span;
 
 use super::theme::Theme;
 
+mod markup;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lang {
     CSharp,
@@ -20,6 +22,8 @@ pub enum Lang {
     Sql,
     Json,
     CLike,
+    Html,
+    Css,
     Plain,
 }
 
@@ -37,6 +41,8 @@ impl Lang {
             "sql" | "sqlite" | "mysql" => Self::Sql,
             "json" | "jsonc" | "toml" | "yaml" | "yml" => Self::Json,
             "c" | "cpp" | "c++" | "h" | "java" | "go" | "kotlin" | "swift" | "dart" => Self::CLike,
+            "html" | "html-css" | "xml" | "svg" => Self::Html,
+            "css" => Self::Css,
             _ => Self::Plain,
         }
     }
@@ -316,7 +322,7 @@ impl Lang {
                 "float",
                 "long",
             ],
-            Self::Json | Self::Plain => &[],
+            Self::Json | Self::Html | Self::Css | Self::Plain => &[],
         }
     }
 
@@ -355,7 +361,7 @@ impl Lang {
             Self::Python | Self::Shell => &["#"],
             Self::Php => &["//", "#"],
             Self::Sql => &["--"],
-            Self::Json | Self::Plain => &[],
+            Self::Json | Self::Html | Self::Css | Self::Plain => &[],
             _ => &["//"],
         }
     }
@@ -377,6 +383,7 @@ impl Lang {
 pub struct LineState {
     in_block_comment: bool,
     open_string: Option<StringKind>,
+    markup: markup::State,
 }
 
 /// Formas de cadena que se distinguen al resaltar.
@@ -483,6 +490,9 @@ pub fn highlight(
 ) -> Vec<Span<'static>> {
     if lang == Lang::Plain {
         return vec![Span::styled(line.to_string(), base)];
+    }
+    if matches!(lang, Lang::Html | Lang::Css) {
+        return markup::highlight(line, lang, state, theme, base);
     }
     let colors = &theme.syntax;
     let comment = base.fg(colors.comment).add_modifier(Modifier::ITALIC);
@@ -891,6 +901,7 @@ mod tests {
         assert_eq!(Lang::from_name("csharp"), Lang::CSharp);
         assert_eq!(Lang::from_name("TypeScript"), Lang::JavaScript);
         assert_eq!(Lang::from_name("bash"), Lang::Shell);
+        assert_eq!(Lang::from_name("html-css"), Lang::Html);
         assert_eq!(Lang::from_name("desconocido"), Lang::Plain);
     }
 }
