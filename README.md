@@ -108,6 +108,8 @@ basic/
 ├── development/           # lenguajes y frameworks
 │   ├── api/               # diseño y consumo de APIs
 │   ├── javascript/        # JavaScript moderno (ES6+)
+│   ├── python/            # Python: fundamentos, colecciones y módulos
+│   ├── csharp/            # C#: POO, LINQ, asincronía y ASP.NET
 │   ├── php/               # ejercicios y plantillas en PHP
 │   └── rocketbot/         # automatización con Rocketbot
 ├── learning/              # tecnologías emergentes y especializadas
@@ -180,6 +182,8 @@ una tabla para elegir, principios SOLID y patrones de diseño.
 |---|---|
 | **API** | Estilos, diseño REST y autenticación |
 | **JavaScript** | Desde fundamentos hasta POO, asincronía y ejercicios (ES6+) |
+| **Python** | Fundamentos, colecciones, módulos, excepciones y pruebas |
+| **C#** | Fundamentos, POO, LINQ, asincronía y una API con ASP.NET |
 | **PHP** | Fundamentos, PDO y una plantilla web de práctica |
 | **Rocketbot** | Automatización de tareas y procesos |
 
