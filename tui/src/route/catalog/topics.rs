@@ -341,7 +341,7 @@ pub const SQL: &[ModuleSpec] = &[
 pub const HTML_CSS: &[ModuleSpec] = &[
     module(
         "fundamentos",
-        "HTML",
+        "HTML: el contenido",
         Fundamentals,
         &[
             lesson(
@@ -352,18 +352,88 @@ pub const HTML_CSS: &[ModuleSpec] = &[
                 &["estructura", "introduccion"],
             ),
             lesson(
+                "texto",
+                "Texto y títulos",
+                "Párrafos, énfasis, citas y código.",
+                &["h1", "p", "strong"],
+                &["texto y titulos"],
+            ),
+            lesson(
+                "enlaces",
+                "Enlaces y rutas",
+                "Moverse entre páginas y secciones.",
+                &["href", "ruta relativa", "ancla"],
+                &["enlaces"],
+            ),
+            lesson(
+                "imagenes",
+                "Imágenes",
+                "Texto alternativo, tamaños y formatos.",
+                &["alt", "srcset", "picture"],
+                &["imagenes"],
+            ),
+            lesson(
+                "listas",
+                "Listas",
+                "Con orden, sin orden y de descripción.",
+                &["ul", "ol", "dl"],
+                &["listas"],
+            ),
+            lesson(
+                "tablas",
+                "Tablas",
+                "Datos en filas y columnas.",
+                &["th", "scope", "caption"],
+                &["tablas"],
+            ),
+        ],
+    ),
+    module(
+        "html-paginas",
+        "HTML: páginas completas",
+        Basic,
+        &[
+            lesson(
                 "semantica",
                 "HTML semántico",
                 "Etiquetas que dicen qué es cada cosa.",
-                &["main", "article", "accesibilidad"],
-                &["semantica"],
+                &["main", "article", "section"],
+                &["semantica", "semantico"],
             ),
             lesson(
                 "formularios",
                 "Formularios",
-                "Pedir datos con etiquetas y validación.",
-                &["label", "input", "required"],
+                "Pedir datos con campos y etiquetas.",
+                &["label", "input", "name"],
                 &["formularios"],
+            ),
+            lesson(
+                "validacion",
+                "Validación de formularios",
+                "Reglas que comprueba el navegador.",
+                &["required", "pattern", "setCustomValidity"],
+                &["validacion de formularios"],
+            ),
+            lesson(
+                "multimedia",
+                "Multimedia y contenido incrustado",
+                "Audio, vídeo, iframe y SVG.",
+                &["video", "track", "iframe"],
+                &["multimedia"],
+            ),
+            lesson(
+                "accesibilidad",
+                "Accesibilidad",
+                "Páginas que puede usar cualquiera.",
+                &["foco", "ARIA", "contraste"],
+                &["accesibilidad"],
+            ),
+            lesson(
+                "metadatos",
+                "Metadatos y SEO",
+                "Buscadores, redes y carga de recursos.",
+                &["title", "description", "defer"],
+                &["metadatos", "seo"],
             ),
         ],
     ),
@@ -373,11 +443,32 @@ pub const HTML_CSS: &[ModuleSpec] = &[
         Basic,
         &[
             lesson(
+                "css-primeros-pasos",
+                "Primeros pasos con CSS",
+                "Enlazar una hoja de estilos y escribir reglas.",
+                &["regla", "link", "inspector"],
+                &["primeros pasos", "html-css/css/README.md"],
+            ),
+            lesson(
                 "selectores",
                 "Selectores y cascada",
                 "Qué regla gana y por qué.",
                 &["selector", "especificidad", "herencia"],
                 &["selectores"],
+            ),
+            lesson(
+                "colores",
+                "Colores y unidades",
+                "Elegir colores legibles y medidas relativas.",
+                &["oklch", "rem", "clamp"],
+                &["colores"],
+            ),
+            lesson(
+                "tipografia",
+                "Tipografía",
+                "Fuentes, tamaños y texto cómodo de leer.",
+                &["font-family", "line-height", "ch"],
+                &["tipografia"],
             ),
             lesson(
                 "caja",
@@ -393,6 +484,13 @@ pub const HTML_CSS: &[ModuleSpec] = &[
         "Maquetación",
         Intermediate,
         &[
+            lesson(
+                "posicionamiento",
+                "Posicionamiento",
+                "Superponer elementos y fijarlos al desplazarse.",
+                &["absolute", "sticky", "z-index"],
+                &["posicionamiento"],
+            ),
             lesson(
                 "flexbox",
                 "Flexbox",
@@ -413,6 +511,27 @@ pub const HTML_CSS: &[ModuleSpec] = &[
                 "Una página para cualquier ancho.",
                 &["media query", "unidades relativas"],
                 &["responsive"],
+            ),
+        ],
+    ),
+    module(
+        "avanzado",
+        "Temas y movimiento",
+        Advanced,
+        &[
+            lesson(
+                "temas",
+                "Variables y temas",
+                "Valores reutilizables y modo oscuro.",
+                &["--variable", "light-dark", "color-scheme"],
+                &["variables y temas"],
+            ),
+            lesson(
+                "animaciones",
+                "Transiciones y animaciones",
+                "Movimiento que explica un cambio.",
+                &["transition", "@keyframes", "prefers-reduced-motion"],
+                &["animaciones"],
             ),
         ],
     ),

@@ -588,7 +588,7 @@ pub const RUST: &[ModuleSpec] = &[
                 "Cargo y el primer programa",
                 "Crear, compilar y ejecutar un proyecto.",
                 &["cargo", "crate", "main"],
-                &["cargo", "introduccion"],
+                &["cargo", "primeros pasos", "introduccion"],
             ),
             lesson(
                 "variables",
@@ -710,7 +710,7 @@ pub const TYPESCRIPT: &[ModuleSpec] = &[
                 "Qué aporta TypeScript",
                 "Compilar, comprobar y configurar un proyecto.",
                 &["tsc", "tsconfig", "strict"],
-                &["introduccion"],
+                &["introduccion", "primeros pasos"],
             ),
             lesson(
                 "tipos",
@@ -718,6 +718,13 @@ pub const TYPESCRIPT: &[ModuleSpec] = &[
                 "Anotar solo lo necesario.",
                 &["string", "number", "inferencia"],
                 &["tipos"],
+            ),
+            lesson(
+                "arreglos",
+                "Arreglos, tuplas y literales",
+                "Colecciones y listas cerradas de opciones.",
+                &["readonly", "tupla", "as const"],
+                &["arreglos", "tuplas"],
             ),
         ],
     ),
@@ -751,15 +758,52 @@ pub const TYPESCRIPT: &[ModuleSpec] = &[
     ),
     module(
         "genericos",
-        "Genéricos",
+        "Reutilizar código",
         Intermediate,
-        &[lesson(
-            "genericos",
-            "Genéricos y utilidades",
-            "Tipos que dependen de otros tipos.",
-            &["<T>", "Partial", "Pick"],
-            &["genericos"],
-        )],
+        &[
+            lesson(
+                "clases",
+                "Clases",
+                "Visibilidad, contratos y herencia.",
+                &["class", "implements", "#campo"],
+                &["clases", "poo"],
+            ),
+            lesson(
+                "genericos",
+                "Genéricos y utilidades",
+                "Tipos que dependen de otros tipos.",
+                &["<T>", "Partial", "Pick"],
+                &["genericos"],
+            ),
+            lesson(
+                "modulos",
+                "Módulos y configuración",
+                "Repartir el código y ajustar tsconfig.",
+                &["import type", "@types", "tsconfig"],
+                &["modulos"],
+            ),
+        ],
+    ),
+    module(
+        "robustez",
+        "Errores y asincronía",
+        Intermediate,
+        &[
+            lesson(
+                "errores",
+                "Errores y validación",
+                "Tratar fallos y comprobar los datos externos.",
+                &["unknown", "Result", "validar"],
+                &["errores"],
+            ),
+            lesson(
+                "asincronia",
+                "Asincronía",
+                "Promesas con tipo y varias esperas a la vez.",
+                &["Promise<T>", "await", "Promise.all"],
+                &["asincronia"],
+            ),
+        ],
     ),
     module(
         "avanzado",
@@ -786,7 +830,7 @@ pub const JAVA: &[ModuleSpec] = &[
                 "La JVM y el primer programa",
                 "Compilar, ejecutar y estructura de una clase.",
                 &["JDK", "JVM", "main"],
-                &["introduccion", "jvm"],
+                &["introduccion", "jvm", "primeros pasos"],
             ),
             lesson(
                 "variables",
@@ -801,13 +845,29 @@ pub const JAVA: &[ModuleSpec] = &[
         "control",
         "Control de flujo",
         Basic,
-        &[lesson(
-            "control",
-            "Condicionales, bucles y métodos",
-            "Decidir, repetir y reutilizar.",
-            &["if", "for", "método"],
-            &["condicionales", "bucles", "metodos"],
-        )],
+        &[
+            lesson(
+                "control",
+                "Condicionales y bucles",
+                "Decidir y repetir.",
+                &["if", "switch", "for"],
+                &["condicionales", "bucles"],
+            ),
+            lesson(
+                "metodos",
+                "Métodos",
+                "Parámetros, sobrecarga y recursividad.",
+                &["return", "sobrecarga", "recursividad"],
+                &["metodos"],
+            ),
+            lesson(
+                "arreglos",
+                "Arreglos y texto",
+                "Datos de tamaño fijo y manejo de cadenas.",
+                &["int[]", "String", "StringBuilder"],
+                &["arreglos", "arrays"],
+            ),
+        ],
     ),
     module(
         "poo",
@@ -816,11 +876,32 @@ pub const JAVA: &[ModuleSpec] = &[
         &[
             lesson(
                 "clases",
-                "Clases, interfaces y herencia",
-                "Modelar con contratos.",
-                &["class", "interface", "extends"],
+                "Clases y objetos",
+                "Constructores, encapsulación y static.",
+                &["class", "private", "static"],
                 &["clases", "poo"],
             ),
+            lesson(
+                "interfaces",
+                "Herencia e interfaces",
+                "Modelar con contratos.",
+                &["interface", "extends", "abstract"],
+                &["interfaces", "herencia"],
+            ),
+            lesson(
+                "records",
+                "Records y enums",
+                "Datos que no cambian y opciones cerradas.",
+                &["record", "enum", "sealed"],
+                &["records", "enums"],
+            ),
+        ],
+    ),
+    module(
+        "datos",
+        "Colecciones y errores",
+        Intermediate,
+        &[
             lesson(
                 "colecciones",
                 "Colecciones y genéricos",
@@ -830,9 +911,9 @@ pub const JAVA: &[ModuleSpec] = &[
             ),
             lesson(
                 "excepciones",
-                "Excepciones",
-                "Comprobadas y no comprobadas.",
-                &["try", "throws"],
+                "Excepciones y archivos",
+                "Comprobadas y no comprobadas, y cerrar recursos.",
+                &["try", "throws", "Files"],
                 &["excepciones"],
             ),
         ],
