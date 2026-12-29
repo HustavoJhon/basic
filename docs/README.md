@@ -24,3 +24,4 @@ La carpeta [`design/`](design/) contiene auditorías y notas por fase:
 - [F25-gruvbox-theme.md](design/F25-gruvbox-theme.md): sistema de temas Gruvbox.
 - [F26-technology-library.md](design/F26-technology-library.md): biblioteca visual de tecnologías.
 - [F27-learning-routes.md](design/F27-learning-routes.md): rutas de aprendizaje y Code Lab integrado.
+- [F28-typing-and-python-lab.md](design/F28-typing-and-python-lab.md): Python en Code Lab y mecanografía.

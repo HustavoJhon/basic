@@ -5,12 +5,13 @@ Sistema personal de conocimiento y aprendizaje para la terminal.
 Markdown es la fuente de verdad; SQLite es índice y estado complementario.
 Las notas existentes nunca se reescriben automáticamente.
 
-> Estado: **F2–F27 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
+> Estado: **F2–F28 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
 > rutas de aprendizaje por tecnología, búsqueda, visor Markdown, creación de notas,
 > Pomodoro, progreso con heatmap y repaso tipo SM-2. Code Lab añade el editor TUI
-> reutilizable, los runners de JavaScript y C#, lecciones con cuestionario, ejercicios con borradores e
+> reutilizable, los runners de JavaScript, Python y C#, lecciones con cuestionario, ejercicios con borradores e
 > intentos, filtro por dificultad, repaso de conceptos, estadísticas propias,
-> notas Markdown enlazadas, objetivos diarios y exportación del progreso.
+> notas Markdown enlazadas, objetivos diarios y exportación del progreso. Una sección
+> aparte permite practicar mecanografía.
 
 ## Inicio rápido
 
@@ -30,8 +31,8 @@ Para comprobar la instalación sin abrir la TUI: `basic doctor --strict`.
 - Rust estable (edición 2024, MSRV 1.89).
 - SQLite se compila embebido con `rusqlite` (`bundled`) e incluye FTS5; no hace
   falta instalarlo en el sistema.
-- Opcional, para ejecutar ejercicios de Code Lab: Node.js (JavaScript) o el SDK de
-  .NET 10 (C#).
+- Opcional, para ejecutar ejercicios de Code Lab: Node.js (JavaScript), Python 3.11 o
+  posterior o el SDK de .NET 10 (C#).
 
 ## Instalación
 
@@ -113,7 +114,7 @@ el modo actual, los avisos y las acciones de la pantalla. Detalles en
 
 | Tecla | Acción |
 |---|---|
-| `1`–`4` | Inicio, Aprender, Code Lab, Progreso |
+| `1`–`5` | Inicio, Aprender, Code Lab, Progreso, Teclado |
 | `H` / `L` | sección anterior / siguiente |
 | `Espacio` | menú de acciones: repasos pendientes, documentos, Pomodoro, lección al azar… |
 | `/` o `Ctrl+K` | búsqueda global de notas, lecciones, ejercicios y pantallas; en Aprender, filtra la pantalla |
@@ -145,6 +146,7 @@ En los repasos y los cuestionarios los dígitos `1`–`4` califican o responden
 | Cuestionario | `1`–`4` responder, `Enter` enviar, `Tab` contenido ↔ cuestionario, `c` su lección |
 | Progreso | `←` `→` tecnologías/actividad, `Enter` abrir su ruta, `t` Pomodoro |
 | Pomodoro | `Espacio` iniciar/pausar, `s` saltar fase, `x` reiniciar (con confirmación) |
+| Teclado | `Enter` empezar, `t` cambiar de teclado; escribiendo: `Tab` reiniciar, `Ctrl+W` borrar palabra, `Esc` terminar |
 
 ### Tamaños
 
@@ -197,6 +199,17 @@ recuento.
 Abrir un ejercicio no cuenta como intento. Cada ejecución registra un intento,
 sus trazas por fase y el mejor resultado; el tiempo de Code Lab se acumula por
 separado del Pomodoro.
+
+### Mecanografía
+
+Pulsa `5` para practicar: teclas de la guía a los símbolos, palabras, frases,
+párrafos y código en Python, JavaScript, C# y terminal. Mientras escribes se ven la
+velocidad, la precisión y qué dedo toca. Un ejercicio se supera con el 95 % de
+precisión; las teclas en las que más fallas forman su propio ejercicio.
+
+`t` elige el teclado. Con el inglés, que es el inicial, no hacen falta tildes: `n`
+vale por `ñ` y `a` por `á`. Detalles en
+[`docs/design/F28-typing-and-python-lab.md`](../docs/design/F28-typing-and-python-lab.md).
 
 ### Rutas, repaso y progreso
 
@@ -437,6 +450,7 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F25 | Sistema de temas Gruvbox y resaltado de código |
 | F26 | Biblioteca visual de tecnologías (esquema v6) |
 | F27 | Rutas de aprendizaje y Code Lab integrado, con JavaScript (esquema v7) |
+| F28 | Python en Code Lab y sección de mecanografía (esquema v8) |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).

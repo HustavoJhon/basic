@@ -40,7 +40,8 @@ Este repositorio es dos cosas a la vez:
 2. **BASIC**, una aplicación de terminal escrita en Rust que indexa ese vault,
    lo convierte en rutas de aprendizaje ordenadas por tecnología y ofrece búsqueda,
    repaso espaciado, Pomodoro, progreso y un laboratorio de código (Code Lab)
-   con ejercicios reales de JavaScript y C#.
+   con ejercicios reales de JavaScript, Python y C#, y una
+   sección para practicar mecanografía.
 
 El principio central es simple: **Markdown es la fuente de verdad; SQLite es
 solo un índice y un registro de estado**. La aplicación nunca reescribe una
@@ -66,7 +67,7 @@ interfaz: `basic doctor --strict`.
 
 ## Qué incluye
 
-### BASIC TUI (F2–F27)
+### BASIC TUI (F2–F28)
 
 - Interfaz Ratatui minimalista con tema Gruvbox Dark:
   barra de secciones, barra de estado contextual, búsqueda global, menú de acciones y
@@ -78,12 +79,13 @@ interfaz: `basic doctor --strict`.
   enlazados con los documentos que ya existen y con los huecos a la vista.
 - Progreso y dominio por tecnología, Pomodoro con persistencia y heatmap.
 - Repaso opcional tipo SM-2 para notas y conceptos.
+- Mecanografía con textos en español y código, teclado en pantalla y teclas débiles.
 
 ### Code Lab
 
-- Ejercicios de JavaScript y C# vinculados a su lección, de fácil a difícil.
+- Ejercicios de JavaScript, Python y C# vinculados a su lección, de fácil a difícil.
 - Catálogo declarativo con semilla idempotente.
-- Pantalla tipo IDE con editor resaltado, panel de salida plegable, borradores y ejecución síncrona con Node.js o el SDK de .NET local
+- Pantalla tipo IDE con editor resaltado, panel de salida plegable, borradores y ejecución síncrona con Node.js, Python o el SDK de .NET local
   en un workspace temporal fuera del vault.
 - Casos de prueba visibles y ocultos, timeouts y solución solo bajo petición.
 - Dificultad, progreso de lecciones, intentos y conceptos con repaso SM-2.
@@ -100,7 +102,7 @@ Los detalles de cada fase están en [`docs/design/`](docs/design/).
 basic/
 ├── tui/                   # aplicación BASIC (Rust, Ratatui, SQLite)
 │   ├── src/               # dominio, app, infra, ui y code_lab
-│   ├── migrations/        # esquema SQLite versionado (v1–v6)
+│   ├── migrations/        # esquema SQLite versionado (v1–v8)
 │   ├── tests/             # pruebas de extremo a extremo del CLI
 │   └── README.md          # guía de uso y arquitectura
 ├── docs/design/           # auditorías y decisiones de cada fase
@@ -138,7 +140,7 @@ basic/
 | [`docs/README.md`](docs/README.md) | Índice de la documentación de diseño |
 | [`docs/design/F0-audit.md`](docs/design/F0-audit.md) | Auditoría inicial y arquitectura aprobada |
 | [`docs/design/F12-audit.md`](docs/design/F12-audit.md) | Estabilización y hoja de ruta |
-| [`docs/design/`](docs/design/) | Diseño de las fases F13–F26 |
+| [`docs/design/`](docs/design/) | Diseño de las fases F13–F28 |
 
 ---
 
