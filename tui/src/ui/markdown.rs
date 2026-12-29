@@ -626,8 +626,13 @@ fn wrap_segments(
     let mut available = width.saturating_sub(prefix_width(&first)).max(8);
     let mut used = 0;
     let mut pending_space: Option<Style> = None;
-    for (text, style, space) in tokens {
+    // Lo que queda por escribir de la palabra en curso: puede ir en varios
+    // fragmentos (`o`, `’`, `clock`) y solo se corta donde hay un espacio.
+    let mut glued = 0;
+    for index in 0..tokens.len() {
+        let (text, style, space) = tokens[index].clone();
         if space {
+            glued = 0;
             if used > 0 {
                 pending_space = Some(style);
             }
@@ -635,7 +640,22 @@ fn wrap_segments(
         }
         let word_width = text_width(&text);
         let space_width = usize::from(pending_space.is_some());
-        if used > 0 && used + space_width + word_width > available {
+        if glued == 0 {
+            let whole: usize = tokens[index..]
+                .iter()
+                .take_while(|(_, _, space)| !space)
+                .map(|(text, _, _)| text_width(text))
+                .sum();
+            // Si ni sola cabe en una línea, se reparte por fragmentos.
+            glued = if whole <= available {
+                whole
+            } else {
+                word_width
+            };
+        }
+        let needed = glued.max(word_width);
+        glued -= word_width.min(glued);
+        if used > 0 && used + space_width + needed > available {
             lines.push(Line::from(std::mem::replace(&mut current, rest.clone())));
             available = width.saturating_sub(prefix_width(&rest)).max(8);
             used = 0;
@@ -714,6 +734,23 @@ mod tests {
         assert_eq!(lines[0], "Título");
         assert!(lines[1].starts_with("━━━"));
         assert!(lines.iter().any(|line| line.starts_with("▍ Sección")));
+    }
+
+    #[test]
+    fn words_with_an_apostrophe_are_not_split() {
+        for width in 20..40 {
+            let raw = "She gets up at six o'clock, and she doesn't sing.";
+            let text = text(&render(raw, &Theme::default(), width));
+            assert!(
+                text.iter().any(|line| line.contains("o’clock,")),
+                "{width}: {text:?}"
+            );
+            assert!(text.iter().any(|line| line.contains("doesn’t")));
+            assert!(
+                text.iter()
+                    .all(|line| line.chars().count() <= usize::from(width))
+            );
+        }
     }
 
     #[test]
