@@ -456,11 +456,14 @@ impl Drill {
     }
 }
 
-/// Las frases de una lección, una por línea y en otro orden cada vez.
-pub fn phrases(phrases: &[(&'static str, &'static str)], random: &mut Random) -> String {
-    let mut left: Vec<&str> = phrases.iter().map(|(english, _)| *english).collect();
-    let mut lines = Vec::with_capacity(left.len());
-    while !left.is_empty() {
+/// Frases por sesión: el vocabulario de una lección no cabe en una.
+pub const PHRASES: usize = 12;
+
+/// Elige frases de una lección, una por línea y en otro orden cada vez.
+pub fn phrases<'a>(phrases: impl Iterator<Item = &'a str>, random: &mut Random) -> String {
+    let mut left: Vec<&str> = phrases.collect();
+    let mut lines = Vec::with_capacity(PHRASES);
+    while !left.is_empty() && lines.len() < PHRASES {
         lines.push(left.swap_remove(random.below(left.len())));
     }
     lines.join("\n")
@@ -872,9 +875,11 @@ mod tests {
         use crate::technology::TechnologyId;
         for key in TechnologyId::all().flat_map(LessonKey::all) {
             let list = key.spec().phrases;
-            let text = phrases(list, &mut Random::new(9));
-            assert_eq!(text.lines().count(), list.len(), "{key}");
-            assert!(list.iter().all(|(english, _)| text.contains(english)));
+            let english = || list.iter().map(|(english, _)| *english);
+            let chosen = phrases(english(), &mut Random::new(9));
+            assert_eq!(chosen.lines().count(), list.len().min(PHRASES), "{key}");
+            assert!(chosen.lines().all(|line| english().any(|it| it == line)));
+            let text = english().collect::<Vec<_>>().join("\n");
             for layout in LAYOUTS {
                 for character in text.chars().filter(|it| !" \n".contains(*it)) {
                     assert!(

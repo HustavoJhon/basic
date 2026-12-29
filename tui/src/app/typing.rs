@@ -126,22 +126,40 @@ impl App {
         }
     }
 
-    /// Escribe las frases de una lección: copiándolas o de memoria.
+    /// Escribe frases de una lección: copiándolas o de memoria.
     pub fn start_writing(&mut self, key: LessonKey, mode: Writing) -> Result<(), BasicError> {
+        let phrases = key.spec().phrases.iter().map(|(english, _)| *english);
+        self.write_phrases(key, mode, phrases)
+    }
+
+    fn write_phrases<'a>(
+        &mut self,
+        key: LessonKey,
+        mode: Writing,
+        phrases: impl Iterator<Item = &'a str>,
+    ) -> Result<(), BasicError> {
         self.set_screen(Screen::Typing)?;
         let seed = unix_now() as u64 ^ (self.typing.stats.sessions as u64).rotate_left(32);
-        let text = catalog::phrases(key.spec().phrases, &mut Random::new(seed));
-        let task = Task::Phrases(key, mode);
+        let text = catalog::phrases(phrases, &mut Random::new(seed));
         self.typing.result = None;
-        self.typing.session = Some(Session::new(task, self.typing.layout, &text));
+        self.typing.session = Some(Session::new(
+            Task::Phrases(key, mode),
+            self.typing.layout,
+            &text,
+        ));
         Ok(())
     }
 
     /// Después del resultado: otro texto o, en una lección, traducir lo que
     /// se acaba de copiar y volver a ella.
     pub fn continue_typing(&mut self) -> Result<(), BasicError> {
-        match self.typing.session.as_ref().map(|session| session.task) {
-            Some(Task::Phrases(key, Writing::Copy)) => self.start_writing(key, Writing::Recall),
+        let session = self.typing.session.as_ref();
+        match session.map(|session| session.task) {
+            Some(Task::Phrases(key, Writing::Copy)) => {
+                // Las mismas que se acaban de copiar, en otro orden.
+                let text: String = session.into_iter().flat_map(Session::text).collect();
+                self.write_phrases(key, Writing::Recall, text.lines())
+            }
             Some(Task::Phrases(_, Writing::Recall)) => self.leave_typing(),
             _ => {
                 self.start_typing();
