@@ -110,8 +110,12 @@ basic/
 ├── development/           # lenguajes y frameworks
 │   ├── api/               # diseño y consumo de APIs
 │   ├── javascript/        # JavaScript moderno (ES6+)
+│   ├── typescript/        # TypeScript: tipos, genéricos y asincronía
+│   ├── html-css/          # HTML y CSS, con 12 lecciones de cada uno
 │   ├── python/            # Python: fundamentos, colecciones y módulos
 │   ├── csharp/            # C#: POO, LINQ, asincronía y ASP.NET
+│   ├── java/              # Java: POO, colecciones, streams y concurrencia
+│   ├── rust/              # Rust: ownership, traits y concurrencia
 │   ├── php/               # ejercicios y plantillas en PHP
 │   └── rocketbot/         # automatización con Rocketbot
 ├── learning/              # tecnologías emergentes y especializadas
@@ -184,8 +188,12 @@ una tabla para elegir, principios SOLID y patrones de diseño.
 |---|---|
 | **API** | Estilos, diseño REST y autenticación |
 | **JavaScript** | Desde fundamentos hasta POO, asincronía y ejercicios (ES6+) |
+| **TypeScript** | Tipos, uniones, genéricos, validación y asincronía |
+| **HTML y CSS** | Estructura, formularios, accesibilidad, Flexbox, Grid y un portafolio |
 | **Python** | Fundamentos, colecciones, clases, excepciones, pruebas y asyncio |
 | **C#** | Fundamentos, POO, LINQ, asincronía y una API con ASP.NET |
+| **Java** | Fundamentos, POO, records, colecciones, streams y concurrencia |
+| **Rust** | Ownership, enums, errores, traits, lifetimes y concurrencia |
 | **PHP** | Fundamentos, PDO y una plantilla web de práctica |
 | **Rocketbot** | Automatización de tareas y procesos |
 
