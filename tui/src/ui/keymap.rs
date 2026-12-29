@@ -5,6 +5,7 @@ use crate::app::explorer::TechnologyView;
 use crate::app::study::StudyStep;
 use crate::app::{App, Screen};
 use crate::technology::TechnologyId;
+use crate::typing::{Task, Writing};
 
 use super::components::Hint;
 use super::{ExercisePane, LessonPane, UiState};
@@ -188,7 +189,9 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             if lesson.is_some_and(|lesson| lesson.readings.iter().any(|reading| reading.primary)) {
                 hints.push(Hint::new("m", "comprendida"));
             }
-            if lesson.is_some_and(|lesson| !lesson.exercises.is_empty()) {
+            if lesson.is_some_and(|lesson| !lesson.exercises.is_empty())
+                || !key.spec().phrases.is_empty()
+            {
                 hints.push(Hint::new("x", "practicar"));
             }
             if app.study.steps.contains(&StudyStep::Review) {
@@ -241,7 +244,7 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             if let Some(lesson) = app.current_lesson().and_then(|key| app.lesson(key)) {
                 hints.insert(1, Hint::new("m", "comprendida"));
                 hints.insert(2, Hint::new("l", "su lección"));
-                if !lesson.exercises.is_empty() {
+                if !lesson.exercises.is_empty() || !lesson.key.spec().phrases.is_empty() {
                     hints.insert(3, Hint::new("x", "practicar"));
                 }
             }
@@ -342,6 +345,11 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             Hint::new("t", "pomodoro"),
             Hint::new("i", "reindexar"),
         ],
+        Screen::Typing if app.typing_active() && writing(app) == Some(Writing::Recall) => vec![
+            Hint::new("Esc", "volver a la lección"),
+            Hint::new("Tab", "reiniciar"),
+            Hint::new("otra tecla", "descubre la letra"),
+        ],
         Screen::Typing if app.typing_active() => vec![
             Hint::new("Esc", "terminar"),
             Hint::new("Tab", "reiniciar"),
@@ -349,11 +357,21 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             Hint::new("Ctrl+W", "borrar palabra"),
         ],
         Screen::Typing if app.typing.result.is_some() => {
-            let mut hints = vec![Hint::new("Enter", "otro texto"), Hint::new("r", "repetir")];
+            let mut hints = vec![
+                Hint::new("Enter", typing_next(app)),
+                Hint::new("r", "repetir"),
+            ];
             if app.next_drill().is_some() {
                 hints.push(Hint::new("s", "siguiente ejercicio"));
             }
-            hints.push(Hint::new("Esc", "lista"));
+            hints.push(Hint::new(
+                "Esc",
+                if writing(app).is_some() {
+                    "lección"
+                } else {
+                    "lista"
+                },
+            ));
             hints
         }
         Screen::Typing => vec![
@@ -361,6 +379,22 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             Hint::new("j/k", "mover"),
             Hint::new("t", "cambiar de teclado"),
         ],
+    }
+}
+
+fn writing(app: &App) -> Option<Writing> {
+    match app.typing.session.as_ref()?.task {
+        Task::Phrases(_, mode) => Some(mode),
+        Task::Drill(_) => None,
+    }
+}
+
+/// Qué hace `Intro` tras el resultado de un ejercicio de escritura.
+pub fn typing_next(app: &App) -> &'static str {
+    match writing(app) {
+        Some(Writing::Copy) => "traducirlas de memoria",
+        Some(Writing::Recall) => "volver a la lección",
+        None => "otro texto",
     }
 }
 

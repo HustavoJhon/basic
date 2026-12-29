@@ -5,8 +5,9 @@ use std::time::{Duration, Instant};
 use super::{App, Screen};
 use crate::error::BasicError;
 use crate::infra::catalog::unix_now;
+use crate::route::{LessonKey, LessonState};
 use crate::typing::catalog::{self, Random};
-use crate::typing::{Drill, Layout, Score, Session, TypingStats, store};
+use crate::typing::{Drill, Layout, Score, Session, Task, TypingStats, Writing, store};
 
 /// Tras la última letra se ignoran las teclas un momento: quien escribe
 /// rápido pulsa alguna de más y saltaría el resultado sin verlo.
@@ -125,6 +126,47 @@ impl App {
         }
     }
 
+    /// Escribe las frases de una lección: copiándolas o de memoria.
+    pub fn start_writing(&mut self, key: LessonKey, mode: Writing) -> Result<(), BasicError> {
+        self.set_screen(Screen::Typing)?;
+        let seed = unix_now() as u64 ^ (self.typing.stats.sessions as u64).rotate_left(32);
+        let text = catalog::phrases(key.spec().phrases, &mut Random::new(seed));
+        let task = Task::Phrases(key, mode);
+        self.typing.result = None;
+        self.typing.session = Some(Session::new(task, self.typing.layout, &text));
+        Ok(())
+    }
+
+    /// Después del resultado: otro texto o, en una lección, traducir lo que
+    /// se acaba de copiar y volver a ella.
+    pub fn continue_typing(&mut self) -> Result<(), BasicError> {
+        match self.typing.session.as_ref().map(|session| session.task) {
+            Some(Task::Phrases(key, Writing::Copy)) => self.start_writing(key, Writing::Recall),
+            Some(Task::Phrases(_, Writing::Recall)) => self.leave_typing(),
+            _ => {
+                self.start_typing();
+                Ok(())
+            }
+        }
+    }
+
+    /// Sale del ejercicio: a la lista o a la lección de la que venía.
+    pub fn leave_typing(&mut self) -> Result<(), BasicError> {
+        let task = self.typing.session.as_ref().map(|session| session.task);
+        let Some(Task::Phrases(key, _)) = task else {
+            self.close_typing();
+            return Ok(());
+        };
+        self.return_to(Screen::Study(key))?;
+        if self
+            .lesson(key)
+            .is_some_and(|lesson| lesson.state == LessonState::Completed)
+        {
+            self.status = "Lección completada. c abre la siguiente.".to_string();
+        }
+        Ok(())
+    }
+
     /// Repite el mismo texto.
     pub fn restart_typing(&mut self) {
         self.typing.result = None;
@@ -135,7 +177,8 @@ impl App {
 
     /// Ejercicio que sigue al que se acaba de terminar.
     pub fn next_drill(&self) -> Option<&'static Drill> {
-        self.typing.session.as_ref()?.drill.next(self.typing.layout)
+        let task = self.typing.session.as_ref()?.task;
+        task.drill()?.next(self.typing.layout)
     }
 
     pub fn start_next_drill(&mut self) {
@@ -170,10 +213,10 @@ impl App {
             return Ok(());
         }
         let score = session.score(now);
-        let slug = session.drill.slug;
+        let slug = session.task.slug();
         self.typing.result = Some(TypingResult {
             score,
-            previous_best: self.typing.stats.drill(slug).best,
+            previous_best: self.typing.stats.drill(&slug).best,
             finished: now,
             settle: if session.limit().is_some() {
                 SETTLE_TIMED
@@ -181,7 +224,7 @@ impl App {
                 SETTLE
             },
         });
-        store::record(&self.database, slug, &score, session.keys())?;
+        store::record(&self.database, &slug, &score, session.keys())?;
         self.typing.stats = store::stats(&self.database)?;
         Ok(())
     }

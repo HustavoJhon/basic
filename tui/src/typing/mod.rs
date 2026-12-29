@@ -12,6 +12,8 @@ pub mod store;
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
+use crate::route::LessonKey;
+
 pub use catalog::{Category, Drill};
 pub use keyboard::Layout;
 pub use store::{TypingStats, WeakKey};
@@ -22,6 +24,86 @@ pub const PASS_ACCURACY: f64 = 0.95;
 const MAX_PAUSE: Duration = Duration::from_secs(5);
 /// Una «palabra» son cinco caracteres: es la medida habitual de velocidad.
 const WORD_CHARS: f64 = 5.0;
+
+/// Precisión para superar la traducción de memoria. Cuenta letras acertadas a
+/// la primera, y siempre hay más de una traducción posible.
+pub const RECALL_ACCURACY: f64 = 0.80;
+
+/// Cómo se practican las frases de una lección.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Writing {
+    /// Se ve la frase y su traducción.
+    Copy,
+    /// Solo se ve la traducción.
+    Recall,
+}
+
+/// Qué se está escribiendo.
+#[derive(Debug, Clone, Copy)]
+pub enum Task {
+    Drill(&'static Drill),
+    Phrases(LessonKey, Writing),
+}
+
+impl From<&'static Drill> for Task {
+    fn from(drill: &'static Drill) -> Self {
+        Self::Drill(drill)
+    }
+}
+
+impl Task {
+    /// Identifica sus sesiones en la base de datos.
+    pub fn slug(self) -> String {
+        match self {
+            Self::Drill(drill) => drill.slug.to_string(),
+            Self::Phrases(key, Writing::Copy) => format!("{key}/copiar"),
+            Self::Phrases(key, Writing::Recall) => format!("{key}{}", store::RECALL_SUFFIX),
+        }
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Drill(drill) => drill.title,
+            Self::Phrases(key, _) => key.spec().title,
+        }
+    }
+
+    pub fn detail(self) -> &'static str {
+        match self {
+            Self::Drill(drill) => drill.detail,
+            Self::Phrases(_, Writing::Copy) => {
+                "Copia cada frase y fíjate en su traducción. Sin prisa: no hay límite de tiempo."
+            }
+            Self::Phrases(_, Writing::Recall) => {
+                "Escribe en inglés lo que lees en español. Si fallas, se descubre la letra."
+            }
+        }
+    }
+
+    pub fn drill(self) -> Option<&'static Drill> {
+        match self {
+            Self::Drill(drill) => Some(drill),
+            Self::Phrases(..) => None,
+        }
+    }
+
+    pub fn recall(self) -> bool {
+        matches!(self, Self::Phrases(_, Writing::Recall))
+    }
+
+    fn limit(self) -> Option<Duration> {
+        self.drill()?.limit()
+    }
+
+    /// Precisión con la que se da por superado.
+    pub fn goal(self) -> f64 {
+        if self.recall() {
+            RECALL_ACCURACY
+        } else {
+            PASS_ACCURACY
+        }
+    }
+}
 
 /// Resultado de cada posición ya recorrida.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,11 +124,13 @@ pub struct Score {
     pub duration: Duration,
     pub characters: u32,
     pub errors: u32,
+    /// Precisión que hace falta para superarlo.
+    pub goal: f64,
 }
 
 impl Score {
     pub fn passed(&self) -> bool {
-        self.accuracy >= PASS_ACCURACY
+        self.accuracy >= self.goal
     }
 }
 
@@ -60,7 +144,7 @@ pub struct KeyCount {
 /// Texto que se está escribiendo.
 #[derive(Debug, Clone)]
 pub struct Session {
-    pub drill: &'static Drill,
+    pub task: Task,
     layout: Layout,
     text: Vec<char>,
     marks: Vec<Mark>,
@@ -72,12 +156,15 @@ pub struct Session {
     /// En una prueba contrarreloj, cuánto dura.
     limit: Option<Duration>,
     expired: bool,
+    /// De memoria: ya se ha fallado la letra que toca, y se muestra.
+    revealed: bool,
 }
 
 impl Session {
-    pub fn new(drill: &'static Drill, layout: Layout, text: &str) -> Self {
+    pub fn new(task: impl Into<Task>, layout: Layout, text: &str) -> Self {
+        let task = task.into();
         Self {
-            drill,
+            task,
             layout,
             text: text.chars().collect(),
             marks: Vec::new(),
@@ -86,8 +173,9 @@ impl Session {
             keys: BTreeMap::new(),
             active: Duration::ZERO,
             last: None,
-            limit: drill.limit(),
+            limit: task.limit(),
             expired: false,
+            revealed: false,
         }
     }
 
@@ -96,7 +184,7 @@ impl Session {
         let text = std::mem::take(&mut self.text);
         *self = Self {
             text,
-            ..Self::new(self.drill, self.layout, "")
+            ..Self::new(self.task, self.layout, "")
         };
     }
 
@@ -176,6 +264,10 @@ impl Session {
             return;
         };
         self.advance_clock(now);
+        if self.task.recall() {
+            self.press_recalling(expected, character);
+            return;
+        }
         self.keystrokes += 1;
         let count = self.keys.entry(self.layout.key_for(expected)).or_default();
         if self.layout.accepts(expected, character) {
@@ -193,10 +285,49 @@ impl Session {
         }
     }
 
+    /// De memoria no se avanza hasta acertar, para que una palabra equivocada
+    /// no descoloque el resto. Cada letra cuenta una vez, como mucho, y da
+    /// igual si es mayúscula.
+    fn press_recalling(&mut self, expected: char, typed: char) {
+        let same = |letter: char| self.layout.accepts(letter, typed);
+        let right = same(expected)
+            || expected.to_lowercase().any(same)
+            || expected.to_uppercase().any(same);
+        if !self.revealed {
+            self.keystrokes += 1;
+            self.errors += u32::from(!right);
+        }
+        if right {
+            self.marks
+                .push(if self.revealed { Mark::Miss } else { Mark::Hit });
+        }
+        self.revealed = !right;
+    }
+
+    /// ¿Se muestra ya la letra que toca, porque se ha fallado?
+    pub fn revealed(&self) -> bool {
+        self.revealed
+    }
+
+    /// Líneas completas sin ningún fallo, y cuántas hay.
+    pub fn clean_lines(&self) -> (usize, usize) {
+        let mut start = 0;
+        let (mut clean, mut total) = (0, 0);
+        for line in self.text.split_inclusive(|character| *character == '\n') {
+            let end = start + line.len();
+            total += 1;
+            let marks = self.marks.get(start..end);
+            clean += usize::from(marks.is_some_and(|it| !it.contains(&Mark::Miss)));
+            start = end;
+        }
+        (clean, total)
+    }
+
     /// Borra el último carácter escrito y la sangría automática posterior.
     pub fn delete(&mut self, now: Instant) {
         self.expire(now);
-        if self.finished() || self.marks.is_empty() {
+        // De memoria lo escrito siempre es correcto: no hay nada que borrar.
+        if self.finished() || self.marks.is_empty() || self.task.recall() {
             return;
         }
         self.advance_clock(now);
@@ -215,7 +346,7 @@ impl Session {
                 .is_some_and(|index| session.text[index].is_whitespace())
         };
         self.delete(now);
-        while self.position() > 0 && !self.finished() && !blank(self) {
+        while !self.task.recall() && self.position() > 0 && !self.finished() && !blank(self) {
             self.delete(now);
         }
     }
@@ -257,6 +388,7 @@ impl Session {
             duration,
             characters: correct,
             errors: self.errors,
+            goal: self.task.goal(),
         }
     }
 }
@@ -377,6 +509,30 @@ mod tests {
         session.restart();
         assert!(!session.finished());
         assert_eq!(session.limit(), Some(Duration::from_secs(60)));
+    }
+
+    #[test]
+    fn recalling_waits_for_the_right_letter_and_counts_it_once() {
+        let key = LessonKey::parse("ingles/to-be").unwrap();
+        let task = Task::Phrases(key, Writing::Recall);
+        let mut session = Session::new(task, Layout::Us, "I am\nWe go");
+        let now = Instant::now();
+        // La mayúscula no importa; «x» y «z» fallan la misma letra.
+        for character in "i xz".chars() {
+            session.press(character, now);
+        }
+        assert_eq!((session.position(), session.revealed()), (2, true));
+        session.delete(now);
+        session.delete_word(now);
+        assert_eq!(session.position(), 2);
+        for character in "am\nwe go".chars() {
+            session.press(character, now);
+        }
+        assert!(session.finished() && !session.revealed());
+        assert_eq!(session.clean_lines(), (1, 2));
+        let score = session.score(now);
+        assert_eq!((score.errors, score.characters), (1, 9));
+        assert!((score.accuracy - 0.9).abs() < 1e-9 && score.passed());
     }
 
     #[test]

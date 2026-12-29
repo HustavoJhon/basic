@@ -65,6 +65,8 @@ pub struct LessonSpec {
     pub lab: Option<&'static str>,
     /// Ejercicios de Code Lab que la practican.
     pub practice: &'static [&'static str],
+    /// Frases que se practican escribiendo: en inglés y en español.
+    pub phrases: &'static [(&'static str, &'static str)],
 }
 
 impl LessonSpec {
@@ -82,6 +84,11 @@ impl LessonSpec {
 
     const fn practice(mut self, slugs: &'static [&'static str]) -> Self {
         self.practice = slugs;
+        self
+    }
+
+    const fn phrases(mut self, phrases: &'static [(&'static str, &'static str)]) -> Self {
+        self.phrases = phrases;
         self
     }
 }
@@ -102,6 +109,7 @@ const fn lesson(
         within: None,
         lab: None,
         practice: &[],
+        phrases: &[],
     }
 }
 
@@ -264,6 +272,41 @@ mod tests {
             }
             assert_eq!(practice, exercises, "{id}: ejercicios");
             assert_eq!(quizzes, lessons, "{id}: lecciones de Code Lab");
+        }
+    }
+
+    #[test]
+    fn every_english_lesson_has_phrases_that_fit_on_a_line() {
+        for id in TechnologyId::all() {
+            for key in LessonKey::all(id) {
+                let phrases = key.spec().phrases;
+                assert_eq!(!phrases.is_empty(), id.slug() == "ingles", "{key}");
+                let english: HashSet<_> = phrases.iter().map(|(english, _)| english).collect();
+                assert_eq!(english.len(), phrases.len(), "{key}: frases repetidas");
+                for (english, spanish) in phrases {
+                    assert!(english.is_ascii() && english.len() <= 60, "{english}");
+                    assert!(!spanish.trim().is_empty() && spanish.chars().count() <= 64);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_english_lesson_has_its_document_with_the_same_phrases() {
+        let vault = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let english = TechnologyId::parse("ingles").unwrap();
+        for key in LessonKey::all(english) {
+            let path = format!("learning/{}", key.spec().sources[0]);
+            assert_eq!(plan::assign(english, &path, ""), Some(key), "{path}");
+            // El paquete se puede probar sin el vault alrededor.
+            let Ok(text) = std::fs::read_to_string(vault.join(&path)) else {
+                assert!(!vault.join("learning/ingles").exists(), "falta {path}");
+                continue;
+            };
+            for (english, spanish) in key.spec().phrases {
+                let row = format!("| {english} | {spanish} |");
+                assert!(text.contains(&row), "{path}: {row}");
+            }
         }
     }
 

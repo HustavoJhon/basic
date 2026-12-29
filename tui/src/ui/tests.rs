@@ -625,6 +625,62 @@ fn a_timed_english_test_counts_words_and_ends_by_itself() {
 }
 
 #[test]
+fn an_english_lesson_is_practised_by_copying_and_recalling_its_phrases() {
+    use crate::app::study::{LessonNext, StudyStep, next_in};
+    use crate::typing::Writing;
+    let (_temp, mut app) = fixture();
+    let mut ui = UiState::default();
+    let key = lesson("ingles/to-be");
+    app.open_study(key).unwrap();
+    let rendered = render(160, 45, &app, &mut ui);
+    for text in ["El verbo to be", "Copiar las frases", "Traducir de memoria"] {
+        assert!(rendered.contains(text), "falta {text}");
+    }
+    let write = StudyStep::Write(Writing::Copy);
+    assert!(app.study.steps.contains(&write));
+    // Sin ejercicios de Code Lab, practicar es escribir.
+    press(&mut app, &mut ui, KeyCode::Char('x'));
+    assert!(app.typing_active());
+    for (width, height) in [(160, 45), (80, 24), (50, 14), (24, 8)] {
+        render(width, height, &app, &mut ui);
+    }
+    let rendered = render(120, 40, &app, &mut ui);
+    assert!(rendered.contains("no hay límite de tiempo"));
+    type_everything(&mut app);
+    assert!(app.typing.result.as_ref().unwrap().score.passed());
+    assert!(render(120, 40, &app, &mut ui).contains("traducirlas de memoria"));
+
+    app.continue_typing().unwrap();
+    assert!(app.typing_active());
+    let session = app.typing.session.as_ref().unwrap();
+    let text: String = session.text().iter().collect();
+    let rendered = render(120, 40, &app, &mut ui);
+    assert!(text.lines().all(|phrase| !rendered.contains(phrase)));
+    assert!(rendered.contains("Tengo veinte años.") && rendered.contains("__"));
+    assert!(!rendered.contains("meñique"));
+    type_everything(&mut app);
+    let rendered = render(120, 40, &app, &mut ui);
+    assert!(rendered.contains("10/10"));
+    assert!(text.lines().next().is_some_and(|it| rendered.contains(it)));
+
+    // Vuelve a la lección con las dos prácticas hechas.
+    app.continue_typing().unwrap();
+    assert_eq!(app.screen, Screen::Study(key));
+    let done = app.lesson(key).unwrap();
+    assert!(done.copied && done.recalled && !done.writing_left());
+    assert!(!matches!(next_in(done), LessonNext::Write(_)));
+
+    // Salir a medias también vuelve a la lección, y no guarda nada.
+    let sessions = app.typing.stats.sessions;
+    app.start_writing(key, Writing::Recall).unwrap();
+    press(&mut app, &mut ui, KeyCode::Char('q'));
+    press(&mut app, &mut ui, KeyCode::Esc);
+    assert_eq!(app.screen, Screen::Study(key));
+    app.set_screen(Screen::Typing).unwrap();
+    assert_eq!(app.typing.stats.sessions, sessions);
+}
+
+#[test]
 fn weak_keys_wait_for_mistakes_and_the_keyboard_is_remembered() {
     let (_temp, mut app) = fixture();
     let mut ui = UiState::default();

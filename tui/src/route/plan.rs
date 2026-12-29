@@ -11,6 +11,7 @@ use crate::domain::{Document, LearningStatus};
 use crate::technology::TechnologyId;
 use crate::technology::classify::{ContentKind, is_landing, tokens};
 use crate::technology::library::{LabExercise, LabLesson, Library};
+use crate::typing::Writing;
 
 /// Parte de las lecciones anteriores que hay que completar para abrir los
 /// módulos avanzados y los proyectos.
@@ -76,6 +77,9 @@ pub struct Lesson {
     pub quiz: Option<LabLesson>,
     /// Ejercicios de fácil a difícil.
     pub exercises: Vec<LabExercise>,
+    /// Frases ya copiadas y ya traducidas de memoria.
+    pub copied: bool,
+    pub recalled: bool,
     pub state: LessonState,
     /// Tiene un repaso marcado o vencido.
     pub review: bool,
@@ -125,6 +129,12 @@ impl Lesson {
         } else {
             easy.len() - easy.iter().copied().filter(solved).count()
         }
+    }
+
+    /// Falta copiar sus frases. Traducirlas de memoria suma dominio, pero no
+    /// se exige.
+    pub fn writing_left(&self) -> bool {
+        !self.key.spec().phrases.is_empty() && !self.copied
     }
 
     /// Siguiente ejercicio sin resolver que ya se puede intentar.
@@ -347,6 +357,8 @@ impl Route {
                 readings: own.into_iter().map(|(reading, _)| reading).collect(),
                 quiz,
                 exercises,
+                copied: links.written(key, Writing::Copy),
+                recalled: links.written(key, Writing::Recall),
                 state: LessonState::Missing,
                 review,
                 last_activity: opened,
@@ -533,7 +545,7 @@ fn state_of(lesson: &Lesson) -> LessonState {
             .quiz
             .as_ref()
             .is_none_or(|quiz| quiz.status == LessonStatus::Completed);
-    if explained && lesson.practice_left() == 0 {
+    if explained && lesson.practice_left() == 0 && !lesson.writing_left() {
         return LessonState::Completed;
     }
     if explained && lesson.explained() {
@@ -550,7 +562,9 @@ fn state_of(lesson: &Lesson) -> LessonState {
         || lesson
             .exercises
             .iter()
-            .any(|exercise| exercise.status != ExerciseStatus::NotStarted);
+            .any(|exercise| exercise.status != ExerciseStatus::NotStarted)
+        || lesson.copied
+        || lesson.recalled;
     if started {
         LessonState::InProgress
     } else {
@@ -1054,6 +1068,8 @@ mod tests {
                 exercise(2, Difficulty::Medium, ExerciseStatus::NotStarted),
                 exercise(3, Difficulty::Hard, ExerciseStatus::NotStarted),
             ],
+            copied: false,
+            recalled: false,
             state: LessonState::Missing,
             review: false,
             last_activity: None,

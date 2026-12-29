@@ -1,14 +1,18 @@
 //! Historial de mecanografía en SQLite.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rusqlite::{OptionalExtension, params};
 
 use super::keyboard::Layout;
-use super::{KeyCount, PASS_ACCURACY, Score};
+use super::{KeyCount, PASS_ACCURACY, RECALL_ACCURACY, Score};
 use crate::error::BasicError;
 use crate::infra::catalog::unix_now;
 use crate::infra::sqlite::Database;
+
+/// Final del identificador de una traducción de memoria. Mide lo que se
+/// recuerda, no la velocidad: no cuenta en la media ni en la mejor marca.
+pub const RECALL_SUFFIX: &str = "/traducir";
 
 const LAYOUT_KEY: &str = "typing.layout";
 const RECENT: usize = 30;
@@ -62,6 +66,7 @@ impl TypingStats {
     pub fn best(&self) -> Option<(f64, &str)> {
         self.drills
             .iter()
+            .filter(|(slug, _)| !slug.ends_with(RECALL_SUFFIX))
             .filter_map(|(slug, stats)| Some((stats.best?, slug.as_str())))
             .max_by(|a, b| a.0.total_cmp(&b.0))
     }
@@ -125,24 +130,33 @@ pub fn stats(database: &Database) -> Result<TypingStats, BasicError> {
         |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
     let mut recent = connection
-        .prepare("SELECT wpm, accuracy FROM typing_sessions ORDER BY id DESC LIMIT ?1")?
-        .query_map([RECENT as i64], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .prepare(
+            "SELECT wpm, accuracy FROM typing_sessions WHERE drill NOT LIKE '%' || ?2
+             ORDER BY id DESC LIMIT ?1",
+        )?
+        .query_map(params![RECENT as i64, RECALL_SUFFIX], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })?
         .collect::<Result<Vec<(f64, f64)>, _>>()?;
     recent.reverse();
     let drills = connection
         .prepare(
-            "SELECT drill, count(*), max(CASE WHEN accuracy >= ?1 THEN wpm END)
+            "SELECT drill, count(*), max(CASE WHEN accuracy >=
+                 CASE WHEN drill LIKE '%' || ?3 THEN ?2 ELSE ?1 END THEN wpm END)
              FROM typing_sessions GROUP BY drill",
         )?
-        .query_map([PASS_ACCURACY], |row| {
-            Ok((
-                row.get(0)?,
-                DrillStats {
-                    sessions: row.get(1)?,
-                    best: row.get(2)?,
-                },
-            ))
-        })?
+        .query_map(
+            params![PASS_ACCURACY, RECALL_ACCURACY, RECALL_SUFFIX],
+            |row| {
+                Ok((
+                    row.get(0)?,
+                    DrillStats {
+                        sessions: row.get(1)?,
+                        best: row.get(2)?,
+                    },
+                ))
+            },
+        )?
         .collect::<Result<HashMap<String, DrillStats>, _>>()?;
     let mut weak = connection
         .prepare("SELECT key, hits, misses FROM typing_keys WHERE misses >= ?1")?
@@ -169,6 +183,22 @@ pub fn stats(database: &Database) -> Result<TypingStats, BasicError> {
         drills,
         weak,
     })
+}
+
+/// Prácticas de frases ya superadas, por su identificador.
+pub fn passed_phrases(database: &Database) -> Result<HashSet<String>, BasicError> {
+    let passed = database
+        .connection()
+        .prepare(
+            "SELECT DISTINCT drill FROM typing_sessions WHERE drill LIKE '%/%'
+             AND accuracy >= CASE WHEN drill LIKE '%' || ?3 THEN ?2 ELSE ?1 END",
+        )?
+        .query_map(
+            params![PASS_ACCURACY, RECALL_ACCURACY, RECALL_SUFFIX],
+            |row| row.get(0),
+        )?
+        .collect::<Result<_, _>>()?;
+    Ok(passed)
 }
 
 pub fn layout(database: &Database) -> Result<Layout, BasicError> {
@@ -207,6 +237,7 @@ mod tests {
             duration: Duration::from_millis(30_500),
             characters: 100,
             errors: 4,
+            goal: PASS_ACCURACY,
         }
     }
 
@@ -235,6 +266,27 @@ mod tests {
         assert_eq!(stats.drill("terminal").best, None);
         assert_eq!(stats.recent.first(), Some(&(30.0, 0.97)));
         assert_eq!(stats.recent.last(), Some(&(20.0, 0.50)));
+    }
+
+    #[test]
+    fn recalling_has_its_own_goal_and_does_not_count_as_speed() {
+        let database = Database::open_in_memory().unwrap();
+        for (drill, accuracy) in [
+            ("ingles/to-be/copiar", 0.90),
+            ("ingles/can/copiar", 0.96),
+            ("ingles/can/traducir", 0.85),
+            ("ingles/to-be/traducir", 0.70),
+            ("frases", 1.0),
+        ] {
+            record(&database, drill, &score(40.0, accuracy), &BTreeMap::new()).unwrap();
+        }
+        let passed = passed_phrases(&database).unwrap();
+        assert_eq!(passed.len(), 2);
+        assert!(passed.contains("ingles/can/copiar") && passed.contains("ingles/can/traducir"));
+        let stats = stats(&database).unwrap();
+        assert_eq!((stats.sessions, stats.recent.len()), (5, 3));
+        assert!(stats.drill("ingles/can/traducir").best.is_some());
+        assert!(!stats.best().unwrap().1.ends_with(RECALL_SUFFIX));
     }
 
     #[test]

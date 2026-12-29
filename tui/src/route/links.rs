@@ -10,6 +10,7 @@ use super::LessonKey;
 use crate::error::BasicError;
 use crate::infra::sqlite::Database;
 use crate::technology::TechnologyId;
+use crate::typing::{Task, Writing, store};
 
 /// Asociaciones manuales y secciones comprendidas.
 #[derive(Debug, Clone, Default)]
@@ -17,6 +18,8 @@ pub struct Links {
     /// `None` significa «en ninguna lección», no «sin decidir».
     lessons: HashMap<(i64, TechnologyId), Option<LessonKey>>,
     sections: HashSet<LessonKey>,
+    /// Prácticas de escritura superadas.
+    written: HashSet<String>,
 }
 
 impl Links {
@@ -24,7 +27,10 @@ impl Links {
     /// hechas desde la aplicación, que tienen prioridad.
     pub fn load(database: &Database) -> Result<Self, BasicError> {
         let connection = database.connection();
-        let mut links = Self::default();
+        let mut links = Self {
+            written: store::passed_phrases(database)?,
+            ..Self::default()
+        };
         let mut statement = connection
             .prepare("SELECT document_id, value FROM document_metadata WHERE key = 'lesson'")?;
         let mut rows = statement.query([])?;
@@ -69,6 +75,10 @@ impl Links {
     /// Decisión del usuario sobre un documento, si la hay.
     pub fn lesson(&self, document: i64, id: TechnologyId) -> Option<Option<LessonKey>> {
         self.lessons.get(&(document, id)).copied()
+    }
+
+    pub fn written(&self, key: LessonKey, mode: Writing) -> bool {
+        self.written.contains(&Task::Phrases(key, mode).slug())
     }
 
     pub fn section_understood(&self, key: LessonKey) -> bool {

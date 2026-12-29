@@ -320,6 +320,7 @@ fn run_route(paths: &Paths, args: RouteArgs) -> anyhow::Result<u8> {
                             "exercises": lesson.exercises.iter()
                                 .map(|exercise| exercise.slug.as_str())
                                 .collect::<Vec<_>>(),
+                            "phrases": lesson.key.spec().phrases.len(),
                         })
                     })
                     .collect();
@@ -387,6 +388,10 @@ fn run_route(paths: &Paths, args: RouteArgs) -> anyhow::Result<u8> {
                         .map(|exercise| exercise.title.as_str())
                         .collect();
                     println!("        Code Lab: {}", titles.join(", "));
+                }
+                let phrases = lesson.key.spec().phrases.len();
+                if phrases > 0 {
+                    println!("        Escribir: {phrases} frases");
                 }
             }
         }

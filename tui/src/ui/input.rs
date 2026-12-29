@@ -519,9 +519,9 @@ fn typing(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
     if let Some(result) = &app.typing.result {
         let settled = result.settled(Instant::now());
         match key.code {
-            KeyCode::Esc => app.close_typing(),
+            KeyCode::Esc => app.leave_typing()?,
             _ if !settled => {}
-            KeyCode::Enter => app.start_typing(),
+            KeyCode::Enter => app.continue_typing()?,
             KeyCode::Char('r') => app.restart_typing(),
             KeyCode::Char('s') if app.next_drill().is_some() => app.start_next_drill(),
             _ => return Ok(false),
@@ -546,10 +546,7 @@ fn typing_session(app: &mut App, key: KeyEvent) -> anyhow::Result<()> {
     let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
     let alt = key.modifiers.contains(KeyModifiers::ALT);
     let result = match key.code {
-        KeyCode::Esc => {
-            app.close_typing();
-            Ok(())
-        }
+        KeyCode::Esc => app.leave_typing(),
         KeyCode::Tab => {
             app.restart_typing();
             Ok(())

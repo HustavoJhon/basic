@@ -14,6 +14,7 @@ use crate::app::study::{LessonNext, StudyStep, next_in};
 use crate::code_lab::domain::ExerciseStatus;
 use crate::domain::LearningStatus;
 use crate::route::{Lesson, LessonKey, LessonState};
+use crate::typing::Writing;
 
 use super::code_lab::status_glyph;
 use super::widgets::{learning_badge, page_header, state_badge, state_color};
@@ -101,6 +102,9 @@ fn stepper(lesson: &Lesson, theme: &Theme) -> Vec<Span<'static>> {
     if !lesson.exercises.is_empty() {
         steps.push(("practicar", lesson.practice_left() == 0));
     }
+    if !lesson.key.spec().phrases.is_empty() {
+        steps.push(("escribir", !lesson.writing_left()));
+    }
     steps.push(("completar", lesson.state == LessonState::Completed));
     let current = steps.iter().position(|(_, done)| !done);
     let mut spans = Vec::new();
@@ -137,6 +141,7 @@ fn next_label(app: &App, lesson: &Lesson) -> String {
             .find(|exercise| exercise.id == id)
             .map(|exercise| format!("resolver «{}»", exercise.title))
             .unwrap_or_default(),
+        LessonNext::Write(_) => "escribir sus frases".to_string(),
         LessonNext::Done => app
             .route(lesson.key.technology)
             .and_then(|route| route.after(lesson.key))
@@ -192,6 +197,8 @@ fn path(
     for (index, step) in app.study.steps.iter().enumerate() {
         let title = match step {
             StudyStep::Reading { .. } | StudyStep::Part { .. } => "Comprender",
+            StudyStep::Quiz(_) if lesson.exercises.is_empty() => "Comprobar",
+            StudyStep::Write(_) => "Practicar escribiendo · sin tiempo",
             StudyStep::Quiz(_) | StudyStep::Exercise(_) => "Practicar en Code Lab",
             StudyStep::Review => "Repasar · opcional",
         };
@@ -338,6 +345,22 @@ fn step_row(app: &App, lesson: &Lesson, step: &StudyStep, theme: &Theme) -> Row 
                 ),
             ])
             .right(right)
+        }
+        StudyStep::Write(mode) => {
+            let (title, detail, done) = match mode {
+                Writing::Copy => ("Copiar las frases", "con traducción", lesson.copied),
+                Writing::Recall => ("Traducir de memoria", "del español", lesson.recalled),
+            };
+            let (mark, color) = if done {
+                (glyph::CHECK, theme.green)
+            } else {
+                (glyph::RING, theme.faint)
+            };
+            Row::new(vec![
+                Span::styled(format!("{mark} "), Style::default().fg(color)),
+                Span::styled(title, theme.text()),
+            ])
+            .right(vec![Span::styled(detail, theme.faint())])
         }
         StudyStep::Review => Row::new(vec![
             Span::styled(

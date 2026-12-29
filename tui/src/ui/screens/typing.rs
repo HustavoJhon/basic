@@ -13,14 +13,18 @@ use super::widgets::page_header;
 use crate::app::typing::TypingResult;
 use crate::app::{App, format_clock};
 use crate::domain::format_duration;
+use crate::route::LessonKey;
 use crate::typing::catalog::DRILLS;
 use crate::typing::keyboard::Stroke;
-use crate::typing::{Category, KeyCount, Layout, Mark, PASS_ACCURACY, Score, Session, WeakKey};
+use crate::typing::{
+    Category, KeyCount, Layout, Mark, PASS_ACCURACY, Score, Session, Task, WeakKey, Writing,
+};
 use crate::ui::UiState;
 use crate::ui::components::{
     self, Breakpoint, Hint, Row, STAT_HEIGHT, Stat, card, hints_line, inset, progress, sparkline,
     split_columns, stat_row, take_bottom, take_top, wrap,
 };
+use crate::ui::keymap::typing_next;
 use crate::ui::theme::{Theme, glyph};
 
 /// Ancho cómodo para seguir una línea con la vista.
@@ -87,6 +91,15 @@ fn menu(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     }
 }
 
+/// Título de un ejercicio o de la lección cuyas frases se escribieron.
+fn title_of(slug: &str) -> Option<&'static str> {
+    let drill = DRILLS.iter().find(|drill| drill.slug == slug);
+    drill.map(|drill| drill.title).or_else(|| {
+        let (lesson, _) = slug.rsplit_once('/')?;
+        Some(LessonKey::parse(lesson)?.spec().title)
+    })
+}
+
 fn stats(app: &App, theme: &Theme) -> Vec<Stat> {
     let stats = &app.typing.stats;
     let faint = |text: String| vec![Span::styled(text, theme.faint())];
@@ -114,8 +127,9 @@ fn stats(app: &App, theme: &Theme) -> Vec<Stat> {
             label: "Mejor marca",
             value: best.map_or("—".into(), |(speed, _)| wpm(speed)),
             detail: faint(
-                best.and_then(|(_, slug)| DRILLS.iter().find(|drill| drill.slug == slug))
-                    .map_or("supera un ejercicio".into(), |drill| drill.title.into()),
+                best.and_then(|(_, slug)| title_of(slug))
+                    .unwrap_or("supera un ejercicio")
+                    .into(),
             ),
             color: theme.primary,
         },
@@ -259,8 +273,8 @@ fn practice(frame: &mut Frame, area: Rect, app: &App, session: &Session, theme: 
     } else {
         vec![Span::styled("el reloj empieza al escribir", theme.muted())]
     };
-    let subtitle = vec![Span::styled(session.drill.detail, theme.muted())];
-    let body = page_header(frame, area, theme, session.drill.title, subtitle, right);
+    let subtitle = vec![Span::styled(session.task.detail(), theme.muted())];
+    let body = page_header(frame, area, theme, session.task.title(), subtitle, right);
 
     let (bar, body) = take_top(body, 2);
     let done = match session.limit() {
@@ -281,7 +295,9 @@ fn practice(frame: &mut Frame, area: Rect, app: &App, session: &Session, theme: 
     let layout = app.typing.layout;
     let width = keyboard_width(layout);
     let mut text_area = body;
-    if body.height >= KEYBOARD_HEIGHT + 6 && body.width >= width {
+    // De memoria no se señala la tecla: sería dar la respuesta.
+    let guided = !session.task.recall();
+    if guided && body.height >= KEYBOARD_HEIGHT + 6 && body.width >= width {
         let (rest, keys) = take_bottom(body, KEYBOARD_HEIGHT);
         let keys = Rect {
             x: keys.x + (keys.width - width) / 2,
@@ -363,6 +379,9 @@ fn text(frame: &mut Frame, area: Rect, session: &Session, theme: &Theme) {
     if area.height == 0 {
         return;
     }
+    if let Task::Phrases(key, mode) = session.task {
+        return phrases(frame, area, session, key, mode, theme);
+    }
     // Una columna de más para el espacio o el salto que cierra la línea.
     let width = area.width.min(TEXT_WIDTH + 1);
     let area = Rect {
@@ -376,7 +395,11 @@ fn text(frame: &mut Frame, area: Rect, session: &Session, theme: &Theme) {
         .position(|line| line.contains(&session.position()))
         .unwrap_or(0);
     // El código se lee seguido; el texto corrido, con aire entre líneas.
-    let spacing = if session.drill.category == Category::Code {
+    let spacing = if session
+        .task
+        .drill()
+        .is_some_and(|drill| drill.category == Category::Code)
+    {
         1
     } else {
         2
@@ -401,6 +424,74 @@ fn text(frame: &mut Frame, area: Rect, session: &Session, theme: &Theme) {
     }
 }
 
+/// Frases de una lección con su traducción, siguiendo a la que toca. De
+/// memoria la traducción va antes, porque es lo que se lee.
+fn phrases(
+    frame: &mut Frame,
+    area: Rect,
+    session: &Session,
+    key: LessonKey,
+    mode: Writing,
+    theme: &Theme,
+) {
+    let width = area.width.min(TEXT_WIDTH + 1);
+    let area = Rect {
+        x: area.x + (area.width - width) / 2,
+        width,
+        ..area
+    };
+    let mut rows: Vec<Line> = Vec::new();
+    let mut current = 0;
+    let mut start = 0;
+    for line in session.text().split_inclusive(|it| *it == '\n') {
+        let range = start..start + line.len();
+        let active = range.contains(&session.position());
+        let english: String = line.iter().collect();
+        let spanish = key
+            .spec()
+            .phrases
+            .iter()
+            .find(|(phrase, _)| *phrase == english.trim_end())
+            .map_or("", |(_, spanish)| spanish);
+        let style = if active { theme.text() } else { theme.faint() };
+        let translation = wrap(spanish, width as usize)
+            .into_iter()
+            .map(|line| Line::from(Span::styled(line, style)));
+        if active {
+            current = rows.len() + 1;
+        }
+        let typed = text_lines(line, width as usize - 1)
+            .into_iter()
+            .map(|part| {
+                Line::from(
+                    part.map(|index| character(session, range.start + index, theme))
+                        .collect::<Vec<_>>(),
+                )
+            });
+        match mode {
+            Writing::Copy => rows.extend(typed.chain(translation)),
+            Writing::Recall => rows.extend(translation.chain(typed)),
+        }
+        rows.push(Line::from(""));
+        start = range.end;
+    }
+    rows.pop();
+    if session.finished() {
+        current = 0;
+    }
+    let height = area.height as usize;
+    let offset = components::scroll_offset(current, rows.len(), height);
+    let top = height.saturating_sub(rows.len()) / 3;
+    frame.render_widget(
+        Paragraph::new(rows.into_iter().skip(offset).collect::<Vec<_>>()),
+        Rect {
+            y: area.y + top as u16,
+            height: area.height - top as u16,
+            ..area
+        },
+    );
+}
+
 fn character(session: &Session, index: usize, theme: &Theme) -> Span<'static> {
     let expected = session.text()[index];
     let mark = session.marks().get(index);
@@ -408,12 +499,24 @@ fn character(session: &Session, index: usize, theme: &Theme) -> Span<'static> {
         ('\n', _) => '↵',
         // Un espacio fallado tiene que verse.
         (' ', Some(Mark::Miss)) => '·',
+        // De memoria solo se ve cuántas letras tiene cada palabra.
+        (letter, None)
+            if session.task.recall()
+                && letter.is_alphanumeric()
+                && !(session.revealed() && index == session.position()) =>
+        {
+            '_'
+        }
         (other, _) => other,
     };
     let style = if index == session.position() {
         Style::default()
             .fg(theme.bg)
-            .bg(theme.primary)
+            .bg(if session.revealed() {
+                theme.red
+            } else {
+                theme.primary
+            })
             .add_modifier(Modifier::BOLD)
     } else {
         match mark {
@@ -537,7 +640,16 @@ fn summary(
 ) {
     let score = &result.score;
     let faint = |text: String| vec![Span::styled(text, theme.faint())];
-    let (message, color) = if !score.passed() {
+    let recall = session.task.recall();
+    let (message, color) = if !score.passed() && recall {
+        (
+            format!(
+                "Repásalas y vuelve: con un {} de aciertos quedan superadas.",
+                percent(score.goal)
+            ),
+            theme.warning,
+        )
+    } else if !score.passed() {
         (
             format!(
                 "Baja el ritmo: con un {} de precisión queda superado.",
@@ -545,7 +657,7 @@ fn summary(
             ),
             theme.warning,
         )
-    } else if result.is_record() && result.previous_best.is_some() {
+    } else if !recall && result.is_record() && result.previous_best.is_some() {
         ("¡Nueva mejor marca!".to_string(), theme.green)
     } else {
         ("Ejercicio superado.".to_string(), theme.green)
@@ -581,7 +693,7 @@ fn summary(
         frame,
         area,
         theme,
-        session.drill.title,
+        session.task.title(),
         subtitle,
         Vec::new(),
     );
@@ -591,20 +703,34 @@ fn summary(
         tiles,
         theme,
         &[
-            Stat {
-                label: "Velocidad",
-                value: wpm(score.wpm),
-                detail: faint(match result.previous_best {
-                    Some(best) => format!("mejor: {best:.0}"),
-                    None => "primera marca".into(),
-                }),
-                color: theme.blue,
+            if recall {
+                let (clean, total) = session.clean_lines();
+                Stat {
+                    label: "Frases",
+                    value: format!("{clean}/{total}"),
+                    detail: faint("sin ningún fallo".into()),
+                    color: theme.blue,
+                }
+            } else {
+                Stat {
+                    label: "Velocidad",
+                    value: wpm(score.wpm),
+                    detail: faint(match result.previous_best {
+                        Some(best) => format!("mejor: {best:.0}"),
+                        None => "primera marca".into(),
+                    }),
+                    color: theme.blue,
+                }
             },
             Stat {
                 label: "Precisión",
                 value: percent(score.accuracy),
-                detail: faint(format!("objetivo {}", percent(PASS_ACCURACY))),
-                color: accuracy_color(score.accuracy, theme),
+                detail: faint(format!("objetivo {}", percent(score.goal))),
+                color: if score.passed() {
+                    theme.green
+                } else {
+                    accuracy_color(score.accuracy, theme)
+                },
             },
             Stat {
                 label: "Errores",
@@ -622,13 +748,14 @@ fn summary(
 
     let (hints_area, body) = take_top(body, 2);
     let mut hints = vec![
-        Hint::new("Enter", "otro texto"),
+        Hint::new("Enter", typing_next(app)),
         Hint::new("r", "repetir este"),
     ];
     if app.next_drill().is_some() {
         hints.push(Hint::new("s", "siguiente ejercicio"));
     }
-    hints.push(Hint::new("Esc", "lista"));
+    let lesson = session.task.drill().is_none();
+    hints.push(Hint::new("Esc", if lesson { "lección" } else { "lista" }));
     frame.render_widget(
         Paragraph::new(Line::from(hints_line(
             &hints,
@@ -638,7 +765,12 @@ fn summary(
         hints_area,
     );
 
-    let missed = missed_keys(session);
+    // De memoria se falla la palabra, no la tecla.
+    let missed = if recall {
+        Vec::new()
+    } else {
+        missed_keys(session)
+    };
     let rest = if missed.is_empty() || body.height < 4 {
         body
     } else {

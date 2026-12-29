@@ -456,6 +456,16 @@ impl Drill {
     }
 }
 
+/// Las frases de una lección, una por línea y en otro orden cada vez.
+pub fn phrases(phrases: &[(&'static str, &'static str)], random: &mut Random) -> String {
+    let mut left: Vec<&str> = phrases.iter().map(|(english, _)| *english).collect();
+    let mut lines = Vec::with_capacity(left.len());
+    while !left.is_empty() {
+        lines.push(left.swap_remove(random.below(left.len())));
+    }
+    lines.join("\n")
+}
+
 fn many(count: usize, items: &[&'static str], random: &mut Random) -> Vec<&'static str> {
     let mut chosen: Vec<&'static str> = Vec::with_capacity(count);
     for _ in 0..count {
@@ -852,6 +862,26 @@ mod tests {
             assert!(text.len() >= minutes * 1250, "{}", drill.slug);
             for paragraph in english::PARAGRAPHS {
                 assert!(text.matches(paragraph).count() <= 1, "{}", drill.slug);
+            }
+        }
+    }
+
+    #[test]
+    fn lesson_phrases_can_be_typed_on_every_keyboard() {
+        use crate::route::LessonKey;
+        use crate::technology::TechnologyId;
+        for key in TechnologyId::all().flat_map(LessonKey::all) {
+            let list = key.spec().phrases;
+            let text = phrases(list, &mut Random::new(9));
+            assert_eq!(text.lines().count(), list.len(), "{key}");
+            assert!(list.iter().all(|(english, _)| text.contains(english)));
+            for layout in LAYOUTS {
+                for character in text.chars().filter(|it| !" \n".contains(*it)) {
+                    assert!(
+                        !layout.strokes(character).is_empty(),
+                        "{key}: {character:?}"
+                    );
+                }
             }
         }
     }

@@ -17,6 +17,7 @@ use crate::infra::{catalog, markdown};
 use crate::route::{Lesson, LessonKey, LessonState, Mastery, Reading, Route, links};
 use crate::technology::TechnologyId;
 use crate::technology::classify::tokens;
+use crate::typing::Writing;
 
 /// Pausa a partir de la que se deja de contar tiempo en Code Lab.
 const IDLE: Duration = Duration::from_secs(120);
@@ -88,6 +89,8 @@ pub enum StudyStep {
     },
     Quiz(i64),
     Exercise(i64),
+    /// Escribir las frases de la lección, sin límite de tiempo.
+    Write(Writing),
     /// Repaso opcional con repetición espaciada.
     Review,
 }
@@ -111,6 +114,7 @@ pub enum LessonNext {
     Understand(i64, Option<String>),
     Quiz(i64),
     Exercise(i64),
+    Write(Writing),
     Done,
 }
 
@@ -231,6 +235,9 @@ pub fn next_in(lesson: &Lesson) -> LessonNext {
         && let Some(exercise) = lesson.next_exercise()
     {
         return LessonNext::Exercise(exercise.id);
+    }
+    if lesson.writing_left() {
+        return LessonNext::Write(Writing::Copy);
     }
     LessonNext::Done
 }
@@ -483,6 +490,9 @@ impl App {
                 .iter()
                 .map(|exercise| StudyStep::Exercise(exercise.id)),
         );
+        if !key.spec().phrases.is_empty() {
+            steps.extend([Writing::Copy, Writing::Recall].map(StudyStep::Write));
+        }
         if self.can_review(&lesson) {
             steps.push(StudyStep::Review);
         }
@@ -498,6 +508,7 @@ impl App {
                 ) => document == id,
                 (StudyStep::Quiz(quiz), LessonNext::Quiz(id)) => quiz == id,
                 (StudyStep::Exercise(exercise), LessonNext::Exercise(id)) => exercise == id,
+                (StudyStep::Write(mode), LessonNext::Write(next)) => mode == next,
                 _ => false,
             })
         };
@@ -539,6 +550,7 @@ impl App {
             }) => self.open_section(document, Some(heading)),
             Some(StudyStep::Quiz(id)) => self.open_lesson(id),
             Some(StudyStep::Exercise(id)) => self.open_practice(key, id),
+            Some(StudyStep::Write(mode)) => self.start_writing(key, mode),
             Some(StudyStep::Review) => self.review_lesson(key),
             None => {
                 self.status =
@@ -588,6 +600,7 @@ impl App {
             }
             LessonNext::Quiz(id) => self.open_lesson(id),
             LessonNext::Exercise(id) => self.open_exercise(id),
+            LessonNext::Write(mode) => self.start_writing(key, mode),
             LessonNext::Done => match self
                 .route(key.technology)
                 .and_then(|route| route.after(key))
@@ -711,7 +724,7 @@ impl App {
                 "Lección completada. c abre la siguiente.".to_string()
             }
             Some(lesson) if next_in(lesson) != LessonNext::Done => {
-                "Explicación comprendida. Falta practicar: x abre los ejercicios.".to_string()
+                "Explicación comprendida. Falta practicar: c abre el siguiente paso.".to_string()
             }
             _ => "Explicación comprendida.".to_string(),
         };
@@ -736,6 +749,14 @@ impl App {
         let Some(lesson) = self.lesson(key) else {
             return Ok(());
         };
+        if lesson.exercises.is_empty() && !key.spec().phrases.is_empty() {
+            let mode = if lesson.copied {
+                Writing::Recall
+            } else {
+                Writing::Copy
+            };
+            return self.start_writing(key, mode);
+        }
         if lesson.exercises.is_empty() {
             let quiz = lesson.quiz.as_ref().map(|quiz| quiz.id);
             return match quiz {
