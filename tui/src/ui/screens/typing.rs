@@ -1,7 +1,7 @@
 //! Mecanografía: lista de ejercicios, texto en curso y resultado.
 
 use std::ops::Range;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use ratatui::Frame;
 use ratatui::layout::{Alignment, Rect};
@@ -252,9 +252,10 @@ fn weak_keys(frame: &mut Frame, area: Rect, weak: &[WeakKey], theme: &Theme) {
 // ── Sesión ──────────────────────────────────────────────────────────────
 
 fn practice(frame: &mut Frame, area: Rect, app: &App, session: &Session, theme: &Theme) {
-    let score = session.score(Instant::now());
+    let now = Instant::now();
+    let score = session.score(now);
     let right = if session.started() {
-        live(&score, theme)
+        live(&score, session.remaining(now), theme)
     } else {
         vec![Span::styled("el reloj empieza al escribir", theme.muted())]
     };
@@ -262,7 +263,10 @@ fn practice(frame: &mut Frame, area: Rect, app: &App, session: &Session, theme: 
     let body = page_header(frame, area, theme, session.drill.title, subtitle, right);
 
     let (bar, body) = take_top(body, 2);
-    let done = session.position() as f64 / session.text().len().max(1) as f64;
+    let done = match session.limit() {
+        Some(limit) => score.duration.as_secs_f64() / limit.as_secs_f64(),
+        None => session.position() as f64 / session.text().len().max(1) as f64,
+    };
     frame.render_widget(
         Paragraph::new(Line::from(progress(
             done,
@@ -290,7 +294,8 @@ fn practice(frame: &mut Frame, area: Rect, app: &App, session: &Session, theme: 
     text(frame, text_area, session, theme);
 }
 
-fn live(score: &Score, theme: &Theme) -> Vec<Span<'static>> {
+/// Medidas en curso. Contrarreloj el reloj va hacia atrás.
+fn live(score: &Score, remaining: Option<Duration>, theme: &Theme) -> Vec<Span<'static>> {
     // Con uno o dos segundos la velocidad da saltos sin sentido.
     let speed = if score.duration.as_secs() < 2 {
         "— ppm".to_string()
@@ -303,10 +308,24 @@ fn live(score: &Score, theme: &Theme) -> Vec<Span<'static>> {
             format!("   {}", percent(score.accuracy)),
             theme.fg(accuracy_color(score.accuracy, theme)),
         ),
-        Span::styled(
-            format!("   {}", format_clock(score.duration.as_secs() as i64)),
-            theme.muted(),
-        ),
+        match remaining {
+            // Hacia arriba: «0:00» solo aparece al terminar.
+            Some(left) => Span::styled(
+                format!(
+                    "   quedan {}",
+                    format_clock(left.as_secs_f64().ceil() as i64)
+                ),
+                if left.as_secs() < 10 {
+                    theme.fg(theme.warning).add_modifier(Modifier::BOLD)
+                } else {
+                    theme.text()
+                },
+            ),
+            None => Span::styled(
+                format!("   {}", format_clock(score.duration.as_secs() as i64)),
+                theme.muted(),
+            ),
+        },
     ]
 }
 
@@ -517,6 +536,7 @@ fn summary(
     theme: &Theme,
 ) {
     let score = &result.score;
+    let faint = |text: String| vec![Span::styled(text, theme.faint())];
     let (message, color) = if !score.passed() {
         (
             format!(
@@ -530,7 +550,33 @@ fn summary(
     } else {
         ("Ejercicio superado.".to_string(), theme.green)
     };
-    let subtitle = vec![Span::styled(message, theme.fg(color))];
+    let mut subtitle = vec![Span::styled(message, theme.fg(color))];
+    let clock = format_clock(score.duration.as_secs() as i64);
+    let words = session.words();
+    let last = match session.limit() {
+        Some(_) => {
+            let plural = if words == 1 { "palabra" } else { "palabras" };
+            subtitle.insert(
+                0,
+                Span::styled(
+                    format!("Has escrito {words} {plural} en {clock}. "),
+                    theme.strong(),
+                ),
+            );
+            Stat {
+                label: "Palabras",
+                value: words.to_string(),
+                detail: faint(format!("sin errores, en {clock}")),
+                color: theme.primary,
+            }
+        }
+        None => Stat {
+            label: "Tiempo",
+            value: clock,
+            detail: faint("sin pausas".into()),
+            color: theme.fg,
+        },
+    };
     let body = page_header(
         frame,
         area,
@@ -539,7 +585,6 @@ fn summary(
         subtitle,
         Vec::new(),
     );
-    let faint = |text: String| vec![Span::styled(text, theme.faint())];
     let (tiles, body) = take_top(body, STAT_HEIGHT);
     stat_row(
         frame,
@@ -564,19 +609,14 @@ fn summary(
             Stat {
                 label: "Errores",
                 value: score.errors.to_string(),
-                detail: faint(format!("en {} caracteres", session.text().len())),
+                detail: faint(format!("en {} caracteres", session.position())),
                 color: if score.errors == 0 {
                     theme.green
                 } else {
                     theme.fg
                 },
             },
-            Stat {
-                label: "Tiempo",
-                value: format_clock(score.duration.as_secs() as i64),
-                detail: faint("sin pausas".into()),
-                color: theme.fg,
-            },
+            last,
         ],
     );
 

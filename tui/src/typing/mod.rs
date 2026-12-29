@@ -69,6 +69,9 @@ pub struct Session {
     keys: BTreeMap<char, KeyCount>,
     active: Duration,
     last: Option<Instant>,
+    /// En una prueba contrarreloj, cuánto dura.
+    limit: Option<Duration>,
+    expired: bool,
 }
 
 impl Session {
@@ -83,6 +86,8 @@ impl Session {
             keys: BTreeMap::new(),
             active: Duration::ZERO,
             last: None,
+            limit: drill.limit(),
+            expired: false,
         }
     }
 
@@ -121,12 +126,52 @@ impl Session {
     }
 
     pub fn finished(&self) -> bool {
-        self.position() >= self.text.len()
+        self.expired || self.position() >= self.text.len()
+    }
+
+    pub fn limit(&self) -> Option<Duration> {
+        self.limit
+    }
+
+    /// Tiempo que queda en una prueba contrarreloj.
+    pub fn remaining(&self, now: Instant) -> Option<Duration> {
+        Some(self.limit?.saturating_sub(self.elapsed(now)))
+    }
+
+    /// Termina la prueba si se ha agotado su tiempo.
+    pub fn expire(&mut self, now: Instant) {
+        if self.finished() || self.remaining(now) != Some(Duration::ZERO) {
+            return;
+        }
+        self.advance_clock(now);
+        self.expired = true;
+    }
+
+    /// Palabras completas y sin errores escritas hasta ahora.
+    pub fn words(&self) -> usize {
+        let mut words = 0;
+        let mut start = 0;
+        for end in 0..=self.text.len() {
+            if self.text.get(end).is_some_and(|it| !it.is_whitespace()) {
+                continue;
+            }
+            if end > self.position() {
+                break;
+            }
+            let word = &self.marks[start..end];
+            words += usize::from(!word.is_empty() && word.iter().all(|mark| *mark == Mark::Hit));
+            start = end + 1;
+        }
+        words
     }
 
     /// Escribe un carácter. Un error también avanza: se ve en rojo y se
     /// puede borrar.
     pub fn press(&mut self, character: char, now: Instant) {
+        self.expire(now);
+        if self.finished() {
+            return;
+        }
         let Some(expected) = self.expected() else {
             return;
         };
@@ -150,6 +195,7 @@ impl Session {
 
     /// Borra el último carácter escrito y la sangría automática posterior.
     pub fn delete(&mut self, now: Instant) {
+        self.expire(now);
         if self.finished() || self.marks.is_empty() {
             return;
         }
@@ -179,11 +225,15 @@ impl Session {
         self.last = Some(now);
     }
 
-    /// Tiempo escribiendo, sin las pausas largas.
+    /// Tiempo escribiendo, sin las pausas largas. Contrarreloj cuentan todas.
     pub fn elapsed(&self, now: Instant) -> Duration {
         match self.last {
             Some(last) if !self.finished() => {
-                self.active + now.saturating_duration_since(last).min(MAX_PAUSE)
+                let pause = now.saturating_duration_since(last);
+                match self.limit {
+                    Some(limit) => (self.active + pause).min(limit),
+                    None => self.active + pause.min(MAX_PAUSE),
+                }
             }
             _ => self.active,
         }
@@ -293,6 +343,55 @@ mod tests {
         session.press('b', later);
         session.press('c', later + Duration::from_secs(1));
         assert_eq!(session.elapsed(later), MAX_PAUSE + Duration::from_secs(1));
+    }
+
+    fn one_minute(text: &str) -> Session {
+        let drill = catalog::DRILLS
+            .iter()
+            .find(|drill| drill.slug == "en-1-min-palabras")
+            .unwrap();
+        Session::new(drill, Layout::Us, text)
+    }
+
+    #[test]
+    fn a_timed_test_ends_with_its_minute_even_without_typing() {
+        let mut session = one_minute(&"word ".repeat(100));
+        let start = Instant::now();
+        session.expire(start + Duration::from_secs(600));
+        assert!(!session.started() && !session.finished());
+
+        session.press('w', start);
+        let middle = start + Duration::from_secs(45);
+        session.expire(middle);
+        assert_eq!(session.remaining(middle), Some(Duration::from_secs(15)));
+        // Las teclas y los borrados que llegan tarde no cuentan.
+        let late = start + Duration::from_secs(61);
+        session.press('o', late);
+        session.delete(late);
+        assert!(session.finished());
+        assert_eq!(session.position(), 1);
+        let score = session.score(late + Duration::from_secs(9));
+        assert_eq!(score.duration, Duration::from_secs(60));
+        assert!((score.wpm - 0.2).abs() < 1e-9);
+
+        session.restart();
+        assert!(!session.finished());
+        assert_eq!(session.limit(), Some(Duration::from_secs(60)));
+    }
+
+    #[test]
+    fn only_complete_and_correct_words_are_counted() {
+        let mut session = one_minute("one two three four");
+        let now = Instant::now();
+        for character in "one twx thr".chars() {
+            session.press(character, now);
+        }
+        assert_eq!(session.words(), 1);
+        for character in "ee four".chars() {
+            session.press(character, now);
+        }
+        assert!(session.finished());
+        assert_eq!(session.words(), 3);
     }
 
     #[test]

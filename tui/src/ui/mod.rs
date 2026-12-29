@@ -374,6 +374,10 @@ fn run_loop(
             app.status = format!("No se pudo actualizar el pomodoro: {error}");
         }
 
+        if let Err(error) = app.tick_typing(std::time::Instant::now()) {
+            app.status = format!("No se pudo guardar la sesión: {error}");
+        }
+
         if app.editor_request.is_some() {
             open_editor(terminal, app)?;
         }

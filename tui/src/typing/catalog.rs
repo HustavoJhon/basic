@@ -4,6 +4,8 @@
 //! se eligen de una lista. Todo lo que aparece se puede escribir con las
 //! tres distribuciones de [`Layout`].
 
+use std::time::Duration;
+
 use super::english;
 use super::keyboard::Layout;
 use super::store::WeakKey;
@@ -12,6 +14,8 @@ use super::store::WeakKey;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Category {
     Keys,
+    /// Pruebas contrarreloj, en inglés.
+    Timed,
     English,
     Words,
     Texts,
@@ -22,6 +26,7 @@ impl Category {
     pub fn label(self) -> &'static str {
         match self {
             Self::Keys => "Teclas",
+            Self::Timed => "Inglés contrarreloj",
             Self::English => "Inglés",
             Self::Words => "Palabras en español",
             Self::Texts => "Textos en español",
@@ -44,6 +49,11 @@ enum Source {
     /// Las teclas con más fallos del historial.
     Weak,
     Words(usize, &'static [&'static str]),
+    /// Texto en inglés de sobra para los minutos que dura la prueba.
+    Timed {
+        minutes: u32,
+        words: bool,
+    },
     Samples(&'static [&'static str]),
 }
 
@@ -153,6 +163,66 @@ pub const DRILLS: &[Drill] = &[
         "Tus teclas débiles",
         "Se prepara con las teclas en las que más fallas.",
         Source::Weak,
+    ),
+    drill(
+        "en-1-min-palabras",
+        Category::Timed,
+        "1 minuto · palabras",
+        "¿Cuántas palabras escribes en un minuto? El reloj empieza con la primera tecla.",
+        Source::Timed {
+            minutes: 1,
+            words: true,
+        },
+    ),
+    drill(
+        "en-2-min-palabras",
+        Category::Timed,
+        "2 minutos · palabras",
+        "120 segundos de palabras frecuentes. Mantén el mismo ritmo de principio a fin.",
+        Source::Timed {
+            minutes: 2,
+            words: true,
+        },
+    ),
+    drill(
+        "en-3-min-palabras",
+        Category::Timed,
+        "3 minutos · palabras",
+        "Tres minutos de palabras frecuentes: mide tu velocidad real, no un arranque rápido.",
+        Source::Timed {
+            minutes: 3,
+            words: true,
+        },
+    ),
+    drill(
+        "en-1-min-texto",
+        Category::Timed,
+        "1 minuto · párrafos",
+        "Un minuto de párrafos con mayúsculas y puntuación, como al escribir de verdad.",
+        Source::Timed {
+            minutes: 1,
+            words: false,
+        },
+    ),
+    drill(
+        "en-2-min-texto",
+        Category::Timed,
+        "2 minutos · párrafos",
+        "120 segundos de párrafos. Lee un poco por delante de lo que escribes.",
+        Source::Timed {
+            minutes: 2,
+            words: false,
+        },
+    ),
+    drill(
+        "en-3-min-texto",
+        Category::Timed,
+        "3 minutos · párrafos",
+        "Tres minutos de párrafos seguidos: la medida más parecida a escribir un texto.",
+        Source::Timed {
+            minutes: 3,
+            words: false,
+        },
     ),
     drill(
         "en-palabras-25",
@@ -270,6 +340,8 @@ pub fn drills(layout: Layout) -> Vec<&'static Drill> {
 }
 
 const GROUPS: usize = 24;
+/// Caracteres por minuto que se preparan contrarreloj: nadie llega a 250 ppm.
+const TIMED_CHARACTERS: usize = 250 * 5;
 
 /// Generador xorshift: basta para variar los textos y es reproducible.
 #[derive(Debug, Clone)]
@@ -308,6 +380,14 @@ impl Drill {
             .iter()
             .position(|other| other.slug == self.slug)
             .unwrap_or(0)
+    }
+
+    /// Duración, si es una prueba contrarreloj.
+    pub fn limit(&self) -> Option<Duration> {
+        match self.source {
+            Source::Timed { minutes, .. } => Some(Duration::from_secs(u64::from(minutes) * 60)),
+            _ => None,
+        }
     }
 
     pub fn needs_history(&self) -> bool {
@@ -358,6 +438,14 @@ impl Drill {
             Source::Weak if weak.is_empty() => return None,
             Source::Weak => weak_keys(weak, random),
             Source::Words(count, words) => many(*count, words, random).join(" "),
+            Source::Timed { minutes, words } => {
+                let pool = if *words {
+                    english::WORDS
+                } else {
+                    english::PARAGRAPHS
+                };
+                fill(*minutes as usize * TIMED_CHARACTERS, pool, random)
+            }
             Source::Samples(samples) => {
                 let previous = previous
                     .and_then(|text| samples.iter().copied().find(|sample| *sample == text));
@@ -375,6 +463,23 @@ fn many(count: usize, items: &[&'static str], random: &mut Random) -> Vec<&'stat
         chosen.push(next);
     }
     chosen
+}
+
+/// Une elementos al azar hasta reunir `length` caracteres. No repite ninguno
+/// mientras queden otros sin usar.
+fn fill(length: usize, items: &[&'static str], random: &mut Random) -> String {
+    let mut text = String::new();
+    let mut left: Vec<&str> = Vec::new();
+    while text.len() < length {
+        if left.is_empty() {
+            left = items.to_vec();
+        }
+        if !text.is_empty() {
+            text.push(' ');
+        }
+        text.push_str(left.swap_remove(random.below(left.len())));
+    }
+    text
 }
 
 fn capitalize(word: &str) -> String {
@@ -662,6 +767,7 @@ mod tests {
             categories,
             [
                 Category::Keys,
+                Category::Timed,
                 Category::English,
                 Category::Words,
                 Category::Texts,
@@ -731,6 +837,22 @@ mod tests {
                 .compose(Layout::Spain, &weak, None, &mut random)
                 .unwrap();
             assert!(text.split(' ').all(|group| group.contains(key)), "{text}");
+        }
+    }
+
+    #[test]
+    fn timed_tests_have_text_to_spare_and_do_not_repeat_paragraphs() {
+        let timed: Vec<_> = DRILLS.iter().filter(|it| it.limit().is_some()).collect();
+        assert_eq!(timed.len(), 6);
+        for drill in timed {
+            let minutes = drill.limit().unwrap().as_secs() as usize / 60;
+            let text = drill
+                .compose(Layout::Us, &[], None, &mut Random::new(5))
+                .unwrap();
+            assert!(text.len() >= minutes * 1250, "{}", drill.slug);
+            for paragraph in english::PARAGRAPHS {
+                assert!(text.matches(paragraph).count() <= 1, "{}", drill.slug);
+            }
         }
     }
 

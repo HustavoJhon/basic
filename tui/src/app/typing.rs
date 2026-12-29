@@ -11,6 +11,8 @@ use crate::typing::{Drill, Layout, Score, Session, TypingStats, store};
 /// Tras la última letra se ignoran las teclas un momento: quien escribe
 /// rápido pulsa alguna de más y saltaría el resultado sin verlo.
 const SETTLE: Duration = Duration::from_millis(700);
+/// Contrarreloj el final llega por sorpresa, a mitad de una palabra.
+const SETTLE_TIMED: Duration = Duration::from_secs(2);
 
 /// Resultado de la sesión que acaba de terminar.
 #[derive(Debug, Clone)]
@@ -19,6 +21,7 @@ pub struct TypingResult {
     /// Mejor velocidad anterior en el mismo ejercicio.
     pub previous_best: Option<f64>,
     finished: Instant,
+    settle: Duration,
 }
 
 impl TypingResult {
@@ -30,7 +33,7 @@ impl TypingResult {
     }
 
     pub fn settled(&self, now: Instant) -> bool {
-        now.saturating_duration_since(self.finished) >= SETTLE
+        now.saturating_duration_since(self.finished) >= self.settle
     }
 }
 
@@ -147,7 +150,23 @@ impl App {
             return Ok(());
         };
         session.press(character, now);
-        if !session.finished() {
+        self.finish_typing(now)
+    }
+
+    /// Termina la prueba contrarreloj cuyo tiempo se ha agotado.
+    pub fn tick_typing(&mut self, now: Instant) -> Result<(), BasicError> {
+        if let Some(session) = &mut self.typing.session {
+            session.expire(now);
+        }
+        self.finish_typing(now)
+    }
+
+    /// Guarda la sesión si acaba de terminar.
+    fn finish_typing(&mut self, now: Instant) -> Result<(), BasicError> {
+        let Some(session) = &self.typing.session else {
+            return Ok(());
+        };
+        if !session.finished() || self.typing.result.is_some() {
             return Ok(());
         }
         let score = session.score(now);
@@ -156,6 +175,11 @@ impl App {
             score,
             previous_best: self.typing.stats.drill(slug).best,
             finished: now,
+            settle: if session.limit().is_some() {
+                SETTLE_TIMED
+            } else {
+                SETTLE
+            },
         });
         store::record(&self.database, slug, &score, session.keys())?;
         self.typing.stats = store::stats(&self.database)?;

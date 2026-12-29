@@ -523,7 +523,7 @@ fn typing_takes_every_key_until_it_ends() {
     let mut ui = UiState::default();
     press(&mut app, &mut ui, KeyCode::Char('5'));
     let rendered = render(120, 40, &app, &mut ui);
-    for text in ["Mecanografía", "Teclas guía", "Inglés (EE. UU.)", "0 de 23"] {
+    for text in ["Mecanografía", "Teclas guía", "Inglés (EE. UU.)", "0 de 29"] {
         assert!(rendered.contains(text), "falta {text}");
     }
     press(&mut app, &mut ui, KeyCode::Enter);
@@ -586,6 +586,45 @@ fn finished_typing_is_saved_and_leads_to_the_next_drill() {
 }
 
 #[test]
+fn a_timed_english_test_counts_words_and_ends_by_itself() {
+    use std::time::{Duration, Instant};
+    let (_temp, mut app) = fixture();
+    let mut ui = UiState::default();
+    press(&mut app, &mut ui, KeyCode::Char('5'));
+    app.typing.selected = app
+        .typing_drills()
+        .iter()
+        .position(|drill| drill.slug == "en-1-min-palabras")
+        .unwrap();
+    let rendered = render(120, 40, &app, &mut ui);
+    assert!(rendered.contains("Inglés contrarreloj") && rendered.contains("3 minutos"));
+    press(&mut app, &mut ui, KeyCode::Enter);
+
+    // Sin haber empezado, el tiempo no corre.
+    let start = Instant::now();
+    app.tick_typing(start + Duration::from_secs(300)).unwrap();
+    assert!(app.typing_active());
+    let text: String = app.typing.session.as_ref().unwrap().text().iter().collect();
+    let typed: Vec<&str> = text.split(' ').take(12).collect();
+    for character in format!("{} ", typed.join(" ")).chars() {
+        app.typing_press(character, start).unwrap();
+    }
+    assert!(render(120, 40, &app, &mut ui).contains("quedan 01:00"));
+    app.tick_typing(start + Duration::from_secs(59)).unwrap();
+    assert!(app.typing_active());
+
+    let end = start + Duration::from_secs(60);
+    app.tick_typing(end).unwrap();
+    app.tick_typing(end + Duration::from_secs(1)).unwrap();
+    assert_eq!(app.typing.stats.sessions, 1);
+    let result = app.typing.result.as_ref().unwrap();
+    assert!(!result.settled(end + Duration::from_secs(1)));
+    assert!(result.settled(end + Duration::from_secs(2)));
+    let rendered = render(120, 40, &app, &mut ui);
+    assert!(rendered.contains("Has escrito 12 palabras en 01:00"));
+}
+
+#[test]
 fn weak_keys_wait_for_mistakes_and_the_keyboard_is_remembered() {
     let (_temp, mut app) = fixture();
     let mut ui = UiState::default();
@@ -605,7 +644,7 @@ fn weak_keys_wait_for_mistakes_and_the_keyboard_is_remembered() {
     // El teclado español añade las tildes sin perder el ejercicio elegido.
     press(&mut app, &mut ui, KeyCode::Char('t'));
     assert_eq!(app.selected_drill().unwrap().slug, "teclas-debiles");
-    assert_eq!(app.typing_drills().len(), 24);
+    assert_eq!(app.typing_drills().len(), 30);
     app.typing.layout = Default::default();
     app.reload().unwrap();
     assert_eq!(app.typing.layout, crate::typing::Layout::Spain);
