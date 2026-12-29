@@ -283,6 +283,18 @@ pub struct NoteTemplate {
     pub practice_heading: &'static str,
 }
 
+impl NoteTemplate {
+    /// Hueco para un ejemplo propio, como comentario de cada lenguaje.
+    pub fn example_comment(&self) -> &'static str {
+        match self.code_fence {
+            "python" => "# Tu ejemplo aquí",
+            "sql" => "-- Tu ejemplo aquí",
+            "html" => "<!-- Tu ejemplo aquí -->",
+            _ => "// Tu ejemplo aquí",
+        }
+    }
+}
+
 pub const CSHARP_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
     language: DEFAULT_LANGUAGE,
     code_fence: "csharp",
@@ -332,6 +344,13 @@ pub const HTML_CSS_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
     practice_heading: "Practica en HTML y CSS",
 };
 
+pub const SQL_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
+    language: "sql",
+    code_fence: "sql",
+    concepts_heading: "Conceptos de SQL",
+    practice_heading: "Practica en SQL",
+};
+
 pub const GENERIC_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
     language: "generic",
     code_fence: "text",
@@ -349,6 +368,7 @@ pub fn note_template(language: &str) -> NoteTemplate {
         "rust" => RUST_NOTE_TEMPLATE,
         "java" => JAVA_NOTE_TEMPLATE,
         "html-css" => HTML_CSS_NOTE_TEMPLATE,
+        "sql" => SQL_NOTE_TEMPLATE,
         _ => GENERIC_NOTE_TEMPLATE,
     }
 }
@@ -996,6 +1016,8 @@ mod tests {
         assert_eq!(note_template("javascript").code_fence, "js");
         assert_eq!(note_template("python").code_fence, "python");
         assert_eq!(note_template("html-css").code_fence, "html");
+        assert_eq!(note_template("sql").code_fence, "sql");
+        assert_eq!(note_template("sql").example_comment(), "-- Tu ejemplo aquí");
         assert_eq!(note_template("cobol").code_fence, "text");
     }
 

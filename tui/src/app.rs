@@ -1547,12 +1547,13 @@ impl App {
                     .concept(item_id)?
                     .ok_or_else(|| note_target_error("concepto", item_id))?;
                 let body = format!(
-                    "{marker}\n\n> Concepto de {} · nivel {} · repasado {} vez/veces\n\nEste concepto aparece en lecciones y ejercicios. Añade aquí tus propias notas y ejemplos.\n\n## {}\n\n```{}\n// Tu ejemplo aquí\n```\n",
+                    "{marker}\n\n> Concepto de {} · nivel {} · repasado {} vez/veces\n\nEste concepto aparece en lecciones y ejercicios. Añade aquí tus propias notas y ejemplos.\n\n## {}\n\n```{}\n{}\n```\n",
                     concept.language,
                     concept.level,
                     concept.lapses,
                     template.practice_heading,
-                    template.code_fence
+                    template.code_fence,
+                    template.example_comment()
                 );
                 (
                     concept.concept.clone(),
