@@ -5,14 +5,14 @@ Sistema personal de conocimiento y aprendizaje para la terminal.
 Markdown es la fuente de verdad; SQLite es índice y estado complementario.
 Las notas existentes nunca se reescriben automáticamente.
 
-> Estado: **F2–F31 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
+> Estado: **F2–F32 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
 > rutas de aprendizaje por tecnología, búsqueda, visor Markdown, creación de notas,
 > Pomodoro, progreso con heatmap y repaso tipo SM-2. Code Lab añade el editor TUI
 > reutilizable, los runners de JavaScript, TypeScript, Python, C#, C++, Rust, Java, HTML/CSS,
 > SQL y Linux, lecciones con cuestionario, ejercicios con borradores e
 > intentos, filtro por dificultad, repaso de conceptos, estadísticas propias,
 > notas Markdown enlazadas, objetivos diarios y exportación del progreso. Una sección
-> aparte permite practicar mecanografía.
+> aparte permite practicar mecanografía, y la primera ruta de Aprender es un curso de inglés.
 
 ## Inicio rápido
 
@@ -244,6 +244,13 @@ párrafos.
 `t` elige el teclado. Con el inglés, que es el inicial, no hacen falta tildes: `n`
 vale por `ñ` y `a` por `á`. Detalles en
 [`docs/design/F28-typing-and-python-lab.md`](../docs/design/F28-typing-and-python-lab.md).
+
+### Inglés
+
+Es la primera ruta de Aprender (`2`): 53 lecciones explicadas en español. En cada una, `x`
+practica diez frases escribiéndolas, sin límite de tiempo. Primero se copian viendo la
+traducción; después se traducen de memoria desde el español, y al fallar se descubre la letra.
+Detalles en [`docs/design/F32-english.md`](../docs/design/F32-english.md).
 
 ### Rutas, repaso y progreso
 
@@ -488,6 +495,7 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F29 | TypeScript, Rust, Java y HTML/CSS en Code Lab |
 | F30 | SQL: ruta de 38 lecciones, conceptos y ejercicios |
 | F31 | C++ (41 lecciones) y Linux (45), con conceptos y ejercicios |
+| F32 | Inglés (53 lecciones), con cuestionarios y frases para copiar y traducir |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).

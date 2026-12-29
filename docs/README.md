@@ -28,3 +28,4 @@ La carpeta [`design/`](design/) contiene auditorías y notas por fase:
 - [F29-new-lab-languages.md](design/F29-new-lab-languages.md): TypeScript, Rust, Java y HTML/CSS en Code Lab.
 - [F30-sql.md](design/F30-sql.md): ruta de SQL, conceptos y ejercicios.
 - [F31-cpp-linux.md](design/F31-cpp-linux.md): rutas de C++ y Linux, conceptos y ejercicios.
+- [F32-english.md](design/F32-english.md): ruta de inglés y práctica escribiendo frases.

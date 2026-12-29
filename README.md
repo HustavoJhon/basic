@@ -67,7 +67,7 @@ interfaz: `basic doctor --strict`.
 
 ## Qué incluye
 
-### BASIC TUI (F2–F31)
+### BASIC TUI (F2–F32)
 
 - Interfaz Ratatui minimalista con tema Gruvbox Dark:
   barra de secciones, barra de estado contextual, búsqueda global, menú de acciones y
@@ -75,10 +75,11 @@ interfaz: `basic doctor --strict`.
 - Indexado incremental con FTS5 e insensible a acentos.
 - Explorador, búsqueda difusa y de contenido, visor Markdown y creación
   segura de notas.
-- Rutas de aprendizaje para 17 tecnologías: módulos y lecciones numerados,
+- Rutas de aprendizaje para inglés y 17 tecnologías: módulos y lecciones numerados,
   enlazados con los documentos que ya existen y con los huecos a la vista.
 - Progreso y dominio por tecnología, Pomodoro con persistencia y heatmap.
 - Repaso opcional tipo SM-2 para notas y conceptos.
+- Curso de inglés: 53 lecciones con cuestionario y frases que se copian y se traducen escribiendo.
 - Mecanografía con textos en español, inglés y código, pruebas de 1 a 3 minutos, teclado en pantalla y teclas débiles.
 
 ### Code Lab
@@ -152,7 +153,7 @@ basic/
 | [`docs/README.md`](docs/README.md) | Índice de la documentación de diseño |
 | [`docs/design/F0-audit.md`](docs/design/F0-audit.md) | Auditoría inicial y arquitectura aprobada |
 | [`docs/design/F12-audit.md`](docs/design/F12-audit.md) | Estabilización y hoja de ruta |
-| [`docs/design/`](docs/design/) | Diseño de las fases F13–F31 |
+| [`docs/design/`](docs/design/) | Diseño de las fases F13–F32 |
 
 ---
 
