@@ -5,10 +5,11 @@ Sistema personal de conocimiento y aprendizaje para la terminal.
 Markdown es la fuente de verdad; SQLite es índice y estado complementario.
 Las notas existentes nunca se reescriben automáticamente.
 
-> Estado: **F2–F30 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
+> Estado: **F2–F31 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
 > rutas de aprendizaje por tecnología, búsqueda, visor Markdown, creación de notas,
 > Pomodoro, progreso con heatmap y repaso tipo SM-2. Code Lab añade el editor TUI
-> reutilizable, los runners de JavaScript, TypeScript, Python, C#, Rust, Java, HTML/CSS y SQL, lecciones con cuestionario, ejercicios con borradores e
+> reutilizable, los runners de JavaScript, TypeScript, Python, C#, C++, Rust, Java, HTML/CSS,
+> SQL y Linux, lecciones con cuestionario, ejercicios con borradores e
 > intentos, filtro por dificultad, repaso de conceptos, estadísticas propias,
 > notas Markdown enlazadas, objetivos diarios y exportación del progreso. Una sección
 > aparte permite practicar mecanografía.
@@ -39,10 +40,12 @@ Para comprobar la instalación sin abrir la TUI: `basic doctor --strict`.
   | TypeScript | Node.js 24 o posterior y, para comprobar los tipos, `npm install -g typescript` |
   | Python | Python 3.11 o posterior |
   | C# | SDK de .NET 10 |
+  | C++ | g++ 13 o clang++ 17, o posterior |
   | Rust | Rust 1.85 o posterior |
   | Java | JDK 25 o posterior |
   | HTML y CSS | Chromium, Chrome, Edge o Brave, versión 123 o posterior |
   | SQL | Ninguna: usa el SQLite incluido |
+  | Linux | Bash 4.4 o posterior, en Linux o WSL |
 
 ## Instalación
 
@@ -213,6 +216,14 @@ una expresión que se evalúa en ella. Detalles en
 En SQL cada caso parte de una tienda de ejemplo nueva, en memoria; los casos ocultos cambian
 sus datos. Un fallo se compara línea a línea con lo esperado. Detalles en
 [`docs/design/F30-sql.md`](../docs/design/F30-sql.md).
+
+En C++ se compila con analizadores: un acceso incorrecto a la memoria o una fuga hacen fallar
+el caso aunque la salida sea correcta. En Linux cada caso prepara sus archivos en una carpeta
+temporal, llama a tu script y comprueba lo que ha dejado hecho. Detalles en
+[`docs/design/F31-cpp-linux.md`](../docs/design/F31-cpp-linux.md).
+
+El código de un ejercicio se ejecuta **con tus permisos**, en una carpeta temporal pero sin
+aislar: en Linux, revisa las rutas antes de ejecutar un `rm`.
 
 Abrir un ejercicio no cuenta como intento. Cada ejecución registra un intento,
 sus trazas por fase y el mejor resultado; el tiempo de Code Lab se acumula por
@@ -471,6 +482,7 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F28 | Python en Code Lab y sección de mecanografía (esquema v8) |
 | F29 | TypeScript, Rust, Java y HTML/CSS en Code Lab |
 | F30 | SQL: ruta de 38 lecciones, conceptos y ejercicios |
+| F31 | C++ (41 lecciones) y Linux (45), con conceptos y ejercicios |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).
