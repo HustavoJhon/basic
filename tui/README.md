@@ -236,6 +236,11 @@ párrafos y código en Python, JavaScript, C# y terminal. Mientras escribes se v
 velocidad, la precisión y qué dedo toca. Un ejercicio se supera con el 95 % de
 precisión; las teclas en las que más fallas forman su propio ejercicio.
 
+En inglés hay pruebas contrarreloj de 1, 2 y 3 minutos, con palabras o con párrafos,
+que terminan solas y dicen cuántas palabras has escrito. También hay ejercicios sin
+límite: 25, 60 o 120 palabras, palabras largas, vocabulario de programación, frases y
+párrafos.
+
 `t` elige el teclado. Con el inglés, que es el inicial, no hacen falta tildes: `n`
 vale por `ñ` y `a` por `á`. Detalles en
 [`docs/design/F28-typing-and-python-lab.md`](../docs/design/F28-typing-and-python-lab.md).

@@ -19,8 +19,10 @@ interfaz; `app/typing.rs`, el estado; y `ui/screens/typing.rs`, la pantalla.
 | Grupo | Ejercicios |
 |---|---|
 | Teclas | teclas guía, filas, tildes, mayúsculas, números, símbolos y teclas débiles |
-| Palabras | 25 o 60 palabras frecuentes |
-| Textos | frases y párrafos |
+| Inglés contrarreloj | 1, 2 o 3 minutos de palabras o de párrafos |
+| Inglés | 25, 60 o 120 palabras, palabras largas, programación, frases y párrafos |
+| Palabras en español | 25 o 60 palabras frecuentes |
+| Textos en español | frases y párrafos |
 | Código | Python, JavaScript, C# y terminal |
 
 Los de teclas mezclan grupos sueltos con palabras que solo usan las letras ya
@@ -37,6 +39,14 @@ aprendidas.
   se reducen a la mitad al pasar de 200, así que pesa más lo reciente.
 
 Una sesión que se deja a medias no se guarda.
+
+### Contrarreloj
+
+El reloj empieza con la primera tecla y va hacia atrás. Aquí las pausas cuentan
+enteras, y la prueba termina sola aunque no se escriba. El resultado añade las
+palabras completas y sin errores; `ppm` sigue contando cinco caracteres por palabra,
+así que ambas cifras no coinciden. Se prepara texto para 250 ppm, más del que nadie
+llega a escribir. Los textos están en `typing/english.rs`.
 
 ### Teclados
 
@@ -55,7 +65,8 @@ los caracteres.
 
 Durante una sesión todas las teclas son texto, incluidos `q`, `/`, `?` y el
 espacio. Solo `Esc`, `Tab`, `Retroceso` y `Ctrl+W` conservan su función. Al
-terminar, las teclas se ignoran 0,7 segundos para no saltarse el resultado.
+terminar, las teclas se ignoran 0,7 segundos para no saltarse el resultado
+(2 segundos contrarreloj, porque el final llega a mitad de una palabra).
 
 ## Migración v8
 

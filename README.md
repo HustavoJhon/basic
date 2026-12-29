@@ -79,7 +79,7 @@ interfaz: `basic doctor --strict`.
   enlazados con los documentos que ya existen y con los huecos a la vista.
 - Progreso y dominio por tecnología, Pomodoro con persistencia y heatmap.
 - Repaso opcional tipo SM-2 para notas y conceptos.
-- Mecanografía con textos en español y código, teclado en pantalla y teclas débiles.
+- Mecanografía con textos en español, inglés y código, pruebas de 1 a 3 minutos, teclado en pantalla y teclas débiles.
 
 ### Code Lab
 
