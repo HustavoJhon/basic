@@ -70,6 +70,10 @@ pub(crate) fn run(spec: &CommandSpec<'_>) -> Result<ExecutionResult, BasicError>
         command.env(key, value);
     }
 
+    // Grupo propio, para poder detener también a los procesos que lance.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+
     let command_text = display(spec.program, &spec.args);
     let mut child = command.spawn().map_err(|source| BasicError::ProcessSpawn {
         command: command_text.clone(),
@@ -87,6 +91,7 @@ pub(crate) fn run(spec: &CommandSpec<'_>) -> Result<ExecutionResult, BasicError>
     let duration_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
 
     if status.is_none() {
+        kill_group(child.id());
         let _ = child.kill();
         let _ = child.wait();
         let stderr_text = read_bounded(&stderr_path)?;
@@ -114,6 +119,17 @@ pub(crate) fn run(spec: &CommandSpec<'_>) -> Result<ExecutionResult, BasicError>
         stderr: read_bounded(&stderr_path)?,
         duration_ms,
     })
+}
+
+/// Detiene el proceso y todos los que ha lanzado.
+fn kill_group(id: u32) {
+    if cfg!(unix) {
+        let _ = Command::new("kill")
+            .args(["-KILL", "--", &format!("-{id}")])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
 }
 
 fn display(program: &Path, args: &[OsString]) -> String {
