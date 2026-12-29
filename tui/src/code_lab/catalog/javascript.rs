@@ -3,34 +3,10 @@
 //! La explicación de cada tema está en los documentos del vault: aquí solo
 //! hay práctica. La ruta de aprendizaje enlaza cada ejercicio con su lección.
 
-use crate::code_lab::catalog::{
-    CatalogSeed, ExampleSeed, ExerciseSeed, LanguageSeed, PathSeed, TestCaseSeed,
-};
+use crate::code_lab::catalog::{CatalogSeed, ExerciseSeed, LanguageSeed, PathSeed, case, example};
 use crate::code_lab::domain::Difficulty;
 
 const PATH: &str = "javascript-practica";
-
-const fn case(
-    name: &'static str,
-    input: &'static str,
-    expected_output: &'static str,
-    visible: bool,
-) -> TestCaseSeed {
-    TestCaseSeed {
-        name,
-        input,
-        expected_output,
-        visible,
-    }
-}
-
-const fn example(input: &'static str, output: &'static str) -> ExampleSeed {
-    ExampleSeed {
-        input,
-        output,
-        explanation: "",
-    }
-}
 
 const EXERCISES: &[ExerciseSeed] = &[
     ExerciseSeed {

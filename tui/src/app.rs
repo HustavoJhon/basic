@@ -1932,7 +1932,9 @@ mod tests {
         assert_eq!(app.code_lab.exercises.len(), 1);
         assert_eq!(app.code_lab.exercises[0].slug, "frecuencias-palabras");
 
-        // Sin lenguaje elegido se ven todos.
+        // Después de C# viene Python; sin lenguaje elegido se ven todos.
+        app.cycle_lab_language().unwrap();
+        assert_eq!(app.code_lab.language, TechnologyId::parse("python"));
         app.cycle_lab_language().unwrap();
         assert_eq!(app.code_lab.language, None);
         assert!(app.code_lab.exercises.len() > 1);
@@ -2012,7 +2014,9 @@ mod tests {
             }
         }
 
-        // Sin lenguaje elegido se ven todos.
+        // Después de C# viene Python; sin lenguaje elegido se ven todos.
+        app.cycle_lab_language().unwrap();
+        assert_eq!(app.code_lab.language, TechnologyId::parse("python"));
         app.cycle_lab_language().unwrap();
         assert_eq!(app.code_lab.language, None);
         assert!(app.code_lab.exercises.len() > 1);

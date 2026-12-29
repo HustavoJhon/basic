@@ -5,11 +5,13 @@
 
 mod csharp;
 mod javascript;
+mod python;
 
 use crate::code_lab::domain::Difficulty;
 
 pub use csharp::{csharp_catalog, csharp_exercises};
 pub use javascript::javascript_catalog;
+pub use python::python_catalog;
 
 /// Datos declarativos de un lenguaje.
 #[derive(Debug, Clone)]
@@ -88,6 +90,28 @@ pub struct ExerciseSeed {
     pub test_cases: &'static [TestCaseSeed],
 }
 
+const fn case(
+    name: &'static str,
+    input: &'static str,
+    expected_output: &'static str,
+    visible: bool,
+) -> TestCaseSeed {
+    TestCaseSeed {
+        name,
+        input,
+        expected_output,
+        visible,
+    }
+}
+
+const fn example(input: &'static str, output: &'static str) -> ExampleSeed {
+    ExampleSeed {
+        input,
+        output,
+        explanation: "",
+    }
+}
+
 /// Catálogo completo de un lenguaje.
 #[derive(Debug, Clone)]
 pub struct CatalogSeed {
@@ -99,5 +123,5 @@ pub struct CatalogSeed {
 
 /// Catálogos disponibles en esta versión.
 pub fn all_catalogs() -> Vec<CatalogSeed> {
-    vec![csharp_catalog(), javascript_catalog()]
+    vec![csharp_catalog(), javascript_catalog(), python_catalog()]
 }

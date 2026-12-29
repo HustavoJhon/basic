@@ -615,7 +615,8 @@ fn hub_is_a_grid_that_leads_to_documents_and_back() {
         assert!(rendered.contains(name), "falta {name}");
     }
     assert!(ui.hub_columns.get() >= 4);
-    // Con contenido primero: JavaScript, C#, Docker.
+    // Con contenido primero: JavaScript, C#, Python, Docker.
+    press(&mut app, &mut ui, KeyCode::Char('l'));
     press(&mut app, &mut ui, KeyCode::Char('l'));
     press(&mut app, &mut ui, KeyCode::Char('l'));
     assert_eq!(app.hub_selected(), Some(technology("docker")));

@@ -503,7 +503,11 @@ fn output(
                 format!(
                     "  {}  {} {sdk}",
                     glyph::SEP,
-                    if compiled { "SDK" } else { "Node.js" }
+                    match workspace.exercise.language.as_str() {
+                        "javascript" => "Node.js",
+                        "python" => "Python",
+                        _ => "SDK",
+                    }
                 ),
                 theme.faint(),
             ));

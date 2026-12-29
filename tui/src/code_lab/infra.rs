@@ -1174,7 +1174,7 @@ mod tests {
         assert_eq!(first, second);
         assert_eq!(first.lessons, 5);
         assert_eq!(first.questions, 10);
-        assert_eq!(first.exercises, 38);
+        assert_eq!(first.exercises, 72);
         assert_eq!(list_lessons(&database, "csharp").unwrap().len(), 5);
         assert_eq!(list_exercises(&database, "csharp").unwrap().len(), 6);
     }

@@ -297,6 +297,13 @@ pub const JAVASCRIPT_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
     practice_heading: "Practica en JavaScript",
 };
 
+pub const PYTHON_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
+    language: "python",
+    code_fence: "python",
+    concepts_heading: "Conceptos de Python",
+    practice_heading: "Practica en Python",
+};
+
 pub const GENERIC_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
     language: "generic",
     code_fence: "text",
@@ -309,6 +316,7 @@ pub fn note_template(language: &str) -> NoteTemplate {
     match language {
         DEFAULT_LANGUAGE => CSHARP_NOTE_TEMPLATE,
         "javascript" => JAVASCRIPT_NOTE_TEMPLATE,
+        "python" => PYTHON_NOTE_TEMPLATE,
         _ => GENERIC_NOTE_TEMPLATE,
     }
 }
@@ -954,7 +962,8 @@ mod tests {
         assert_eq!(csharp.code_fence, "csharp");
         assert_eq!(csharp.concepts_heading, "Conceptos de C#");
         assert_eq!(note_template("javascript").code_fence, "js");
-        assert_eq!(note_template("python").code_fence, "text");
+        assert_eq!(note_template("python").code_fence, "python");
+        assert_eq!(note_template("rust").code_fence, "text");
     }
 
     #[test]

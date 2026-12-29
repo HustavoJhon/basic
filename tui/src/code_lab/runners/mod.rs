@@ -8,6 +8,7 @@
 mod csharp;
 mod javascript;
 mod process;
+mod python;
 mod workspace;
 
 use std::path::{Path, PathBuf};
@@ -21,6 +22,7 @@ use crate::error::BasicError;
 
 pub use csharp::CSharpRunner;
 pub use javascript::JavaScriptRunner;
+pub use python::PythonRunner;
 pub use workspace::Workspace;
 
 /// Tiempo máximo por defecto para cada fase y caso de prueba.
@@ -104,8 +106,8 @@ impl RunOutcome {
 
     /// Líneas del código (desde 1) con errores de compilación, en orden.
     ///
-    /// Reconoce `Archivo(línea,columna): error CÓDIGO: …`, de .NET, y
-    /// `ruta/main.js:línea`, de Node.js.
+    /// Reconoce `Archivo(línea,columna): error CÓDIGO: …`, de .NET,
+    /// `ruta/main.js:línea`, de Node.js, y `File "main.py", line N`, de Python.
     pub fn compile_error_lines(&self) -> Vec<usize> {
         let mut lines: Vec<usize> = if self.compile_ok == Some(false) {
             self.first_error()
@@ -113,6 +115,9 @@ impl RunOutcome {
                 .lines()
                 .filter_map(|text| {
                     if let Some((_, line)) = text.rsplit_once("main.js:") {
+                        return line.trim().parse().ok();
+                    }
+                    if let Some((_, line)) = text.split_once("File \"main.py\", line ") {
                         return line.trim().parse().ok();
                     }
                     let (location, _) = text.split_once("): error ")?;
@@ -239,12 +244,14 @@ fn elapsed_ms(elapsed: u128) -> u64 {
 
 static CSHARP: OnceLock<CSharpRunner> = OnceLock::new();
 static JAVASCRIPT: OnceLock<JavaScriptRunner> = OnceLock::new();
+static PYTHON: OnceLock<PythonRunner> = OnceLock::new();
 
 /// Runner por defecto para el lenguaje indicado.
 pub fn runner_for(language: &str) -> Option<&'static dyn LanguageRunner> {
     match language {
         "csharp" => Some(CSHARP.get_or_init(CSharpRunner::new)),
         "javascript" => Some(JAVASCRIPT.get_or_init(JavaScriptRunner::new)),
+        "python" => Some(PYTHON.get_or_init(PythonRunner::new)),
         _ => None,
     }
 }
@@ -289,6 +296,10 @@ mod tests {
         outcome.executions[0].stderr =
             "/x/project/main.js:4\nlet = ;\n    ^\nSyntaxError: Unexpected token".into();
         assert_eq!(outcome.compile_error_lines(), vec![4]);
+        outcome.executions[0].stderr =
+            "  File \"main.py\", line 3\n    b = = 2\n        ^\nSyntaxError: invalid syntax"
+                .into();
+        assert_eq!(outcome.compile_error_lines(), vec![3]);
         // Un fallo en los casos no es un error de compilación.
         outcome.compile_ok = Some(true);
         assert!(outcome.compile_error_lines().is_empty());

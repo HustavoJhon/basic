@@ -338,14 +338,16 @@ pub const PYTHON: &[ModuleSpec] = &[
                 "Intérprete, scripts y entornos virtuales.",
                 &["intérprete", "venv", "indentación"],
                 &["introduccion", "primeros pasos"],
-            ),
+            )
+            .practice(&["py-saludo"]),
             lesson(
                 "variables",
                 "Variables y tipos",
                 "Números, texto, booleanos y conversiones.",
                 &["int", "str", "bool"],
                 &["variables"],
-            ),
+            )
+            .practice(&["py-media-con-decimales", "py-iniciales", "py-palindromo"]),
         ],
     ),
     module(
@@ -359,21 +361,40 @@ pub const PYTHON: &[ModuleSpec] = &[
                 "if, for, while y range.",
                 &["if", "for", "range"],
                 &["condicionales", "bucles"],
-            ),
+            )
+            .practice(&[
+                "py-calificacion",
+                "py-tabla-de-multiplicar",
+                "py-piedra-papel-tijera",
+                "py-busqueda-binaria",
+            ]),
             lesson(
                 "funciones",
                 "Funciones",
                 "Argumentos, valores por defecto y retorno.",
                 &["def", "return", "*args"],
                 &["funciones"],
-            ),
+            )
+            .practice(&[
+                "py-valor-por-defecto",
+                "py-extremos",
+                "py-suma-de-cifras",
+                "py-ordenar-productos",
+            ]),
             lesson(
                 "colecciones",
                 "Listas, diccionarios y conjuntos",
                 "Elegir la colección adecuada y recorrerla.",
                 &["list", "dict", "comprehension"],
                 &["listas", "colecciones"],
-            ),
+            )
+            .practice(&[
+                "py-sin-repetidos",
+                "py-en-comun",
+                "py-pares-al-cuadrado",
+                "py-contar-palabras",
+                "py-agrupar-por-inicial",
+            ]),
         ],
     ),
     module(
@@ -387,21 +408,38 @@ pub const PYTHON: &[ModuleSpec] = &[
                 "Organizar el código e instalar dependencias.",
                 &["import", "pip"],
                 &["modulos"],
-            ),
+            )
+            .practice(&[
+                "py-hipotenusa",
+                "py-sumar-numeros-del-texto",
+                "py-dias-entre-fechas",
+            ]),
             lesson(
                 "errores",
                 "Excepciones y archivos",
                 "Tratar fallos y cerrar recursos.",
                 &["try", "with"],
                 &["excepciones"],
-            ),
+            )
+            .practice(&[
+                "py-division-segura",
+                "py-sumar-validos",
+                "py-excepcion-propia",
+                "py-leer-csv",
+            ]),
             lesson(
                 "clases",
                 "Clases",
                 "Modelar datos con comportamiento.",
                 &["class", "__init__", "dataclass"],
                 &["clases", "poo"],
-            ),
+            )
+            .practice(&[
+                "py-rectangulo",
+                "py-cuenta-bancaria",
+                "py-figuras",
+                "py-biblioteca",
+            ]),
         ],
     ),
     module(
@@ -415,14 +453,20 @@ pub const PYTHON: &[ModuleSpec] = &[
                 "Secuencias perezosas y funciones que envuelven a otras.",
                 &["yield", "decorador"],
                 &["generadores", "decoradores"],
-            ),
+            )
+            .practice(&["py-cuenta-atras", "py-lotes", "py-decorador-contador"]),
             lesson(
                 "asyncio",
                 "Concurrencia con asyncio",
                 "Muchas esperas a la vez en un solo hilo.",
                 &["async", "await"],
                 &["asyncio"],
-            ),
+            )
+            .practice(&[
+                "py-primera-corrutina",
+                "py-todas-a-la-vez",
+                "py-limite-de-tiempo",
+            ]),
         ],
     ),
     module(
