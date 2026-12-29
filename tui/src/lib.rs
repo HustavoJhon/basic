@@ -5,6 +5,7 @@
 //! paquete solo construye la infraestructura para indexarlo y estudiarlo.
 
 pub mod app;
+pub mod career;
 pub mod cli;
 pub mod code_lab;
 pub mod config;
