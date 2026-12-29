@@ -748,8 +748,8 @@ fn hub_is_a_grid_that_leads_to_documents_and_back() {
         assert!(rendered.contains(name), "falta {name}");
     }
     assert!(ui.hub_columns.get() >= 4);
-    // Con contenido primero: los siete lenguajes de Code Lab y Docker.
-    for _ in 0..7 {
+    // Con contenido primero: los ocho lenguajes de Code Lab y Docker.
+    for _ in 0..8 {
         press(&mut app, &mut ui, KeyCode::Char('l'));
     }
     assert_eq!(app.hub_selected(), Some(technology("docker")));

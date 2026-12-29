@@ -254,44 +254,293 @@ pub const SQL: &[ModuleSpec] = &[
                 "modelo-relacional",
                 "El modelo relacional",
                 "Tablas, filas, claves y relaciones.",
-                &["tabla", "clave primaria", "clave foránea"],
-                &["modelo relacional", "introduccion"],
-            ),
+                &[
+                    "tabla",
+                    "clave primaria",
+                    "clave foránea",
+                    "lenguaje declarativo",
+                ],
+                &[
+                    "sql/modelo_relacional.md",
+                    "modelo relacional",
+                    "introduccion",
+                ],
+            )
+            .lab("sql-modelo-relacional")
+            .practice(&["sql-ver-tabla", "sql-seguir-clave"]),
+            lesson(
+                "primeros-pasos",
+                "Primeros pasos",
+                "Motores, la tienda de ejemplo y cómo se escribe SQL.",
+                &["motor", "SQLite", "comillas simples", "comillas dobles"],
+                &["sql/primeros_pasos.md"],
+            )
+            .lab("sql-primeros-pasos")
+            .practice(&["sql-primera-consulta", "sql-comillas"]),
+            lesson(
+                "tipos",
+                "Tipos de datos",
+                "Números, texto, fechas, dinero y conversiones.",
+                &["tipo exacto", "coma flotante", "CAST", "división entera"],
+                &["sql/tipos.md"],
+            )
+            .lab("sql-tipos")
+            .practice(&["sql-division", "sql-convertir-texto"]),
+        ],
+    ),
+    module(
+        "consultar",
+        "Consultar una tabla",
+        Fundamentals,
+        &[
             lesson(
                 "select",
                 "Consultar con SELECT",
-                "Elegir columnas, filtrar y ordenar.",
-                &["SELECT", "WHERE", "ORDER BY"],
-                &["select", "consultas"],
-            ),
+                "Elegir y calcular columnas, y quitar repetidos.",
+                &["proyección", "alias", "DISTINCT", "orden lógico"],
+                &["sql/select.md", "select", "consultas"],
+            )
+            .lab("sql-select")
+            .practice(&["sql-columna-calculada", "sql-ciudades", "sql-etiqueta"]),
+            lesson(
+                "filtrar",
+                "Filtrar con WHERE",
+                "Comparaciones, listas, rangos y patrones.",
+                &["WHERE", "IN", "BETWEEN", "LIKE"],
+                &["sql/filtrar.md"],
+            )
+            .lab("sql-filtrar")
+            .practice(&["sql-disponibles", "sql-parentesis", "sql-patron"]),
+            lesson(
+                "nulos",
+                "NULL: el valor que falta",
+                "Comparar, sustituir y evitar sus trampas.",
+                &["NULL", "IS NULL", "lógica de tres valores", "COALESCE"],
+                &["sql/nulos.md"],
+            )
+            .lab("sql-nulos")
+            .practice(&["sql-sin-correo", "sql-contacto", "sql-distinto-con-nulos"]),
+            lesson(
+                "ordenar",
+                "Ordenar y limitar",
+                "Varios criterios y paginación.",
+                &["ORDER BY", "desempate", "LIMIT", "OFFSET"],
+                &["sql/ordenar.md"],
+            )
+            .lab("sql-ordenar")
+            .practice(&["sql-mas-caros", "sql-dos-criterios", "sql-pagina"]),
+            lesson(
+                "funciones",
+                "Texto y números",
+                "Funciones que transforman cada valor.",
+                &["función escalar", "substr", "trim", "round"],
+                &["sql/funciones.md"],
+            )
+            .lab("sql-funciones")
+            .practice(&["sql-iniciales", "sql-usuario-de-correo"]),
+            lesson(
+                "fechas",
+                "Fechas",
+                "Rangos, partes de una fecha y diferencias.",
+                &["formato ISO", "rango semiabierto", "strftime", "UTC"],
+                &["sql/fechas.md"],
+            )
+            .lab("sql-fechas")
+            .practice(&["sql-pedidos-de-marzo", "sql-antiguedad"]),
+            lesson(
+                "condicionales",
+                "Condiciones con CASE",
+                "Elegir un valor y convertir filas en columnas.",
+                &["CASE", "ELSE", "tabla dinámica"],
+                &["sql/condicionales.md"],
+            )
+            .lab("sql-condicionales")
+            .practice(&["sql-situacion", "sql-filas-a-columnas"]),
+        ],
+    ),
+    module(
+        "resumir",
+        "Resumir y combinar",
+        Basic,
+        &[
+            lesson(
+                "agregacion",
+                "Funciones de agregación",
+                "Contar, sumar y calcular medias.",
+                &["función de agregación", "count(*)", "count(columna)"],
+                &["sql/agregacion.md"],
+            )
+            .lab("sql-agregacion")
+            .practice(&["sql-resumen-sueldos", "sql-contar-bien", "sql-suma-segura"]),
+            lesson(
+                "agrupar",
+                "Agrupar con GROUP BY",
+                "Un resumen por grupo, y filtrar grupos.",
+                &["GROUP BY", "HAVING", "grano"],
+                &["sql/agrupar.md", "group by", "agrupar"],
+            )
+            .lab("sql-agrupar")
+            .practice(&[
+                "sql-clientes-por-ciudad",
+                "sql-ventas-por-producto",
+                "sql-filtrar-grupos",
+                "sql-pedidos-por-mes",
+            ]),
+            lesson(
+                "joins",
+                "Combinar tablas con JOIN",
+                "Reunir datos relacionados.",
+                &["INNER JOIN", "condición de unión", "producto cartesiano"],
+                &["sql/joins.md", "joins", "join"],
+            )
+            .lab("sql-joins")
+            .practice(&[
+                "sql-pedidos-con-nombre",
+                "sql-productos-de-oficina",
+                "sql-gasto-por-pedido",
+            ]),
+            lesson(
+                "joins-externos",
+                "JOIN externos",
+                "Conservar y encontrar lo que no tiene pareja.",
+                &["LEFT JOIN", "anti-join", "FULL JOIN"],
+                &["sql/joins_externos.md"],
+            )
+            .lab("sql-joins-externos")
+            .practice(&[
+                "sql-todos-los-clientes",
+                "sql-nunca-vendidos",
+                "sql-condicion-en-on",
+            ]),
+            lesson(
+                "joins-multiples",
+                "Varios JOIN",
+                "Muchas tablas sin multiplicar filas, y una consigo misma.",
+                &[
+                    "multiplicación de filas",
+                    "resumir antes de unir",
+                    "self join",
+                ],
+                &["sql/joins_multiples.md"],
+            )
+            .lab("sql-joins-multiples")
+            .practice(&["sql-detalle-pedido", "sql-jefes", "sql-sin-multiplicar"]),
+            lesson(
+                "conjuntos",
+                "UNION, INTERSECT y EXCEPT",
+                "Juntar y comparar resultados.",
+                &["UNION", "UNION ALL", "INTERSECT", "EXCEPT"],
+                &["sql/conjuntos.md"],
+            )
+            .lab("sql-conjuntos")
+            .practice(&["sql-agenda", "sql-los-dos-productos"]),
         ],
     ),
     module(
         "datos",
-        "Combinar y modificar",
+        "Modificar datos",
         Basic,
         &[
             lesson(
                 "dml",
                 "Insertar, actualizar y borrar",
                 "Cambiar datos con seguridad.",
-                &["INSERT", "UPDATE", "DELETE"],
-                &["insert"],
-            ),
+                &["INSERT", "UPDATE", "DELETE", "borrado lógico"],
+                &["sql/modificar.md", "insert"],
+            )
+            .lab("sql-dml")
+            .practice(&["sql-insertar", "sql-actualizar", "sql-borrar-cancelados"]),
             lesson(
-                "joins",
-                "Combinar tablas con JOIN",
-                "Reunir datos relacionados.",
-                &["INNER JOIN", "LEFT JOIN"],
-                &["joins", "join"],
-            ),
+                "upsert",
+                "Upsert y RETURNING",
+                "Insertar o actualizar, y recuperar lo cambiado.",
+                &["upsert", "excluded", "RETURNING", "INSERT SELECT"],
+                &["sql/upsert.md"],
+            )
+            .lab("sql-upsert")
+            .practice(&["sql-recibir-stock", "sql-returning", "sql-copiar-filas"]),
+        ],
+    ),
+    module(
+        "subconsultas",
+        "Consultas avanzadas",
+        Intermediate,
+        &[
             lesson(
-                "agrupar",
-                "Agrupar y resumir",
-                "Totales y promedios por grupo.",
-                &["GROUP BY", "HAVING", "COUNT"],
-                &["group by", "agrupar"],
-            ),
+                "subconsultas",
+                "Subconsultas",
+                "Una consulta dentro de otra.",
+                &[
+                    "subconsulta escalar",
+                    "subconsulta de lista",
+                    "tabla derivada",
+                ],
+                &["sql/subconsultas.md"],
+            )
+            .lab("sql-subconsultas")
+            .practice(&[
+                "sql-sobre-la-media",
+                "sql-compradores",
+                "sql-media-de-totales",
+            ]),
+            lesson(
+                "exists",
+                "EXISTS y correlacionadas",
+                "Preguntar si hay alguna fila, o ninguna.",
+                &["subconsulta correlacionada", "EXISTS", "NOT EXISTS"],
+                &["sql/exists.md"],
+            )
+            .lab("sql-exists")
+            .practice(&[
+                "sql-con-entregas",
+                "sql-categorias-vacias",
+                "sql-todo-entregado",
+            ]),
+            lesson(
+                "cte",
+                "Pasos con WITH",
+                "Dividir una consulta larga en partes con nombre.",
+                &["CTE", "encadenar", "tabla temporal"],
+                &["sql/cte.md", "cte"],
+            )
+            .lab("sql-cte")
+            .practice(&["sql-with", "sql-dos-pasos"]),
+            lesson(
+                "recursivas",
+                "Consultas recursivas",
+                "Jerarquías, series y calendarios.",
+                &[
+                    "CTE recursiva",
+                    "caso base",
+                    "condición de parada",
+                    "jerarquía",
+                ],
+                &["sql/recursivas.md"],
+            )
+            .lab("sql-recursivas")
+            .practice(&["sql-serie", "sql-equipo", "sql-dias-sin-pedidos"]),
+            lesson(
+                "ventanas",
+                "Funciones de ventana",
+                "Clasificar y comparar con el grupo sin perder filas.",
+                &["función de ventana", "PARTITION BY", "rank", "row_number"],
+                &["sql/ventanas.md", "funciones de ventana"],
+            )
+            .lab("sql-ventanas")
+            .practice(&[
+                "sql-comparar-con-grupo",
+                "sql-clasificacion",
+                "sql-mejores-por-grupo",
+            ]),
+            lesson(
+                "acumulados",
+                "Acumulados y comparaciones",
+                "Totales que avanzan, fila anterior y medias móviles.",
+                &["lag", "marco", "ROWS", "RANGE"],
+                &["sql/acumulados.md"],
+            )
+            .lab("sql-acumulados")
+            .practice(&["sql-acumulado", "sql-dias-entre-pedidos", "sql-media-movil"]),
         ],
     ),
     module(
@@ -300,40 +549,168 @@ pub const SQL: &[ModuleSpec] = &[
         Intermediate,
         &[
             lesson(
+                "crear-tablas",
+                "Crear tablas",
+                "Columnas, tipos y restricciones.",
+                &["restricción", "CHECK", "UNIQUE", "DEFAULT"],
+                &["sql/crear_tablas.md", "create table"],
+            )
+            .lab("sql-crear-tablas")
+            .practice(&["sql-crear-tabla", "sql-clave-compuesta"]),
+            lesson(
+                "relaciones",
+                "Relaciones y claves foráneas",
+                "Uno a muchos, muchos a muchos y qué pasa al borrar.",
+                &[
+                    "uno a muchos",
+                    "muchos a muchos",
+                    "ON DELETE CASCADE",
+                    "integridad referencial",
+                ],
+                &["sql/relaciones.md"],
+            )
+            .lab("sql-relaciones")
+            .practice(&["sql-uno-a-muchos", "sql-muchos-a-muchos"]),
+            lesson(
                 "normalizacion",
                 "Normalización",
                 "Evitar datos repetidos y contradictorios.",
-                &["forma normal", "redundancia"],
-                &["normalizacion"],
-            ),
+                &[
+                    "normalizar",
+                    "redundancia",
+                    "primera forma normal",
+                    "tercera forma normal",
+                ],
+                &["sql/normalizacion.md", "normalizacion"],
+            )
+            .lab("sql-normalizacion")
+            .practice(&["sql-separar-tabla", "sql-lista-en-celda"]),
             lesson(
-                "transacciones",
-                "Transacciones",
-                "Todo o nada, y qué ven los demás.",
-                &["ACID", "aislamiento"],
-                &["transacciones"],
-            ),
+                "cambios",
+                "Cambiar la estructura",
+                "ALTER TABLE y migraciones.",
+                &["ALTER TABLE", "migración", "ampliar y reducir"],
+                &["sql/cambiar_esquema.md", "alter table"],
+            )
+            .lab("sql-cambios")
+            .practice(&["sql-nueva-columna", "sql-rehacer-tabla"]),
+            lesson(
+                "vistas",
+                "Vistas y disparadores",
+                "Consultas con nombre y reacciones automáticas.",
+                &["vista", "vista materializada", "disparador"],
+                &["sql/vistas.md"],
+            )
+            .lab("sql-vistas")
+            .practice(&["sql-crear-vista", "sql-auditoria"]),
         ],
     ),
     module(
         "avanzado",
-        "Rendimiento",
+        "Fiabilidad y rendimiento",
         Advanced,
         &[
             lesson(
-                "indices",
-                "Índices y planes de ejecución",
-                "Encontrar por qué una consulta es lenta.",
-                &["índice", "EXPLAIN"],
-                &["indices"],
-            ),
+                "transacciones",
+                "Transacciones",
+                "Todo o nada.",
+                &["transacción", "COMMIT", "ROLLBACK", "ACID"],
+                &["sql/transacciones.md", "transacciones"],
+            )
+            .lab("sql-transacciones")
+            .practice(&["sql-transferir", "sql-savepoint"]),
             lesson(
-                "ventanas",
-                "Funciones de ventana y CTE",
-                "Cálculos sobre filas relacionadas.",
-                &["OVER", "WITH"],
-                &["funciones de ventana", "cte"],
-            ),
+                "concurrencia",
+                "Concurrencia y aislamiento",
+                "Varios cambios a la vez sin pisarse.",
+                &[
+                    "actualización perdida",
+                    "bloqueo optimista",
+                    "aislamiento",
+                    "interbloqueo",
+                ],
+                &["sql/concurrencia.md"],
+            )
+            .lab("sql-concurrencia")
+            .practice(&["sql-descuento-seguro", "sql-version"]),
+            lesson(
+                "indices",
+                "Índices",
+                "Encontrar filas sin recorrer la tabla.",
+                &["índice", "índice compuesto", "índice parcial"],
+                &["sql/indices.md", "indices"],
+            )
+            .lab("sql-indices")
+            .practice(&[
+                "sql-crear-indice",
+                "sql-indice-compuesto",
+                "sql-indice-unico-parcial",
+            ]),
+            lesson(
+                "planes",
+                "Planes de ejecución",
+                "Averiguar por qué una consulta es lenta.",
+                &["plan de ejecución", "SCAN", "SEARCH", "N+1"],
+                &["sql/planes.md"],
+            )
+            .lab("sql-planes")
+            .practice(&["sql-usar-indice", "sql-indice-cobertura"]),
+            lesson(
+                "json",
+                "JSON",
+                "Leer, desplegar y crear documentos.",
+                &["->>", "json_each", "jsonb"],
+                &["sql/json.md"],
+            )
+            .lab("sql-json")
+            .practice(&["sql-leer-json", "sql-json-a-filas"]),
+            lesson(
+                "seguridad",
+                "Seguridad",
+                "Inyección, permisos y copias.",
+                &["inyección SQL", "parámetro", "mínimo privilegio"],
+                &["sql/seguridad.md"],
+            )
+            .lab("sql-seguridad")
+            .practice(&["sql-vista-sin-sueldos", "sql-anonimizar"]),
+            lesson(
+                "motores",
+                "De SQLite a PostgreSQL y MySQL",
+                "Qué cambia de un motor a otro.",
+                &["dialecto", "cliente y servidor", "tipado estricto"],
+                &["sql/motores.md"],
+            )
+            .lab("sql-motores")
+            .practice(&["sql-portable", "sql-tabla-estricta"]),
+        ],
+    ),
+    module(
+        "proyectos",
+        "Proyectos",
+        Projects,
+        &[
+            lesson(
+                "informe",
+                "Informe de ventas",
+                "De la pregunta a unas cifras que cuadran.",
+                &["métrica", "cuadrar"],
+                &["sql/informe.md"],
+            )
+            .lab("sql-informe")
+            .practice(&[
+                "sql-ventas-mensuales",
+                "sql-crecimiento",
+                "sql-clientes-clave",
+            ]),
+            lesson(
+                "proyecto",
+                "Diseñar una biblioteca",
+                "De los requisitos al esquema y sus consultas.",
+                &["requisito", "entidad", "índice único parcial"],
+                &["sql/proyecto.md"],
+            )
+            .lab("sql-proyecto")
+            .practice(&["sql-esquema-biblioteca", "sql-libros-libres"]),
         ],
     ),
 ];

@@ -9,6 +9,7 @@ mod java;
 mod javascript;
 mod python;
 mod rust;
+mod sql;
 mod typescript;
 
 use crate::code_lab::domain::Difficulty;
@@ -19,6 +20,7 @@ pub use java::java_catalog;
 pub use javascript::javascript_catalog;
 pub use python::python_catalog;
 pub use rust::rust_catalog;
+pub use sql::sql_catalog;
 pub use typescript::typescript_catalog;
 
 /// Datos declarativos de un lenguaje.
@@ -139,5 +141,6 @@ pub fn all_catalogs() -> Vec<CatalogSeed> {
         rust_catalog(),
         java_catalog(),
         html_css_catalog(),
+        sql_catalog(),
     ]
 }

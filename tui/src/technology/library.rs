@@ -565,7 +565,8 @@ mod tests {
                 "rust",
                 "python",
                 "java",
-                "html-css"
+                "html-css",
+                "sql"
             ]
         );
     }

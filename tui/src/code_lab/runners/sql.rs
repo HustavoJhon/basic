@@ -440,6 +440,11 @@ SELEC 2;");
         assert!(!run("SELECT 2").passed());
     }
 
+    #[test]
+    fn every_reference_solution_passes_and_no_starter_does() {
+        testing::check_catalog(&SqlRunner);
+    }
+
     /// El archivo que se descarga con los apuntes es el de los ejercicios.
     #[test]
     fn the_store_of_the_notes_is_the_same() {

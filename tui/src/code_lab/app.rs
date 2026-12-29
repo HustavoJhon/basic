@@ -229,7 +229,7 @@ mod tests {
         let mut database = Database::open_in_memory().unwrap();
         let mut service = CodeLabService::new(&mut database);
         let report = service.seed().unwrap();
-        assert_eq!(report.lessons, 5);
+        assert_eq!(report.lessons, 43);
 
         let id = service.lessons().unwrap()[0].id;
         let view = service.open_lesson(id).unwrap();
