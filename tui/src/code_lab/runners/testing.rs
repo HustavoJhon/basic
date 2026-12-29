@@ -9,7 +9,7 @@ use crate::code_lab::catalog::{ExerciseSeed, all_catalogs};
 use crate::code_lab::domain::{TestCase, TestSpec};
 use crate::error::BasicError;
 
-fn case(name: &str, input: &str, expected: &str) -> TestCase {
+pub fn case(name: &str, input: &str, expected: &str) -> TestCase {
     TestCase {
         name: name.into(),
         input: input.into(),
@@ -18,7 +18,7 @@ fn case(name: &str, input: &str, expected: &str) -> TestCase {
     }
 }
 
-fn request(vault: &TempDir, language: &str, code: &str, cases: Vec<TestCase>) -> RunRequest {
+pub fn request(vault: &TempDir, language: &str, code: &str, cases: Vec<TestCase>) -> RunRequest {
     RunRequest {
         exercise_id: 1,
         language: language.to_string(),

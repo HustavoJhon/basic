@@ -12,6 +12,7 @@ mod process;
 mod python;
 mod rust;
 mod session;
+mod sql;
 #[cfg(test)]
 mod testing;
 mod typescript;
@@ -32,6 +33,7 @@ pub use java::JavaRunner;
 pub use javascript::JavaScriptRunner;
 pub use python::PythonRunner;
 pub use rust::RustRunner;
+pub use sql::SqlRunner;
 pub use typescript::TypeScriptRunner;
 pub use web::WebRunner;
 pub use workspace::Workspace;
@@ -152,6 +154,10 @@ fn error_line(previous: &str, text: &str) -> Option<usize> {
     if let Some(position) = text.trim_start().strip_prefix("--> main.rs:") {
         let error = previous.starts_with("error");
         return position.split(':').next().filter(|_| error)?.parse().ok();
+    }
+    // SQL: `consulta.sql:2: near "SELEC": syntax error`.
+    if let Some(rest) = text.strip_prefix("consulta.sql:") {
+        return rest.split_once(':')?.0.parse().ok();
     }
     // Java: `Main.java:3: error: …`.
     if let Some(rest) = text.strip_prefix("Main.java:") {
@@ -282,6 +288,7 @@ static TYPESCRIPT: OnceLock<TypeScriptRunner> = OnceLock::new();
 static RUST: OnceLock<RustRunner> = OnceLock::new();
 static JAVA: OnceLock<JavaRunner> = OnceLock::new();
 static WEB: OnceLock<WebRunner> = OnceLock::new();
+static SQL: SqlRunner = SqlRunner;
 
 /// Runner por defecto para el lenguaje indicado.
 pub fn runner_for(language: &str) -> Option<&'static dyn LanguageRunner> {
@@ -293,6 +300,7 @@ pub fn runner_for(language: &str) -> Option<&'static dyn LanguageRunner> {
         "rust" => Some(RUST.get_or_init(RustRunner::new)),
         "java" => Some(JAVA.get_or_init(JavaRunner::new)),
         "html-css" => Some(WEB.get_or_init(WebRunner::new)),
+        "sql" => Some(&SQL),
         _ => None,
     }
 }
