@@ -10,6 +10,7 @@ use ratatui::widgets::Paragraph;
 
 use crate::app::{App, ExerciseWorkspace};
 use crate::code_lab::domain::{Exercise, NoteItemType};
+use crate::code_lab::runners::split_case;
 
 use super::code_lab::status_glyph;
 use crate::ui::components::{
@@ -31,6 +32,8 @@ fn file_name(language: &str) -> &'static str {
         "java" => "Main.java",
         "html-css" => "index.html",
         "sql" => "consulta.sql",
+        "cpp" => "main.cpp",
+        "linux" => "script.sh",
         _ => "main",
     }
 }
@@ -499,7 +502,7 @@ fn output(
             ),
         ];
         let language = workspace.exercise.language.as_str();
-        let compiled = matches!(language, "csharp" | "rust" | "java");
+        let compiled = matches!(language, "csharp" | "rust" | "java" | "cpp");
         // Un navegador acepta cualquier página: no hay nada que comprobar.
         match result.compile_ok.filter(|_| language != "html-css") {
             Some(true) => summary.push(Span::styled(
@@ -532,6 +535,8 @@ fn output(
                         "java" => "Java",
                         "html-css" => "Chromium",
                         "sql" => "SQLite",
+                        "cpp" => "C++",
+                        "linux" => "Bash",
                         _ => "SDK",
                     }
                 ),
@@ -666,8 +671,8 @@ fn output(
     );
 }
 
-/// Partes de un ejemplo con su etiqueta. En SQL la entrada puede tener datos
-/// que se preparan antes y comprobaciones que se ejecutan después.
+/// Partes de un ejemplo con su etiqueta. En SQL y Linux la entrada puede tener
+/// datos que se preparan antes y comprobaciones que se ejecutan después.
 fn example_blocks<'a>(
     language: &str,
     input: &'a str,
@@ -680,17 +685,28 @@ fn example_blocks<'a>(
                 Some((before, after)) => (before, after),
                 None => (input, ""),
             };
-            [
+            non_empty(vec![
                 ("antes", before.trim_end()),
                 ("después", after.trim_end()),
                 ("muestra", output),
-            ]
-            .into_iter()
-            .filter(|(_, value)| !value.is_empty())
-            .collect()
+            ])
+        }
+        "linux" => {
+            let (before, call, after) = split_case(input);
+            non_empty(vec![
+                ("antes", before.trim_end()),
+                ("comando", call.unwrap_or("")),
+                ("después", after.trim_end()),
+                ("muestra", output),
+            ])
         }
         _ => vec![("entrada", input), ("salida", output)],
     }
+}
+
+fn non_empty<'a>(mut blocks: Vec<(&'static str, &'a str)>) -> Vec<(&'static str, &'a str)> {
+    blocks.retain(|(_, value)| !value.is_empty());
+    blocks
 }
 
 /// Parte por palabras solo lo que no cabe, para conservar la sangría del resto.
@@ -794,7 +810,7 @@ mod tests {
     use super::{compiler_messages, example_blocks};
 
     #[test]
-    fn sql_examples_split_the_data_from_the_checks() {
+    fn examples_split_the_data_from_the_checks() {
         assert_eq!(
             example_blocks("sql", "", "1 | Ana"),
             [("muestra", "1 | Ana")]
@@ -805,6 +821,15 @@ mod tests {
                 ("antes", "CREATE TABLE t (a);"),
                 ("después", "SELECT 1;"),
                 ("muestra", "1")
+            ]
+        );
+        assert_eq!(
+            example_blocks("linux", "touch a\n$ script.sh a\nls", "a"),
+            [
+                ("antes", "touch a"),
+                ("comando", "script.sh a"),
+                ("después", "ls"),
+                ("muestra", "a")
             ]
         );
         assert_eq!(

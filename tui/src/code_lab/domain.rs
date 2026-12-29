@@ -287,7 +287,7 @@ impl NoteTemplate {
     /// Hueco para un ejemplo propio, como comentario de cada lenguaje.
     pub fn example_comment(&self) -> &'static str {
         match self.code_fence {
-            "python" => "# Tu ejemplo aquí",
+            "python" | "bash" => "# Tu ejemplo aquí",
             "sql" => "-- Tu ejemplo aquí",
             "html" => "<!-- Tu ejemplo aquí -->",
             _ => "// Tu ejemplo aquí",
@@ -351,6 +351,20 @@ pub const SQL_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
     practice_heading: "Practica en SQL",
 };
 
+pub const CPP_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
+    language: "cpp",
+    code_fence: "cpp",
+    concepts_heading: "Conceptos de C++",
+    practice_heading: "Practica en C++",
+};
+
+pub const LINUX_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
+    language: "linux",
+    code_fence: "bash",
+    concepts_heading: "Conceptos de Linux",
+    practice_heading: "Practica en Linux",
+};
+
 pub const GENERIC_NOTE_TEMPLATE: NoteTemplate = NoteTemplate {
     language: "generic",
     code_fence: "text",
@@ -369,6 +383,8 @@ pub fn note_template(language: &str) -> NoteTemplate {
         "java" => JAVA_NOTE_TEMPLATE,
         "html-css" => HTML_CSS_NOTE_TEMPLATE,
         "sql" => SQL_NOTE_TEMPLATE,
+        "cpp" => CPP_NOTE_TEMPLATE,
+        "linux" => LINUX_NOTE_TEMPLATE,
         _ => GENERIC_NOTE_TEMPLATE,
     }
 }
@@ -1018,6 +1034,11 @@ mod tests {
         assert_eq!(note_template("html-css").code_fence, "html");
         assert_eq!(note_template("sql").code_fence, "sql");
         assert_eq!(note_template("sql").example_comment(), "-- Tu ejemplo aquí");
+        assert_eq!(note_template("cpp").code_fence, "cpp");
+        assert_eq!(
+            note_template("linux").example_comment(),
+            "# Tu ejemplo aquí"
+        );
         assert_eq!(note_template("cobol").code_fence, "text");
     }
 
