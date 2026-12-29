@@ -6,7 +6,7 @@ Notas y ejercicios de desarrollo organizados por tema.
 
 - [api/](api/): conceptos, estilos, diseño REST y autenticación.
 - [javascript/](javascript/): fundamentos, control de flujo, POO, asincronía y ejercicios.
-- [python/](python/): fundamentos, colecciones, módulos, errores y pruebas.
+- [python/](python/): fundamentos, colecciones, clases, errores, pruebas y asyncio.
 - [csharp/](csharp/): fundamentos, POO, LINQ, asincronía y una API con ASP.NET.
 - [php/](php/): fundamentos, base de datos y un proyecto práctico.
 - [rocketbot/](rocketbot/): notas sobre automatización con Rocketbot.

@@ -182,7 +182,7 @@ una tabla para elegir, principios SOLID y patrones de diseño.
 |---|---|
 | **API** | Estilos, diseño REST y autenticación |
 | **JavaScript** | Desde fundamentos hasta POO, asincronía y ejercicios (ES6+) |
-| **Python** | Fundamentos, colecciones, módulos, excepciones y pruebas |
+| **Python** | Fundamentos, colecciones, clases, excepciones, pruebas y asyncio |
 | **C#** | Fundamentos, POO, LINQ, asincronía y una API con ASP.NET |
 | **PHP** | Fundamentos, PDO y una plantilla web de práctica |
 | **Rocketbot** | Automatización de tareas y procesos |
