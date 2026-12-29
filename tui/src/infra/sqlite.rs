@@ -7,7 +7,7 @@ use rusqlite::{Connection, OpenFlags};
 use crate::error::BasicError;
 
 /// Última versión de esquema que entiende este binario.
-pub const LATEST_SCHEMA_VERSION: u32 = 7;
+pub const LATEST_SCHEMA_VERSION: u32 = 8;
 
 /// Tablas que deben existir tras aplicar todas las migraciones.
 ///
@@ -49,6 +49,8 @@ pub const EXPECTED_TABLES: &[&str] = &[
     "technology_favorites",
     "lesson_documents",
     "lesson_sections",
+    "typing_sessions",
+    "typing_keys",
 ];
 
 /// Una migración inmutable, embebida en el binario.
@@ -111,6 +113,12 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "lessons",
         sql: include_str!("../../migrations/0007_lessons.sql"),
         down_sql: Some(include_str!("../../migrations/0007_lessons.down.sql")),
+    },
+    Migration {
+        version: 8,
+        name: "typing",
+        sql: include_str!("../../migrations/0008_typing.sql"),
+        down_sql: Some(include_str!("../../migrations/0008_typing.down.sql")),
     },
 ];
 
@@ -382,16 +390,20 @@ mod tests {
                 [id],
             )
             .unwrap();
-        connection
-            .execute_batch(down_sql(7).expect("la migración 7 debe ser reversible"))
-            .unwrap();
+        for version in [8, 7] {
+            connection
+                .execute_batch(down_sql(version).expect("debe ser reversible"))
+                .unwrap();
+        }
         connection
             .pragma_update(None, "user_version", 6_u32)
             .unwrap();
         assert!(!database.has_table("lesson_documents").unwrap());
+        assert!(!database.has_table("typing_sessions").unwrap());
 
         database.migrate().unwrap();
         assert!(database.has_table("lesson_documents").unwrap());
+        assert!(database.has_table("typing_sessions").unwrap());
         let status: String = database
             .connection()
             .query_row("SELECT status FROM learning_state", [], |row| row.get(0))

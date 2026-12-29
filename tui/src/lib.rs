@@ -16,6 +16,7 @@ pub mod logging;
 pub mod paths;
 pub mod route;
 pub mod technology;
+pub mod typing;
 pub mod ui;
 
 pub use error::BasicError;
