@@ -350,42 +350,48 @@ pub const HTML_CSS: &[ModuleSpec] = &[
                 "Documento, cabecera y etiquetas básicas.",
                 &["doctype", "head", "body"],
                 &["estructura", "introduccion"],
-            ),
+            )
+            .practice(&["html-primera-pagina", "html-idioma-y-anidado"]),
             lesson(
                 "texto",
                 "Texto y títulos",
                 "Párrafos, énfasis, citas y código.",
                 &["h1", "p", "strong"],
                 &["texto y titulos"],
-            ),
+            )
+            .practice(&["html-receta", "html-enfasis"]),
             lesson(
                 "enlaces",
                 "Enlaces y rutas",
                 "Moverse entre páginas y secciones.",
                 &["href", "ruta relativa", "ancla"],
                 &["enlaces"],
-            ),
+            )
+            .practice(&["html-enlaces", "html-enlace-externo"]),
             lesson(
                 "imagenes",
                 "Imágenes",
                 "Texto alternativo, tamaños y formatos.",
                 &["alt", "srcset", "picture"],
                 &["imagenes"],
-            ),
+            )
+            .practice(&["html-imagen", "html-figura"]),
             lesson(
                 "listas",
                 "Listas",
                 "Con orden, sin orden y de descripción.",
                 &["ul", "ol", "dl"],
                 &["listas"],
-            ),
+            )
+            .practice(&["html-listas", "html-lista-anidada"]),
             lesson(
                 "tablas",
                 "Tablas",
                 "Datos en filas y columnas.",
                 &["th", "scope", "caption"],
                 &["tablas"],
-            ),
+            )
+            .practice(&["html-tabla", "html-tabla-accesible"]),
         ],
     ),
     module(
@@ -399,42 +405,48 @@ pub const HTML_CSS: &[ModuleSpec] = &[
                 "Etiquetas que dicen qué es cada cosa.",
                 &["main", "article", "section"],
                 &["semantica", "semantico"],
-            ),
+            )
+            .practice(&["html-regiones", "html-articulo"]),
             lesson(
                 "formularios",
                 "Formularios",
                 "Pedir datos con campos y etiquetas.",
                 &["label", "input", "name"],
                 &["formularios"],
-            ),
+            )
+            .practice(&["html-etiquetas", "html-opciones"]),
             lesson(
                 "validacion",
                 "Validación de formularios",
                 "Reglas que comprueba el navegador.",
                 &["required", "pattern", "setCustomValidity"],
                 &["validacion de formularios"],
-            ),
+            )
+            .practice(&["html-obligatorio", "html-patron"]),
             lesson(
                 "multimedia",
                 "Multimedia y contenido incrustado",
                 "Audio, vídeo, iframe y SVG.",
                 &["video", "track", "iframe"],
                 &["multimedia"],
-            ),
+            )
+            .practice(&["html-video", "html-subtitulos"]),
             lesson(
                 "accesibilidad",
                 "Accesibilidad",
                 "Páginas que puede usar cualquiera.",
                 &["foco", "ARIA", "contraste"],
                 &["accesibilidad"],
-            ),
+            )
+            .practice(&["html-boton-de-verdad", "html-formulario-accesible"]),
             lesson(
                 "metadatos",
                 "Metadatos y SEO",
                 "Buscadores, redes y carga de recursos.",
                 &["title", "description", "defer"],
                 &["metadatos", "seo"],
-            ),
+            )
+            .practice(&["html-cabecera", "html-compartir"]),
         ],
     ),
     module(
@@ -448,35 +460,40 @@ pub const HTML_CSS: &[ModuleSpec] = &[
                 "Enlazar una hoja de estilos y escribir reglas.",
                 &["regla", "link", "inspector"],
                 &["primeros pasos", "html-css/css/README.md"],
-            ),
+            )
+            .practice(&["css-primera-regla", "css-cascada"]),
             lesson(
                 "selectores",
                 "Selectores y cascada",
                 "Qué regla gana y por qué.",
                 &["selector", "especificidad", "herencia"],
                 &["selectores"],
-            ),
+            )
+            .practice(&["css-clases", "css-pseudoclases"]),
             lesson(
                 "colores",
                 "Colores y unidades",
                 "Elegir colores legibles y medidas relativas.",
                 &["oklch", "rem", "clamp"],
                 &["colores"],
-            ),
+            )
+            .practice(&["css-colores", "css-medidas"]),
             lesson(
                 "tipografia",
                 "Tipografía",
                 "Fuentes, tamaños y texto cómodo de leer.",
                 &["font-family", "line-height", "ch"],
                 &["tipografia"],
-            ),
+            )
+            .practice(&["css-parrafo", "css-recortar"]),
             lesson(
                 "caja",
                 "Modelo de caja",
                 "Tamaños, márgenes y rellenos.",
                 &["margin", "padding", "box-sizing"],
                 &["modelo de caja"],
-            ),
+            )
+            .practice(&["css-caja", "css-tamano-real"]),
         ],
     ),
     module(
@@ -490,28 +507,32 @@ pub const HTML_CSS: &[ModuleSpec] = &[
                 "Superponer elementos y fijarlos al desplazarse.",
                 &["absolute", "sticky", "z-index"],
                 &["posicionamiento"],
-            ),
+            )
+            .practice(&["css-insignia", "css-cabecera-fija"]),
             lesson(
                 "flexbox",
                 "Flexbox",
                 "Distribuir en una dimensión.",
                 &["flex", "justify-content"],
                 &["flexbox"],
-            ),
+            )
+            .practice(&["css-barra", "css-lateral"]),
             lesson(
                 "grid",
                 "Grid",
                 "Distribuir en dos dimensiones.",
                 &["grid-template", "fr"],
                 &["grid"],
-            ),
+            )
+            .practice(&["css-galeria", "css-areas"]),
             lesson(
                 "responsive",
                 "Diseño adaptable",
                 "Una página para cualquier ancho.",
                 &["media query", "unidades relativas"],
                 &["responsive"],
-            ),
+            )
+            .practice(&["css-dos-columnas", "css-fluido"]),
         ],
     ),
     module(
@@ -525,14 +546,16 @@ pub const HTML_CSS: &[ModuleSpec] = &[
                 "Valores reutilizables y modo oscuro.",
                 &["--variable", "light-dark", "color-scheme"],
                 &["variables y temas"],
-            ),
+            )
+            .practice(&["css-variables", "css-tema-oscuro"]),
             lesson(
                 "animaciones",
                 "Transiciones y animaciones",
                 "Movimiento que explica un cambio.",
                 &["transition", "@keyframes", "prefers-reduced-motion"],
                 &["animaciones"],
-            ),
+            )
+            .practice(&["css-transicion", "css-girar"]),
         ],
     ),
     module(
@@ -545,7 +568,8 @@ pub const HTML_CSS: &[ModuleSpec] = &[
             "Semántica, estilos y diseño adaptable juntos.",
             &["maquetar", "publicar"],
             &["portafolio", "landing"],
-        )],
+        )
+        .practice(&["css-presentacion", "css-proyectos"])],
     ),
 ];
 
