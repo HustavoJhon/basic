@@ -27,6 +27,9 @@ fn file_name(language: &str) -> &'static str {
         "rust" => "main.rs",
         "python" => "main.py",
         "javascript" => "main.js",
+        "typescript" => "main.ts",
+        "java" => "Main.java",
+        "html-css" => "index.html",
         _ => "main",
     }
 }
@@ -265,7 +268,12 @@ fn problem_lines(
             if index > 0 {
                 lines.push(Line::from(""));
             }
-            for (label, value) in [("entrada", &example.input), ("salida", &example.output)] {
+            let labels = if exercise.language == "html-css" {
+                ["prueba", "valor"]
+            } else {
+                ["entrada", "salida"]
+            };
+            for (label, value) in labels.into_iter().zip([&example.input, &example.output]) {
                 for (row, text) in value.split('\n').enumerate() {
                     let tag = if row == 0 { label } else { "" };
                     lines.push(Line::from(vec![
@@ -478,8 +486,10 @@ fn output(
                 theme.text(),
             ),
         ];
-        let compiled = workspace.exercise.language == "csharp";
-        match result.compile_ok {
+        let language = workspace.exercise.language.as_str();
+        let compiled = matches!(language, "csharp" | "rust" | "java");
+        // Un navegador acepta cualquier página: no hay nada que comprobar.
+        match result.compile_ok.filter(|_| language != "html-css") {
             Some(true) => summary.push(Span::styled(
                 format!(
                     "  {}  {} correcta",
@@ -503,9 +513,12 @@ fn output(
                 format!(
                     "  {}  {} {sdk}",
                     glyph::SEP,
-                    match workspace.exercise.language.as_str() {
-                        "javascript" => "Node.js",
+                    match language {
+                        "javascript" | "typescript" => "Node.js",
                         "python" => "Python",
+                        "rust" => "Rust",
+                        "java" => "Java",
+                        "html-css" => "Chromium",
                         _ => "SDK",
                     }
                 ),
@@ -516,16 +529,23 @@ fn output(
 
         if let Some(error) = result.first_error() {
             lines.push(Line::from(""));
-            for text in compiler_messages(error).iter().take(12) {
+            for text in compiler_messages(error).iter().take(16) {
                 // Rojo solo para los errores; el resto acompaña en segundo plano.
-                let (rule, style) = if text.contains(": error ") {
+                let (rule, style) = if text.starts_with("error") || text.contains(": error") {
                     (theme.error(), theme.text())
                 } else if text.contains(": warning ") {
                     (theme.fg(theme.warning), theme.muted())
                 } else {
                     (theme.rule(), theme.muted())
                 };
-                for chunk in wrap(text.trim_end(), width.saturating_sub(2)) {
+                // Sin partir la línea se conserva la alineación de `^`.
+                let room = width.saturating_sub(2);
+                let chunks = if text_width(text) <= room {
+                    vec![text.clone()]
+                } else {
+                    wrap(text, room)
+                };
+                for chunk in chunks {
                     lines.push(Line::from(vec![
                         Span::styled("│ ", rule),
                         Span::styled(chunk, style),
@@ -628,9 +648,28 @@ fn output(
 }
 
 /// Limpia la salida del compilador: rutas temporales reducidas al nombre
-/// del archivo, sin el sufijo del proyecto, sin duplicados y con los
-/// errores antes que las advertencias.
+/// del archivo y, en la de .NET y `tsc`, que dedican una línea a cada mensaje,
+/// sin duplicados y con los errores antes que las advertencias. Las demás
+/// señalan el código en varias líneas y se dejan como están.
 fn compiler_messages(output: &str) -> Vec<String> {
+    let short = |line: &str| {
+        line.split(' ')
+            .map(|word| match word.rfind('/') {
+                Some(index) if index > 0 && word.starts_with('/') && !word.starts_with("//") => {
+                    &word[index + 1..]
+                }
+                _ => word,
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    if !output.contains("): error ") && !output.contains("): warning ") {
+        return output
+            .lines()
+            .map(|line| short(line.trim_end()))
+            .filter(|line| !line.is_empty())
+            .collect();
+    }
     let mut seen = std::collections::HashSet::new();
     let mut errors = Vec::new();
     let mut others = Vec::new();
@@ -641,14 +680,7 @@ fn compiler_messages(output: &str) -> Vec<String> {
         {
             line.truncate(start);
         }
-        let line = line
-            .split(' ')
-            .map(|word| match word.rfind('/') {
-                Some(index) if word.starts_with('/') => &word[index + 1..],
-                _ => word,
-            })
-            .collect::<Vec<_>>()
-            .join(" ");
+        let line = short(&line);
         if line.is_empty() || !seen.insert(line.clone()) {
             continue;
         }
@@ -677,6 +709,24 @@ mod tests {
                 "Program.cs(1,1): error CS2: fallo".to_string(),
                 "Program.cs(2,1): warning CS1: aviso".to_string(),
             ]
+        );
+    }
+
+    #[test]
+    fn messages_that_point_to_the_code_keep_their_alignment() {
+        let output = "Main.java:2: error: incompatible types\n    int x = \"a\"; // nota\n            ^\n\n1 error\n";
+        assert_eq!(
+            compiler_messages(output),
+            vec![
+                "Main.java:2: error: incompatible types",
+                "    int x = \"a\"; // nota",
+                "            ^",
+                "1 error",
+            ]
+        );
+        assert_eq!(
+            compiler_messages("/tmp/x/project/main.js:3\n  a b\n    ^"),
+            vec!["main.js:3", "  a b", "    ^"]
         );
     }
 }
