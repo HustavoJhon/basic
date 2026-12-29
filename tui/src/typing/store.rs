@@ -2,12 +2,12 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use rusqlite::{OptionalExtension, params};
+use rusqlite::params;
 
 use super::keyboard::Layout;
 use super::{KeyCount, PASS_ACCURACY, RECALL_ACCURACY, Score};
 use crate::error::BasicError;
-use crate::infra::catalog::unix_now;
+use crate::infra::catalog::{meta, set_meta, unix_now};
 use crate::infra::sqlite::Database;
 
 /// Final del identificador de una traducción de memoria. Mide lo que se
@@ -202,26 +202,13 @@ pub fn passed_phrases(database: &Database) -> Result<HashSet<String>, BasicError
 }
 
 pub fn layout(database: &Database) -> Result<Layout, BasicError> {
-    let code: Option<String> = database
-        .connection()
-        .query_row(
-            "SELECT value FROM meta WHERE key = ?1",
-            [LAYOUT_KEY],
-            |row| row.get(0),
-        )
-        .optional()?;
-    Ok(code
+    Ok(meta(database, LAYOUT_KEY)?
         .and_then(|code| Layout::from_code(&code))
         .unwrap_or_default())
 }
 
 pub fn set_layout(database: &Database, layout: Layout) -> Result<(), BasicError> {
-    database.connection().execute(
-        "INSERT INTO meta (key, value) VALUES (?1, ?2)
-         ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-        [LAYOUT_KEY, layout.code()],
-    )?;
-    Ok(())
+    set_meta(database, LAYOUT_KEY, layout.code())
 }
 
 #[cfg(test)]

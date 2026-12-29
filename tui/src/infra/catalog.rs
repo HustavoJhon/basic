@@ -649,6 +649,25 @@ pub fn today() -> String {
     Local::now().date_naive().format("%Y-%m-%d").to_string()
 }
 
+/// Preferencia guardada en la base de datos.
+pub fn meta(database: &Database, key: &str) -> Result<Option<String>, BasicError> {
+    Ok(database
+        .connection()
+        .query_row("SELECT value FROM meta WHERE key = ?1", [key], |row| {
+            row.get(0)
+        })
+        .optional()?)
+}
+
+pub fn set_meta(database: &Database, key: &str, value: &str) -> Result<(), BasicError> {
+    database.connection().execute(
+        "INSERT INTO meta (key, value) VALUES (?1, ?2)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+        [key, value],
+    )?;
+    Ok(())
+}
+
 pub fn unix_now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
