@@ -5,10 +5,10 @@ Sistema personal de conocimiento y aprendizaje para la terminal.
 Markdown es la fuente de verdad; SQLite es índice y estado complementario.
 Las notas existentes nunca se reescriben automáticamente.
 
-> Estado: **F2–F28 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
+> Estado: **F2–F29 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
 > rutas de aprendizaje por tecnología, búsqueda, visor Markdown, creación de notas,
 > Pomodoro, progreso con heatmap y repaso tipo SM-2. Code Lab añade el editor TUI
-> reutilizable, los runners de JavaScript, Python y C#, lecciones con cuestionario, ejercicios con borradores e
+> reutilizable, los runners de JavaScript, TypeScript, Python, C#, Rust, Java y HTML/CSS, lecciones con cuestionario, ejercicios con borradores e
 > intentos, filtro por dificultad, repaso de conceptos, estadísticas propias,
 > notas Markdown enlazadas, objetivos diarios y exportación del progreso. Una sección
 > aparte permite practicar mecanografía.
@@ -31,8 +31,17 @@ Para comprobar la instalación sin abrir la TUI: `basic doctor --strict`.
 - Rust estable (edición 2024, MSRV 1.89).
 - SQLite se compila embebido con `rusqlite` (`bundled`) e incluye FTS5; no hace
   falta instalarlo en el sistema.
-- Opcional, para ejecutar ejercicios de Code Lab: Node.js (JavaScript), Python 3.11 o
-  posterior o el SDK de .NET 10 (C#).
+- Opcional, para ejecutar ejercicios de Code Lab, lo que pida cada lenguaje:
+
+  | Lenguaje | Herramienta |
+  |---|---|
+  | JavaScript | Node.js |
+  | TypeScript | Node.js 24 o posterior y, para comprobar los tipos, `npm install -g typescript` |
+  | Python | Python 3.11 o posterior |
+  | C# | SDK de .NET 10 |
+  | Rust | Rust 1.85 o posterior |
+  | Java | JDK 25 o posterior |
+  | HTML y CSS | Chromium, Chrome, Edge o Brave, versión 123 o posterior |
 
 ## Instalación
 
@@ -195,6 +204,10 @@ ambos modos funcionan `F5` o `Ctrl+Enter` (ejecutar), `Ctrl+S` (guardar), `F6`
 superados, el tiempo, los errores de compilación resumidos y cada caso visible
 con lo esperado y lo obtenido; de los casos ocultos solo se muestra el
 recuento.
+
+En HTML y CSS la página se abre en un navegador sin ventana ni red, y cada caso es
+una expresión que se evalúa en ella. Detalles en
+[`docs/design/F29-new-lab-languages.md`](../docs/design/F29-new-lab-languages.md).
 
 Abrir un ejercicio no cuenta como intento. Cada ejecución registra un intento,
 sus trazas por fase y el mejor resultado; el tiempo de Code Lab se acumula por
@@ -451,6 +464,7 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F26 | Biblioteca visual de tecnologías (esquema v6) |
 | F27 | Rutas de aprendizaje y Code Lab integrado, con JavaScript (esquema v7) |
 | F28 | Python en Code Lab y sección de mecanografía (esquema v8) |
+| F29 | TypeScript, Rust, Java y HTML/CSS en Code Lab |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).

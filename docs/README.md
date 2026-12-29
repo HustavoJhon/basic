@@ -25,3 +25,4 @@ La carpeta [`design/`](design/) contiene auditorías y notas por fase:
 - [F26-technology-library.md](design/F26-technology-library.md): biblioteca visual de tecnologías.
 - [F27-learning-routes.md](design/F27-learning-routes.md): rutas de aprendizaje y Code Lab integrado.
 - [F28-typing-and-python-lab.md](design/F28-typing-and-python-lab.md): Python en Code Lab y mecanografía.
+- [F29-new-lab-languages.md](design/F29-new-lab-languages.md): TypeScript, Rust, Java y HTML/CSS en Code Lab.
