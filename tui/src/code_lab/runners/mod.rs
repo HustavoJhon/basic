@@ -6,9 +6,16 @@
 //! [`runner_for`], sin tocar el editor ni el progreso.
 
 mod csharp;
+mod java;
 mod javascript;
 mod process;
 mod python;
+mod rust;
+mod session;
+#[cfg(test)]
+mod testing;
+mod typescript;
+mod web;
 mod workspace;
 
 use std::path::{Path, PathBuf};
@@ -21,8 +28,12 @@ use crate::code_lab::domain::{
 use crate::error::BasicError;
 
 pub use csharp::CSharpRunner;
+pub use java::JavaRunner;
 pub use javascript::JavaScriptRunner;
 pub use python::PythonRunner;
+pub use rust::RustRunner;
+pub use typescript::TypeScriptRunner;
+pub use web::WebRunner;
 pub use workspace::Workspace;
 
 /// Tiempo máximo por defecto para cada fase y caso de prueba.
@@ -106,24 +117,14 @@ impl RunOutcome {
 
     /// Líneas del código (desde 1) con errores de compilación, en orden.
     ///
-    /// Reconoce `Archivo(línea,columna): error CÓDIGO: …`, de .NET,
-    /// `ruta/main.js:línea`, de Node.js, y `File "main.py", line N`, de Python.
+    /// Reconoce el formato de cada herramienta; véase [`error_line`].
     pub fn compile_error_lines(&self) -> Vec<usize> {
         let mut lines: Vec<usize> = if self.compile_ok == Some(false) {
+            let mut previous = "";
             self.first_error()
                 .unwrap_or("")
                 .lines()
-                .filter_map(|text| {
-                    if let Some((_, line)) = text.rsplit_once("main.js:") {
-                        return line.trim().parse().ok();
-                    }
-                    if let Some((_, line)) = text.split_once("File \"main.py\", line ") {
-                        return line.trim().parse().ok();
-                    }
-                    let (location, _) = text.split_once("): error ")?;
-                    let (_, position) = location.rsplit_once('(')?;
-                    position.split(',').next()?.trim().parse().ok()
-                })
+                .filter_map(|text| error_line(std::mem::replace(&mut previous, text), text))
                 .collect()
         } else {
             Vec::new()
@@ -132,6 +133,38 @@ impl RunOutcome {
         lines.dedup();
         lines
     }
+}
+
+/// Línea del código que señala un mensaje de error, si la indica.
+fn error_line(previous: &str, text: &str) -> Option<usize> {
+    // Node.js: `ruta/main.js:4`.
+    for file in ["main.js:", "main.ts:"] {
+        if let Some((_, line)) = text.rsplit_once(file) {
+            return line.trim().parse().ok();
+        }
+    }
+    // Python: `File "main.py", line 3`.
+    if let Some((_, line)) = text.split_once("File \"main.py\", line ") {
+        return line.trim().parse().ok();
+    }
+    // Rust: `--> main.rs:3:5` justo después de `error[E0308]: …`. Las notas
+    // también llevan flecha, pero no señalan el fallo.
+    if let Some(position) = text.trim_start().strip_prefix("--> main.rs:") {
+        let error = previous.starts_with("error");
+        return position.split(':').next().filter(|_| error)?.parse().ok();
+    }
+    // Java: `Main.java:3: error: …`.
+    if let Some(rest) = text.strip_prefix("Main.java:") {
+        let (line, message) = rest.split_once(':')?;
+        return message
+            .starts_with(" error")
+            .then(|| line.parse().ok())
+            .flatten();
+    }
+    // .NET y TypeScript: `Program.cs(7,2): error CS1002: …`.
+    let (location, _) = text.split_once("): error ")?;
+    let (_, position) = location.rsplit_once('(')?;
+    position.split(',').next()?.trim().parse().ok()
 }
 
 impl From<&RunOutcome> for AttemptSummary {
@@ -245,6 +278,10 @@ fn elapsed_ms(elapsed: u128) -> u64 {
 static CSHARP: OnceLock<CSharpRunner> = OnceLock::new();
 static JAVASCRIPT: OnceLock<JavaScriptRunner> = OnceLock::new();
 static PYTHON: OnceLock<PythonRunner> = OnceLock::new();
+static TYPESCRIPT: OnceLock<TypeScriptRunner> = OnceLock::new();
+static RUST: OnceLock<RustRunner> = OnceLock::new();
+static JAVA: OnceLock<JavaRunner> = OnceLock::new();
+static WEB: OnceLock<WebRunner> = OnceLock::new();
 
 /// Runner por defecto para el lenguaje indicado.
 pub fn runner_for(language: &str) -> Option<&'static dyn LanguageRunner> {
@@ -252,6 +289,10 @@ pub fn runner_for(language: &str) -> Option<&'static dyn LanguageRunner> {
         "csharp" => Some(CSHARP.get_or_init(CSharpRunner::new)),
         "javascript" => Some(JAVASCRIPT.get_or_init(JavaScriptRunner::new)),
         "python" => Some(PYTHON.get_or_init(PythonRunner::new)),
+        "typescript" => Some(TYPESCRIPT.get_or_init(TypeScriptRunner::new)),
+        "rust" => Some(RUST.get_or_init(RustRunner::new)),
+        "java" => Some(JAVA.get_or_init(JavaRunner::new)),
+        "html-css" => Some(WEB.get_or_init(WebRunner::new)),
         _ => None,
     }
 }
@@ -300,6 +341,22 @@ mod tests {
             "  File \"main.py\", line 3\n    b = = 2\n        ^\nSyntaxError: invalid syntax"
                 .into();
         assert_eq!(outcome.compile_error_lines(), vec![3]);
+        for (message, lines) in [
+            ("main.ts:2\nlet b: = 2;\n       ^", vec![2]),
+            ("main.ts(5,7): error TS2322: Type 'string' is not…", vec![5]),
+            (
+                "error[E0308]: mismatched types\n --> main.rs:2:18\n  |\n\
+                 note: function defined here\n --> main.rs:9:4",
+                vec![2],
+            ),
+            (
+                "Main.java:3: error: ';' expected\nMain.java:8: warning: aviso",
+                vec![3],
+            ),
+        ] {
+            outcome.executions[0].stderr = message.into();
+            assert_eq!(outcome.compile_error_lines(), lines, "{message}");
+        }
         // Un fallo en los casos no es un error de compilación.
         outcome.compile_ok = Some(true);
         assert!(outcome.compile_error_lines().is_empty());
@@ -318,7 +375,7 @@ mod tests {
             let code = catalog.language.code;
             assert_eq!(runner_for(code).expect(code).language_code(), code);
         }
-        assert!(runner_for("rust").is_none());
+        assert!(runner_for("cobol").is_none());
     }
 
     #[test]

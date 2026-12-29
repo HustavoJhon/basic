@@ -76,6 +76,9 @@ pub enum BasicError {
         source: std::io::Error,
     },
 
+    #[error("falta {tool}")]
+    MissingTool { tool: &'static str },
+
     #[error("el proceso `{command}` agotó el tiempo de espera de {seconds}s")]
     ProcessTimeout { command: String, seconds: u64 },
 
