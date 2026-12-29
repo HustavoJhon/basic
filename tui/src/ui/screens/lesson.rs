@@ -186,6 +186,7 @@ fn quiz(
             &format!("{}. {}", index + 1, question.prompt),
             width.saturating_sub(4),
         );
+        let mut in_code = false;
         for (line_index, text) in prompt_lines.into_iter().enumerate() {
             if !active && line_index > 0 {
                 break;
@@ -195,7 +196,7 @@ fn quiz(
             } else {
                 fit(&text, width.saturating_sub(4))
             };
-            lines.push(Line::from(vec![
+            let mut spans = vec![
                 pointer.clone(),
                 Span::styled(
                     if line_index == 0 {
@@ -205,8 +206,9 @@ fn quiz(
                     },
                     Style::default().fg(color),
                 ),
-                Span::styled(text, prompt_style),
-            ]));
+            ];
+            spans.extend(inline_code(&text, &mut in_code, prompt_style, theme));
+            lines.push(Line::from(spans));
         }
         if !active {
             continue;
@@ -231,11 +233,12 @@ fn quiz(
             } else {
                 theme.muted()
             };
+            let mut in_code = false;
             for (line_index, text) in wrap(option, width.saturating_sub(10))
                 .into_iter()
                 .enumerate()
             {
-                lines.push(Line::from(vec![
+                let mut spans = vec![
                     Span::raw("    "),
                     Span::styled(
                         if line_index == 0 {
@@ -253,18 +256,20 @@ fn quiz(
                         },
                         style,
                     ),
-                    Span::styled(text, text_style),
-                ]));
+                ];
+                spans.extend(inline_code(&text, &mut in_code, text_style, theme));
+                lines.push(Line::from(spans));
             }
         }
         if let Some(answer) = verdict
             && !answer.explanation.is_empty()
         {
+            let mut in_code = false;
             for text in wrap(&answer.explanation, width.saturating_sub(4)) {
-                lines.push(Line::from(vec![
-                    Span::raw("    "),
-                    Span::styled(text, theme.faint().add_modifier(Modifier::ITALIC)),
-                ]));
+                let style = theme.faint().add_modifier(Modifier::ITALIC);
+                let mut spans = vec![Span::raw("    ")];
+                spans.extend(inline_code(&text, &mut in_code, style, theme));
+                lines.push(Line::from(spans));
             }
         }
         lines.push(Line::from(""));
@@ -337,5 +342,50 @@ fn status_style(lesson: &LessonWorkspace, theme: &Theme) -> Style {
         Some(result) if result.perfect() => theme.success().add_modifier(Modifier::BOLD),
         Some(_) => Style::default().fg(theme.warning),
         None => theme.muted(),
+    }
+}
+
+/// Separa el código entre acentos graves del resto de un texto ya partido en
+/// líneas; `in_code` recuerda si el fragmento sigue en la siguiente.
+fn inline_code(text: &str, in_code: &mut bool, style: Style, theme: &Theme) -> Vec<Span<'static>> {
+    let mut spans = Vec::new();
+    for (index, part) in text.split('`').enumerate() {
+        if index > 0 {
+            *in_code = !*in_code;
+        }
+        if !part.is_empty() {
+            let style = if *in_code {
+                style.fg(theme.aqua)
+            } else {
+                style
+            };
+            spans.push(Span::styled(part.to_string(), style));
+        }
+    }
+    spans
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn code_in_a_question_survives_a_line_break() {
+        let theme = Theme::default();
+        let mut in_code = false;
+        let mut text = |line: &str| {
+            inline_code(line, &mut in_code, theme.text(), &theme)
+                .into_iter()
+                .map(|span| (span.content.to_string(), span.style.fg == Some(theme.aqua)))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            text("usa `IS"),
+            [("usa ".to_string(), false), ("IS".to_string(), true)]
+        );
+        assert_eq!(
+            text("NULL` aquí"),
+            [("NULL".to_string(), true), (" aquí".to_string(), false)]
+        );
     }
 }
