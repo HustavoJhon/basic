@@ -67,7 +67,7 @@ interfaz: `basic doctor --strict`.
 
 ## Qué incluye
 
-### BASIC TUI (F2–F32)
+### BASIC TUI (F2–F33)
 
 - Interfaz Ratatui minimalista con tema Gruvbox Dark:
   barra de secciones, barra de estado contextual, búsqueda global, menú de acciones y
@@ -77,6 +77,7 @@ interfaz: `basic doctor --strict`.
   segura de notas.
 - Rutas de aprendizaje para inglés y 17 tecnologías: módulos y lecciones numerados,
   enlazados con los documentos que ya existen y con los huecos a la vista.
+- Mapas de carrera: qué aprender para ser frontend, backend, full stack, DevOps y más.
 - Progreso y dominio por tecnología, Pomodoro con persistencia y heatmap.
 - Repaso opcional tipo SM-2 para notas y conceptos.
 - Curso de inglés: 85 lecciones con vocabulario por temas, lecturas con preguntas y práctica escribiendo.
@@ -153,7 +154,7 @@ basic/
 | [`docs/README.md`](docs/README.md) | Índice de la documentación de diseño |
 | [`docs/design/F0-audit.md`](docs/design/F0-audit.md) | Auditoría inicial y arquitectura aprobada |
 | [`docs/design/F12-audit.md`](docs/design/F12-audit.md) | Estabilización y hoja de ruta |
-| [`docs/design/`](docs/design/) | Diseño de las fases F13–F32 |
+| [`docs/design/`](docs/design/) | Diseño de las fases F13–F33 |
 
 ---
 

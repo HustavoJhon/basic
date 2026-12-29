@@ -5,7 +5,7 @@ Sistema personal de conocimiento y aprendizaje para la terminal.
 Markdown es la fuente de verdad; SQLite es índice y estado complementario.
 Las notas existentes nunca se reescriben automáticamente.
 
-> Estado: **F2–F32 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
+> Estado: **F2–F33 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
 > rutas de aprendizaje por tecnología, búsqueda, visor Markdown, creación de notas,
 > Pomodoro, progreso con heatmap y repaso tipo SM-2. Code Lab añade el editor TUI
 > reutilizable, los runners de JavaScript, TypeScript, Python, C#, C++, Rust, Java, HTML/CSS,
@@ -157,7 +157,7 @@ En los repasos y los cuestionarios los dígitos `1`–`4` califican o responden
 | Code Lab | `←` `→` dificultad, `Tab` lenguaje, `Enter` abrir, `e` su lección, `t` su tecnología |
 | Ejercicio | ver abajo |
 | Cuestionario | `1`–`4` responder, `Enter` enviar, `Tab` contenido ↔ cuestionario, `c` su lección |
-| Progreso | `←` `→` tecnologías/actividad, `Enter` abrir su ruta, `t` Pomodoro |
+| Progreso | `←` `→` mapas/tecnologías/actividad, `Enter` abrir su ruta, `t` Pomodoro; en Mapas: `[` `]` profesión, `c` continuar el paso |
 | Pomodoro | `Espacio` iniciar/pausar, `s` saltar fase, `x` reiniciar (con confirmación) |
 | Teclado | `Enter` empezar, `t` cambiar de teclado; escribiendo: `Tab` reiniciar, `Ctrl+W` borrar palabra, `Esc` terminar |
 
@@ -271,7 +271,13 @@ empiezan a trabajar. `Espacio` `r` abre los repasos pendientes; `←` `→` camb
 notas y conceptos, y `1`–`4` califican con la misma curva SM-2. El tiempo de repaso
 no se añade al Pomodoro.
 
-Progreso muestra, por tecnología, módulos, lecciones, ejercicios, dominio, tiempo y
+Progreso se abre en **Mapas**: qué aprender, y en qué orden, para trabajar de frontend,
+backend, full stack, DevOps, datos, sistemas o blockchain. Cada paso enlaza con
+módulos de las rutas y muestra tu avance; `c` abre la lección que toca. Lo que la
+profesión pide y BASIC todavía no enseña aparece como «fuera de BASIC». Detalles en
+[`docs/design/F33-career-maps.md`](../docs/design/F33-career-maps.md).
+
+La pestaña de tecnologías muestra, por tecnología, módulos, lecciones, ejercicios, dominio, tiempo y
 repasos. En su pestaña de actividad están el heatmap, las lecciones de Code Lab
 completadas, los ejercicios resueltos, los intentos superados, los conceptos
 pendientes, el tiempo acumulado en Code Lab y los objetivos del día. Los
@@ -497,6 +503,7 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F30 | SQL: ruta de 38 lecciones, conceptos y ejercicios |
 | F31 | C++ (41 lecciones) y Linux (45), con conceptos y ejercicios |
 | F32 | Inglés (85 lecciones), con vocabulario, lecturas, cuestionarios y frases para copiar y traducir |
+| F33 | Mapas de carrera en Progreso: qué aprender para cada profesión |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).
