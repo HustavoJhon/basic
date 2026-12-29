@@ -6,12 +6,14 @@
 mod csharp;
 mod javascript;
 mod python;
+mod typescript;
 
 use crate::code_lab::domain::Difficulty;
 
 pub use csharp::{csharp_catalog, csharp_exercises};
 pub use javascript::javascript_catalog;
 pub use python::python_catalog;
+pub use typescript::typescript_catalog;
 
 /// Datos declarativos de un lenguaje.
 #[derive(Debug, Clone)]
@@ -123,5 +125,10 @@ pub struct CatalogSeed {
 
 /// Catálogos disponibles en esta versión.
 pub fn all_catalogs() -> Vec<CatalogSeed> {
-    vec![csharp_catalog(), javascript_catalog(), python_catalog()]
+    vec![
+        csharp_catalog(),
+        javascript_catalog(),
+        python_catalog(),
+        typescript_catalog(),
+    ]
 }

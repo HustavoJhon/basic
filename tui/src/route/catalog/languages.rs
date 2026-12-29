@@ -711,21 +711,24 @@ pub const TYPESCRIPT: &[ModuleSpec] = &[
                 "Compilar, comprobar y configurar un proyecto.",
                 &["tsc", "tsconfig", "strict"],
                 &["introduccion", "primeros pasos"],
-            ),
+            )
+            .practice(&["ts-saludo", "ts-area"]),
             lesson(
                 "tipos",
                 "Tipos básicos e inferencia",
                 "Anotar solo lo necesario.",
                 &["string", "number", "inferencia"],
                 &["tipos"],
-            ),
+            )
+            .practice(&["ts-apodo", "ts-describir"]),
             lesson(
                 "arreglos",
                 "Arreglos, tuplas y literales",
                 "Colecciones y listas cerradas de opciones.",
                 &["readonly", "tupla", "as const"],
                 &["arreglos", "tuplas"],
-            ),
+            )
+            .practice(&["ts-aprobadas", "ts-tallas"]),
         ],
     ),
     module(
@@ -739,21 +742,24 @@ pub const TYPESCRIPT: &[ModuleSpec] = &[
                 "Describir la forma de un objeto.",
                 &["interface", "type", "opcional"],
                 &["interfaces"],
-            ),
+            )
+            .practice(&["ts-ficha", "ts-carrito"]),
             lesson(
                 "uniones",
                 "Uniones y narrowing",
                 "Valores que pueden ser de varios tipos.",
                 &["unión", "typeof", "discriminante"],
                 &["uniones"],
-            ),
+            )
+            .practice(&["ts-identificador", "ts-figuras"]),
             lesson(
                 "funciones",
                 "Tipar funciones",
                 "Parámetros, retorno y sobrecargas.",
                 &["parámetros", "void"],
                 &["funciones"],
-            ),
+            )
+            .practice(&["ts-precio-final", "ts-operaciones"]),
         ],
     ),
     module(
@@ -767,21 +773,24 @@ pub const TYPESCRIPT: &[ModuleSpec] = &[
                 "Visibilidad, contratos y herencia.",
                 &["class", "implements", "#campo"],
                 &["clases", "poo"],
-            ),
+            )
+            .practice(&["ts-contador", "ts-almacen"]),
             lesson(
                 "genericos",
                 "Genéricos y utilidades",
                 "Tipos que dependen de otros tipos.",
                 &["<T>", "Partial", "Pick"],
                 &["genericos"],
-            ),
+            )
+            .practice(&["ts-ultimo", "ts-agrupar"]),
             lesson(
                 "modulos",
                 "Módulos y configuración",
                 "Repartir el código y ajustar tsconfig.",
                 &["import type", "@types", "tsconfig"],
                 &["modulos"],
-            ),
+            )
+            .practice(&["ts-import-type", "ts-configuracion"]),
         ],
     ),
     module(
@@ -795,14 +804,16 @@ pub const TYPESCRIPT: &[ModuleSpec] = &[
                 "Tratar fallos y comprobar los datos externos.",
                 &["unknown", "Result", "validar"],
                 &["errores"],
-            ),
+            )
+            .practice(&["ts-json-seguro", "ts-validar-usuario", "ts-result"]),
             lesson(
                 "asincronia",
                 "Asincronía",
                 "Promesas con tipo y varias esperas a la vez.",
                 &["Promise<T>", "await", "Promise.all"],
                 &["asincronia"],
-            ),
+            )
+            .practice(&["ts-esperar", "ts-a-la-vez", "ts-algunas-fallan"]),
         ],
     ),
     module(
@@ -815,7 +826,8 @@ pub const TYPESCRIPT: &[ModuleSpec] = &[
             "Calcular tipos a partir de otros.",
             &["infer", "keyof", "satisfies"],
             &["tipos avanzados"],
-        )],
+        )
+        .practice(&["ts-traducir", "ts-errores-formulario"])],
     ),
 ];
 

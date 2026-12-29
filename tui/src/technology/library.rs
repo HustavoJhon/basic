@@ -556,6 +556,6 @@ mod tests {
             .filter(|shelf| shelf.has_lab())
             .map(|shelf| shelf.id.slug())
             .collect();
-        assert_eq!(with_lab, ["javascript", "csharp", "python"]);
+        assert_eq!(with_lab, ["javascript", "typescript", "csharp", "python",]);
     }
 }
