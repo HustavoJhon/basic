@@ -66,3 +66,5 @@ Sospechosos habituales:
 - usar `is` en lugar de `==`;
 - dos variables que apuntan a la misma lista;
 - una función que modifica los datos que recibe.
+
+Sigue con [generadores y decoradores](generadores_y_decoradores.md).
