@@ -51,7 +51,16 @@ español. En BASIC está en `2` Aprender → Inglés.
 12. [Cantidades: some, any, much, many](cantidades.md): lo que se cuenta y lo que no se cuenta.
 13. [Pronombres de objeto](objeto.md): Me, him, her, them: quién recibe la acción.
 
-## 4. Contar lo que pasa
+## 4. Lecturas fáciles
+
+1. [El lunes de Emma](r_lunes.md): una rutina de trabajo, en presente simple.
+2. [El gato del tercer piso](r_gato.md): descripciones, lugares y there is.
+3. [Cena para dos](r_restaurante.md): un diálogo en un restaurante.
+4. [Un correo desde Dublín](r_correo.md): un correo informal sobre una estancia en el extranjero.
+5. [El mercado del sábado](r_mercado.md): compras, precios y cantidades.
+6. [La nueva vecina](r_vecina.md): personas, gustos y primeras impresiones.
+
+## 5. Contar lo que pasa
 
 1. [Presente continuo](presente_continuo.md): lo que está pasando ahora: I am working.
 2. [¿Presente simple o continuo?](simple_continuo.md): elegir entre I work y I'm working.
@@ -65,7 +74,7 @@ español. En BASIC está en `2` Aprender → Inglés.
 10. [Must, have to y should](obligacion.md): obligaciones, prohibiciones y consejos.
 11. [¿To do o doing?](gerundio_infinitivo.md): qué forma lleva el segundo verbo.
 
-## 5. Vocabulario para cada situación
+## 6. Vocabulario para cada situación
 
 1. [Viajes y aeropuertos](v_viajes.md): billetes, maletas, hoteles y retrasos.
 2. [Compras y dinero](v_compras.md): pagar, devolver y hablar de precios.
@@ -76,7 +85,7 @@ español. En BASIC está en `2` Aprender → Inglés.
 7. [Animales](v_animales.md): mascotas, granja y animales salvajes.
 8. [Palabras para describir](v_describir.md): parejas de contrarios que sirven para casi todo.
 
-## 6. Expresar más
+## 7. Expresar más
 
 1. [Presente perfecto](presente_perfecto.md): experiencias y resultados: I have done.
 2. [¿Perfecto o pasado?](perfecto_o_pasado.md): elegir entre I have done y I did.
@@ -89,7 +98,16 @@ español. En BASIC está en `2` Aprender → Inglés.
 9. [Used to y be used to](used_to.md): lo que solías hacer y a lo que estás acostumbrado.
 10. [May, might, could y must](posibilidad.md): decir cuán seguro estás de algo.
 
-## 7. Avanzado
+## 8. Lecturas intermedias
+
+1. [La maleta equivocada](r_maleta.md): una historia en pasado sobre una confusión.
+2. [Cartas a nadie](r_cartas.md): una costumbre antigua y una respuesta inesperada.
+3. [Por qué dormimos mal](r_dormir.md): un artículo corto con consejos.
+4. [El robot que pedía perdón](r_robot.md): un cuento de ciencia ficción con condicionales.
+5. [Aprender un idioma de mayor](r_idioma.md): La experiencia de una estudiante de 71 años.
+6. [Un fin de semana sin internet](r_isla.md): un diario breve de tres días.
+
+## 9. Avanzado
 
 1. [Pasado perfecto](pasado_perfecto.md): lo que ya había ocurrido antes.
 2. [Lo que habría pasado](condicional_3.md): el tercer condicional y los arrepentimientos.
@@ -97,7 +115,14 @@ español. En BASIC está en `2` Aprender → Inglés.
 4. [Contar lo que alguien dijo](estilo_indirecto.md): estilo indirecto: he said that...
 5. [Falsos amigos](falsos_amigos.md): palabras que se parecen al español y significan otra cosa.
 
-## 8. Inglés para programadores
+## 10. Lecturas avanzadas
+
+1. [El puente que nadie quería](r_puente.md): un relato en voz pasiva y estilo indirecto.
+2. [Demasiadas opciones](r_decision.md): un ensayo breve sobre decidir.
+3. [El fallo de las tres de la madrugada](r_codigo.md): La historia de un error de programación.
+4. [La última farera](r_faro.md): un relato más largo, con descripciones y saltos en el tiempo.
+
+## 11. Inglés para programadores
 
 1. [Vocabulario técnico](vocabulario_tecnico.md): Las palabras que aparecen en el código y en las herramientas.
 2. [Leer errores y documentación](leer_errores.md): entender un mensaje de error y las instrucciones de una guía.

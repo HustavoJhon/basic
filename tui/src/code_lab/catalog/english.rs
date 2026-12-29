@@ -1395,6 +1395,395 @@ La explicación completa, con ejemplos, está en el documento de la lección.
     },
     LessonSeed {
         path_slug: CONCEPTS,
+        slug: "ingles-r-lunes",
+        title: "El lunes de Emma",
+        summary: "Una rutina de trabajo, en presente simple.",
+        content_md: r#"# El lunes de Emma
+
+Emma is a nurse. She lives in a small flat near the hospital. On Mondays she gets up at six
+o'clock, because her work starts at seven. She doesn't like mornings, so her first word of the
+day is always "coffee".
+
+She usually walks to work. On her way, she buys a sandwich in a bakery. The baker is an old man
+called Peter. He knows all his customers by name.
+
+At the hospital, Emma looks after ten patients. The work is hard, but she loves it. She
+finishes at three and goes home. In the evening she cooks and calls her sister.
+
+However, this Monday is different. Emma opens her eyes and looks at the clock. It is nine
+o'clock! She jumps out of bed, and then she remembers: today is a holiday.
+
+## Palabras del texto
+
+- **flat**: piso, apartamento
+- **customer**: cliente
+- **look after**: cuidar
+- **clock**: reloj de pared o de mesa
+- **holiday**: día festivo
+"#,
+        concepts: &["however", "on her way", "to be late"],
+        order_index: 31,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "What is Emma's job?",
+                options: &["She is a nurse", "She is a baker", "She is a doctor"],
+                correct_index: 0,
+                explanation: "La primera frase lo dice: `Emma is a nurse`.",
+            },
+            QuestionSeed {
+                prompt: "How does she usually go to work?",
+                options: &["By bus", "By car", "On foot"],
+                correct_index: 2,
+                explanation: "`She usually walks to work`: va andando.",
+            },
+            QuestionSeed {
+                prompt: "Why does she get up at six?",
+                options: &[
+                    "Because she likes mornings",
+                    "Because her work starts at seven",
+                    "Because the bakery opens then",
+                ],
+                correct_index: 1,
+                explanation: "No le gustan las mañanas; es por el horario.",
+            },
+            QuestionSeed {
+                prompt: "Why is this Monday different?",
+                options: &[
+                    "She is ill",
+                    "She doesn't have to work",
+                    "Peter is not in the bakery",
+                ],
+                correct_index: 1,
+                explanation: "Es `a holiday`, un día festivo.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-r-gato",
+        title: "El gato del tercer piso",
+        summary: "Descripciones, lugares y there is.",
+        content_md: r#"# El gato del tercer piso
+
+There is a gray cat in our building. He is big, quiet and a little fat. Nobody knows his real
+name.
+
+In the morning he sits on the stairs. Mrs. Green, on the first floor, gives him milk and calls
+him Prince. At noon he is under the table in Tom's kitchen, on the second floor. Tom gives him
+fish and calls him Tiger. In the evening he sleeps on my sofa. I give him chicken and call him
+Smoke.
+
+One day there is a note on the front door. It says: "Please don't feed my cat. He is on a diet.
+His name is Lucky, and he lives on the third floor."
+
+Now we all understand why he is so happy.
+
+## Palabras del texto
+
+- **building**: edificio
+- **a little**: un poco
+- **feed**: dar de comer
+- **be on a diet**: estar a dieta
+- **front door**: puerta de entrada
+"#,
+        concepts: &["there is / there are", "belong to", "knock on"],
+        order_index: 32,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "How many people give food to the cat, apart from his owner?",
+                options: &["Three", "Two", "Four"],
+                correct_index: 0,
+                explanation: "La señora Green, Tom y quien cuenta la historia.",
+            },
+            QuestionSeed {
+                prompt: "Where is the cat at noon?",
+                options: &["On the stairs", "On a sofa", "In Tom's kitchen"],
+                correct_index: 2,
+                explanation: "`At noon` es a mediodía.",
+            },
+            QuestionSeed {
+                prompt: "What does the note ask?",
+                options: &[
+                    "Not to give him food",
+                    "To give him fish",
+                    "To find the cat",
+                ],
+                correct_index: 0,
+                explanation: "`Don't feed my cat` significa «no le den de comer».",
+            },
+            QuestionSeed {
+                prompt: "What is his real name?",
+                options: &["Prince", "Smoke", "Lucky"],
+                correct_index: 2,
+                explanation: "Los otros nombres se los pusieron los vecinos.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-r-restaurante",
+        title: "Cena para dos",
+        summary: "Un diálogo en un restaurante.",
+        content_md: r#"# Cena para dos
+
+"Good evening. Do you have a reservation?" "Yes, a table for two. The name is Martin." "Follow
+me, please. Here is the menu."
+
+"Are you ready to order?" "I'd like the tomato soup and the fish, please." "And for you,
+madam?" "Is there any cheese in the salad? I'm allergic to milk." "Yes, there is, but we can
+make it without cheese." "Perfect. I'll have the salad, then." "Anything to drink?" "A bottle
+of water, please."
+
+An hour later, the waiter comes back. "Is everything all right?" "Yes, it's delicious. Can we
+have the bill, please?" "Of course. Cash or card?" Mr. Martin puts his hand in his pocket and
+turns white. "Darling," he says, "do you have your wallet?"
+
+## Palabras del texto
+
+- **reservation**: reserva
+- **order**: pedir en un restaurante
+- **waiter**: camarero
+- **bill**: cuenta
+- **wallet**: cartera
+"#,
+        concepts: &["I'd like", "bill", "I'm allergic to"],
+        order_index: 33,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "What can't the woman eat?",
+                options: &["Fish", "Cheese", "Tomatoes"],
+                correct_index: 1,
+                explanation: "Tiene alergia a la leche, y el queso la lleva.",
+            },
+            QuestionSeed {
+                prompt: "What do they drink?",
+                options: &["Wine", "Water", "Juice"],
+                correct_index: 1,
+                explanation: "Piden `a bottle of water`.",
+            },
+            QuestionSeed {
+                prompt: "What does \"Can we have the bill?\" mean?",
+                options: &[
+                    "They want to pay",
+                    "They want more food",
+                    "They want the menu again",
+                ],
+                correct_index: 0,
+                explanation: "`Bill` es la cuenta.",
+            },
+            QuestionSeed {
+                prompt: "What is the problem at the end?",
+                options: &[
+                    "The food is cold",
+                    "The restaurant doesn't take cards",
+                    "He can't find his wallet",
+                ],
+                correct_index: 2,
+                explanation: "Se pone blanco y pregunta por la cartera de ella.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-r-correo",
+        title: "Un correo desde Dublín",
+        summary: "Un correo informal sobre una estancia en el extranjero.",
+        content_md: r#"# Un correo desde Dublín
+
+Hi Laura,
+
+How are you? I'm in Dublin! I'm staying with a host family for a month. They are very kind, but
+they speak really fast. I smile and say "yes" to everything. That is why I now have a piano
+lesson on Fridays.
+
+My school is in the city center. There are twelve students in my class, from nine countries. We
+only have one language in common, so we have to speak English. It's the best exercise.
+
+The weather is a bit crazy. It rains, then it's sunny, then it rains again. I always carry an
+umbrella.
+
+I miss the food at home, and I miss you too. I can't wait to see you!
+
+Love, Marta
+
+## Palabras del texto
+
+- **stay with**: alojarse en casa de
+- **smile**: sonreír
+- **in common**: en común
+- **umbrella**: paraguas
+- **miss**: echar de menos
+"#,
+        concepts: &["miss", "host family", "can't wait to"],
+        order_index: 34,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "Why does Marta have piano lessons?",
+                options: &[
+                    "She said \"yes\" without understanding",
+                    "She loves music",
+                    "Her school gives them",
+                ],
+                correct_index: 0,
+                explanation: "Dice que sí a todo, porque hablan muy rápido.",
+            },
+            QuestionSeed {
+                prompt: "Why do the students speak English together?",
+                options: &[
+                    "The teacher listens to them",
+                    "They are all from Ireland",
+                    "It's their only common language",
+                ],
+                correct_index: 2,
+                explanation: "`We only have one language in common`.",
+            },
+            QuestionSeed {
+                prompt: "What does \"I miss you\" mean?",
+                options: &["Te perdí", "Te echo de menos", "Te confundí"],
+                correct_index: 1,
+                explanation: "`Miss` también es perder un tren, pero no aquí.",
+            },
+            QuestionSeed {
+                prompt: "What is the weather like?",
+                options: &["It is always sunny", "It changes all the time", "It snows"],
+                correct_index: 1,
+                explanation: "Llueve, hace sol y vuelve a llover.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-r-mercado",
+        title: "El mercado del sábado",
+        summary: "Compras, precios y cantidades.",
+        content_md: r#"# El mercado del sábado
+
+Every Saturday, Omar goes to the market with a list. Today he needs eggs, onions and a kilo of
+tomatoes. He has twenty dollars and no more.
+
+"How much are the tomatoes?" he asks. "Three dollars a kilo," says the woman. "That's a bit
+expensive." "They are from my own garden. Try one." Omar tries one. It is sweet and still warm
+from the sun. "I'll take two kilos," he says.
+
+Next to her there is a boy with some old books. Omar doesn't need any books. He looks at them
+for half an hour.
+
+At one o'clock he comes home. "Where are the eggs?" asks his wife. Omar puts two kilos of
+tomatoes and five books on the table. "We can read about eggs," he says.
+
+## Palabras del texto
+
+- **own**: propio
+- **garden**: jardín, huerto
+- **sweet**: dulce
+- **warm**: caliente, templado
+- **half an hour**: media hora
+"#,
+        concepts: &["how much", "cheap / expensive", "a kilo of"],
+        order_index: 35,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "How much does Omar pay for the tomatoes?",
+                options: &["Six dollars", "Three dollars", "Twenty dollars"],
+                correct_index: 0,
+                explanation: "Compra dos kilos, a tres dólares el kilo.",
+            },
+            QuestionSeed {
+                prompt: "Why does he buy two kilos?",
+                options: &[
+                    "Because they are cheap",
+                    "Because they are on his list",
+                    "Because they taste good",
+                ],
+                correct_index: 2,
+                explanation: "En la lista ponía un kilo; cambia de idea al probarlos.",
+            },
+            QuestionSeed {
+                prompt: "What does he forget?",
+                options: &["The eggs", "The tomatoes", "His money"],
+                correct_index: 0,
+                explanation: "Es lo que pregunta su mujer.",
+            },
+            QuestionSeed {
+                prompt: "Why doesn't he have money for eggs, probably?",
+                options: &[
+                    "The eggs are expensive",
+                    "He loses his money",
+                    "He buys five books",
+                ],
+                correct_index: 2,
+                explanation: "El texto no lo dice, pero vuelve con cinco libros.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-r-vecina",
+        title: "La nueva vecina",
+        summary: "Personas, gustos y primeras impresiones.",
+        content_md: r#"# La nueva vecina
+
+Daniel works at home, and he likes silence. His new neighbor, Rosa, plays the drums.
+
+On Monday she plays for two hours. On Tuesday Daniel writes a letter: "Dear neighbor, the wall
+is very thin." He doesn't send it, because he is shy. On Wednesday he buys headphones.
+
+On Thursday somebody knocks on his door. It's Rosa, with a chocolate cake. "Hi! I'm sorry about
+the noise," she says. "What time do you finish work?" "At five," says Daniel. "Great. I can
+start at six."
+
+Now Daniel works in silence until five. At six he takes off his headphones and listens. Rosa is
+really good. Sometimes he even dances, but the wall is thin, so he dances quietly.
+
+## Palabras del texto
+
+- **drums**: batería
+- **thin**: fino, delgado
+- **shy**: tímido
+- **headphones**: auriculares
+- **noise**: ruido
+"#,
+        concepts: &["on the other side", "too", "borrow"],
+        order_index: 36,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "Why doesn't Daniel send the letter?",
+                options: &[
+                    "He likes the noise",
+                    "He is shy",
+                    "He doesn't know her address",
+                ],
+                correct_index: 1,
+                explanation: "`He doesn't send it, because he is shy`.",
+            },
+            QuestionSeed {
+                prompt: "What does Rosa bring?",
+                options: &["Headphones", "A cake", "A letter"],
+                correct_index: 1,
+                explanation: "Trae `a chocolate cake` para disculparse.",
+            },
+            QuestionSeed {
+                prompt: "When does Rosa play now?",
+                options: &["After six", "Before five", "In the morning"],
+                correct_index: 0,
+                explanation: "Empieza cuando él ya ha terminado de trabajar.",
+            },
+            QuestionSeed {
+                prompt: "How does Daniel feel about the music at the end?",
+                options: &["He hates it", "He doesn't hear it", "He enjoys it"],
+                correct_index: 2,
+                explanation: "Se quita los auriculares, escucha e incluso baila.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
         slug: "ingles-presente-continuo",
         title: "Presente continuo",
         summary: "Lo que está pasando ahora: I am working.",
@@ -1411,7 +1800,7 @@ Lo que está pasando ahora: I am working.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["to be + -ing", "ahora", "planes cercanos"],
-        order_index: 31,
+        order_index: 37,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1460,7 +1849,7 @@ La explicación completa, con ejemplos, está en el documento de la lección.
             "verbos de estado",
             "señal de tiempo",
         ],
-        order_index: 32,
+        order_index: 38,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1509,7 +1898,7 @@ El pasado de to be: era, estaba, fui, estuve.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["was", "were", "ago"],
-        order_index: 33,
+        order_index: 39,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1554,7 +1943,7 @@ Acciones terminadas: -ed, did y didn't.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["-ed", "did", "acción terminada"],
-        order_index: 34,
+        order_index: 40,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1599,7 +1988,7 @@ Los pasados que hay que aprender: went, had, saw.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["irregular", "went", "familias"],
-        order_index: 35,
+        order_index: 41,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1640,7 +2029,7 @@ Lo que estaba pasando cuando ocurrió otra cosa.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["was / were + -ing", "while", "when"],
-        order_index: 36,
+        order_index: 42,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1681,7 +2070,7 @@ Decidir, planear y predecir.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["will", "going to", "won't"],
-        order_index: 37,
+        order_index: 43,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1726,7 +2115,7 @@ Más que, menos que y tan como.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["-er than", "more ... than", "as ... as"],
-        order_index: 38,
+        order_index: 44,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1775,7 +2164,7 @@ El más, el mejor y el peor.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["the -est", "the most", "in / of"],
-        order_index: 39,
+        order_index: 45,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1824,7 +2213,7 @@ Obligaciones, prohibiciones y consejos.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["have to", "mustn't", "should"],
-        order_index: 40,
+        order_index: 46,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1873,7 +2262,7 @@ Qué forma lleva el segundo verbo.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["-ing", "to + verbo", "verbo como sujeto"],
-        order_index: 41,
+        order_index: 47,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1922,7 +2311,7 @@ Billetes, maletas, hoteles y retrasos.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["trip / travel / journey", "luggage", "boarding pass"],
-        order_index: 42,
+        order_index: 48,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1971,7 +2360,7 @@ Pagar, devolver y hablar de precios.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["sale", "receipt", "afford"],
-        order_index: 43,
+        order_index: 49,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2016,7 +2405,7 @@ Profesiones, oficina, estudios y horarios.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["work / job", "to be fired", "deadline"],
-        order_index: 44,
+        order_index: 50,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2069,7 +2458,7 @@ Decir cómo te sientes y cómo es alguien.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["feel", "get + adjetivo", "proud of"],
-        order_index: 45,
+        order_index: 51,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2114,7 +2503,7 @@ Usar el móvil y el ordenador en inglés.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["sign up / log in", "charge", "screen"],
-        order_index: 46,
+        order_index: 52,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2159,7 +2548,7 @@ Deportes, aficiones y planes.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["play / go / do", "hang out", "spare time"],
-        order_index: 47,
+        order_index: 53,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2204,7 +2593,7 @@ Mascotas, granja y animales salvajes.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["pet", "wild", "bark / bite"],
-        order_index: 48,
+        order_index: 54,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2245,7 +2634,7 @@ Parejas de contrarios que sirven para casi todo.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["contrario", "un-", "-less"],
-        order_index: 49,
+        order_index: 55,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2290,7 +2679,7 @@ Experiencias y resultados: I have done.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["have + participio", "ever / never", "already / yet / just"],
-        order_index: 50,
+        order_index: 56,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2335,7 +2724,7 @@ Elegir entre I have done y I did.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["momento terminado", "tiempo abierto", "detalles"],
-        order_index: 51,
+        order_index: 57,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2384,7 +2773,7 @@ Lo que empezó en el pasado y sigue.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["for", "since", "perfecto continuo"],
-        order_index: 52,
+        order_index: 58,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2433,7 +2822,7 @@ Si pasa esto, pasará aquello.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["condicional cero", "primer condicional", "unless"],
-        order_index: 53,
+        order_index: 59,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2482,7 +2871,7 @@ Si tuviera, haría: el segundo condicional.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["if + pasado", "would", "if I were you"],
-        order_index: 54,
+        order_index: 60,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2531,7 +2920,7 @@ Verbos que cambian de significado con una partícula.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["phrasal verb", "separable", "pronombre en medio"],
-        order_index: 55,
+        order_index: 61,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2576,7 +2965,7 @@ Unir ideas: because, so, although, however.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["however", "although", "so"],
-        order_index: 56,
+        order_index: 62,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2621,7 +3010,7 @@ Dar más información sobre alguien o algo.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["who", "which", "that"],
-        order_index: 57,
+        order_index: 63,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2670,7 +3059,7 @@ Lo que solías hacer y a lo que estás acostumbrado.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["used to", "be used to", "get used to"],
-        order_index: 58,
+        order_index: 64,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2715,7 +3104,7 @@ Decir cuán seguro estás de algo.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["might / may", "must be", "can't be"],
-        order_index: 59,
+        order_index: 65,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2748,6 +3137,405 @@ La explicación completa, con ejemplos, está en el documento de la lección.
     },
     LessonSeed {
         path_slug: CONCEPTS,
+        slug: "ingles-r-maleta",
+        title: "La maleta equivocada",
+        summary: "Una historia en pasado sobre una confusión.",
+        content_md: r#"# La maleta equivocada
+
+Last summer I flew to Lisbon for a job interview. I was very nervous, so I didn't sleep on the
+plane. When I arrived, I took my black suitcase and went straight to the hotel.
+
+I opened it, and I couldn't believe my eyes. There were six pairs of red shoes, a wig and a big
+plastic flower. It wasn't my suitcase.
+
+I called the airport, but nobody answered. The interview was at nine the next morning. I had no
+suit, no shirt and no time. In the end I went in my old jeans and told them the truth. The
+three interviewers laughed for a long time.
+
+When I came back to the hotel, a man was waiting for me. He was wearing my suit, and it was too
+small for him. "I'm a clown," he said. "The children were a bit disappointed today."
+
+I got the job. They said I was good at solving problems.
+
+## Palabras del texto
+
+- **wig**: peluca
+- **straight**: directamente
+- **suit**: traje
+- **clown**: payaso
+- **disappointed**: decepcionado
+"#,
+        concepts: &["by mistake", "turn out", "inside"],
+        order_index: 66,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "Why did he go to Lisbon?",
+                options: &["On vacation", "For a job interview", "To work as a clown"],
+                correct_index: 1,
+                explanation: "`I flew to Lisbon for a job interview`.",
+            },
+            QuestionSeed {
+                prompt: "What did he wear to the interview?",
+                options: &["His old jeans", "A suit", "Red shoes"],
+                correct_index: 0,
+                explanation: "El traje estaba en la otra maleta.",
+            },
+            QuestionSeed {
+                prompt: "How did the interviewers react?",
+                options: &["They got angry", "They left", "They laughed"],
+                correct_index: 2,
+                explanation: "`Laughed` es el pasado de `laugh`, reír.",
+            },
+            QuestionSeed {
+                prompt: "Why was the clown wearing a suit?",
+                options: &[
+                    "He had taken the wrong suitcase",
+                    "He had an interview too",
+                    "He preferred suits",
+                ],
+                correct_index: 0,
+                explanation: "Cada uno se llevó la maleta del otro.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-r-cartas",
+        title: "Cartas a nadie",
+        summary: "Una costumbre antigua y una respuesta inesperada.",
+        content_md: r#"# Cartas a nadie
+
+When I was a child, my grandfather used to write letters to nobody. He put them in bottles and
+threw them into the sea. He wrote about small things: the weather, the garden, his dog. "Why do
+you do it?" I asked him once. "Because somebody might need a letter," he said.
+
+He died when I was sixteen. Many years later, I was cleaning his house when the postman came.
+He had an envelope from Iceland.
+
+Inside there was a photo of an old woman with a bottle in her hand. "Dear friend," she wrote,
+"I found your letter thirty years ago. My husband had just left, and I felt very alone. I read
+about your garden every winter. I never replied because I was shy. I hope it isn't too late."
+
+I sat down in his garden and wrote back.
+
+## Palabras del texto
+
+- **bottle**: botella
+- **throw**: tirar, lanzar
+- **envelope**: sobre
+- **Iceland**: Islandia
+- **write back**: contestar por escrito
+"#,
+        concepts: &["used to", "while", "reply"],
+        order_index: 67,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "What did the grandfather write about?",
+                options: &["His problems", "Adventures at sea", "Everyday things"],
+                correct_index: 2,
+                explanation: "`Small things`: el tiempo, el jardín y el perro.",
+            },
+            QuestionSeed {
+                prompt: "Where was the narrator when the letter arrived?",
+                options: &["In Iceland", "In his grandfather's house", "On the beach"],
+                correct_index: 1,
+                explanation: "Estaba limpiando la casa de su abuelo.",
+            },
+            QuestionSeed {
+                prompt: "Why was the letter important to the woman?",
+                options: &[
+                    "She knew the grandfather",
+                    "She was lonely when she found it",
+                    "It had money inside",
+                ],
+                correct_index: 1,
+                explanation: "Su marido acababa de irse.",
+            },
+            QuestionSeed {
+                prompt: "Why hadn't she replied before?",
+                options: &[
+                    "She was shy",
+                    "She didn't have the address",
+                    "She couldn't read it",
+                ],
+                correct_index: 0,
+                explanation: "`I never replied because I was shy`.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-r-dormir",
+        title: "Por qué dormimos mal",
+        summary: "Un artículo corto con consejos.",
+        content_md: r#"# Por qué dormimos mal
+
+Many adults don't sleep enough. Doctors usually recommend at least seven hours a night, but
+work, screens and stress get in the way. After a bad night we are slower and less patient.
+
+The good news is that small changes can help. First, try to go to bed at the same time every
+day, even at weekends. Your body likes routine. Second, avoid coffee in the afternoon, because
+its effects can last for hours. Third, keep your bedroom dark, quiet and cool.
+
+And what if you can't sleep? You shouldn't stay in bed looking at the clock. Get up, read
+something boring and go back when you feel tired. If the problem continues for weeks, talk to a
+doctor.
+
+Finally, put your phone in another room. It needs to sleep too.
+
+## Palabras del texto
+
+- **get in the way**: estorbar, impedir
+- **avoid**: evitar
+- **last**: durar
+- **cool**: fresco
+- **boring**: aburrido
+"#,
+        concepts: &["should", "instead of", "at least"],
+        order_index: 68,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "What does the text say about weekends?",
+                options: &[
+                    "You should sleep all day",
+                    "You can drink more coffee",
+                    "You should keep the same bedtime",
+                ],
+                correct_index: 2,
+                explanation: "`Even at weekends` es «incluso los fines de semana».",
+            },
+            QuestionSeed {
+                prompt: "Why should you avoid coffee in the afternoon?",
+                options: &[
+                    "Its effects last a long time",
+                    "It is expensive",
+                    "It makes you hungry",
+                ],
+                correct_index: 0,
+                explanation: "`Last` aquí es un verbo: durar.",
+            },
+            QuestionSeed {
+                prompt: "What should you do if you can't sleep?",
+                options: &["Look at the clock", "Use your phone", "Get up and read"],
+                correct_index: 2,
+                explanation: "El texto desaconseja quedarse mirando el reloj.",
+            },
+            QuestionSeed {
+                prompt: "When should you see a doctor?",
+                options: &["After one bad night", "If it lasts for weeks", "Never"],
+                correct_index: 1,
+                explanation: "`If the problem continues for weeks`.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-r-robot",
+        title: "El robot que pedía perdón",
+        summary: "Un cuento de ciencia ficción con condicionales.",
+        content_md: r#"# El robot que pedía perdón
+
+In our office there is a cleaning robot called Bob. He is supposed to clean the floor at night,
+when everybody has gone home. But Bob has a problem: he can't see glass doors.
+
+Every time he hits a door, he says, "I'm sorry." He says it about forty times a night.
+
+One evening I was working late. I had made a terrible mistake that day. I had shouted at a
+friend, and I hadn't said sorry. Bob hit the door next to my desk. "I'm sorry," he said, and he
+tried another way.
+
+I looked at him for a long time. If a machine could do it, I could do it too. As soon as I got
+home, I called my friend.
+
+The company wants to repair Bob next month. If I were the boss, I would leave him as he is.
+
+## Palabras del texto
+
+- **glass**: cristal
+- **hit**: chocar con, golpear
+- **shout at**: gritar a alguien
+- **desk**: mesa de trabajo
+- **repair**: reparar
+"#,
+        concepts: &["if + pasado", "as soon as", "be supposed to"],
+        order_index: 69,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "Why does Bob hit the doors?",
+                options: &["He is angry", "He can't see glass", "He works too fast"],
+                correct_index: 1,
+                explanation: "`He can't see glass doors`.",
+            },
+            QuestionSeed {
+                prompt: "What had the narrator done that day?",
+                options: &[
+                    "He had shouted at a friend",
+                    "He had broken a door",
+                    "He had lost his job",
+                ],
+                correct_index: 0,
+                explanation: "`I had shouted at a friend`.",
+            },
+            QuestionSeed {
+                prompt: "What did he learn from Bob?",
+                options: &["To clean better", "To work at night", "To say sorry"],
+                correct_index: 2,
+                explanation: "Si una máquina sabe disculparse, él también.",
+            },
+            QuestionSeed {
+                prompt: "What would he do if he were the boss?",
+                options: &[
+                    "He wouldn't repair Bob",
+                    "He would buy a new robot",
+                    "He would remove the doors",
+                ],
+                correct_index: 0,
+                explanation: "`Leave him as he is` es dejarlo como está.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-r-idioma",
+        title: "Aprender un idioma de mayor",
+        summary: "La experiencia de una estudiante de 71 años.",
+        content_md: r#"# Aprender un idioma de mayor
+
+Carmen is seventy-one, and she has been learning English for two years. "My grandson lives in
+Boston," she explains. "He speaks Spanish, but his little daughter doesn't. I wanted to tell
+her stories."
+
+At first it was difficult. She forgot most of the words the next day, and she almost gave up.
+Then a friend gave her some advice: learn less, but use it more.
+
+Since then, Carmen has learned five new words a day. She writes a sentence with each one and
+says it out loud. "My cat has heard more English than most cats in Spain," she laughs.
+
+She still makes mistakes, but she doesn't mind. Last month she visited Boston for the first
+time. She told her great-granddaughter a story about a fox. "Again!" said the girl when it
+finished. "It was the best exam of my life," says Carmen.
+
+## Palabras del texto
+
+- **grandson**: nieto
+- **great-granddaughter**: bisnieta
+- **advice**: consejo
+- **out loud**: en voz alta
+- **mind**: importar, molestar
+"#,
+        concepts: &["for / since", "give up", "make progress"],
+        order_index: 70,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "Why did Carmen start learning English?",
+                options: &[
+                    "To find a job",
+                    "To pass an exam",
+                    "To talk to her great-granddaughter",
+                ],
+                correct_index: 2,
+                explanation: "La niña no habla español.",
+            },
+            QuestionSeed {
+                prompt: "What advice did her friend give her?",
+                options: &["Study all day", "Learn less, use it more", "Move to Boston"],
+                correct_index: 1,
+                explanation: "`Learn less, but use it more`.",
+            },
+            QuestionSeed {
+                prompt: "What does \"she doesn't mind\" mean?",
+                options: &["No se acuerda", "No le importa", "No presta atención"],
+                correct_index: 1,
+                explanation: "`Mind` como verbo es importar o molestar.",
+            },
+            QuestionSeed {
+                prompt: "Why was it \"the best exam\"?",
+                options: &[
+                    "The girl understood and wanted more",
+                    "She got a certificate",
+                    "Her cat was there",
+                ],
+                correct_index: 0,
+                explanation: "La niña pidió que lo repitiera.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-r-isla",
+        title: "Un fin de semana sin internet",
+        summary: "Un diario breve de tres días.",
+        content_md: r#"# Un fin de semana sin internet
+
+Friday. We have arrived at the island. The house is lovely, but there is no internet. My son
+looked at me as if I had sold his bed. I told him that people used to live like this. "How did
+they know the time?" he asked.
+
+Saturday. It has rained all day. We have played cards, cooked and argued about a map. Nobody
+could check who was right. In the evening the lights went out, so we told stories in the dark.
+My daughter told the best one. I didn't know she was so funny.
+
+Sunday. The sun came out at last. We walked around the island, and it took us only two hours.
+On the boat home all our phones started ringing at the same time. I had a hundred and forty
+messages. I realized that none of them was important.
+
+## Palabras del texto
+
+- **lovely**: precioso
+- **argue**: discutir
+- **check**: comprobar
+- **go out**: apagarse, hablando de la luz
+- **none**: ninguno
+"#,
+        concepts: &["be used to", "run out of", "realize"],
+        order_index: 71,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "How did the son feel when they arrived?",
+                options: &["He was happy", "He was sleepy", "He was shocked"],
+                correct_index: 2,
+                explanation: "`As if I had sold his bed`: estaba horrorizado.",
+            },
+            QuestionSeed {
+                prompt: "Why did they tell stories in the dark?",
+                options: &[
+                    "There was no electricity",
+                    "They were tired of cards",
+                    "It was a tradition",
+                ],
+                correct_index: 0,
+                explanation: "`The lights went out` es «se fue la luz».",
+            },
+            QuestionSeed {
+                prompt: "How big is the island?",
+                options: &[
+                    "It takes a day to cross it",
+                    "The text doesn't say anything",
+                    "You can walk around it in two hours",
+                ],
+                correct_index: 2,
+                explanation: "`It took us only two hours`.",
+            },
+            QuestionSeed {
+                prompt: "What did the narrator realize?",
+                options: &[
+                    "The boat was late",
+                    "The messages weren't important",
+                    "The phones were broken",
+                ],
+                correct_index: 1,
+                explanation: "`None of them was important`.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
         slug: "ingles-pasado-perfecto",
         title: "Pasado perfecto",
         summary: "Lo que ya había ocurrido antes.",
@@ -2764,7 +3552,7 @@ Lo que ya había ocurrido antes.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["had + participio", "anterior a otro pasado", "by the time"],
-        order_index: 60,
+        order_index: 72,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2809,7 +3597,7 @@ La explicación completa, con ejemplos, está en el documento de la lección.
             "would have + participio",
             "wish + had",
         ],
-        order_index: 61,
+        order_index: 73,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2862,7 +3650,7 @@ Cuando importa más lo que pasó que quién lo hizo.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["to be + participio", "by", "«se» impersonal"],
-        order_index: 62,
+        order_index: 74,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2915,7 +3703,7 @@ Estilo indirecto: he said that...
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["un paso atrás", "if", "told"],
-        order_index: 63,
+        order_index: 75,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2968,7 +3756,7 @@ Palabras que se parecen al español y significan otra cosa.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["falso amigo", "actually", "make / do"],
-        order_index: 64,
+        order_index: 76,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2993,6 +3781,304 @@ La explicación completa, con ejemplos, está en el documento de la lección.
     },
     LessonSeed {
         path_slug: CONCEPTS,
+        slug: "ingles-r-puente",
+        title: "El puente que nadie quería",
+        summary: "Un relato en voz pasiva y estilo indirecto.",
+        content_md: r#"# El puente que nadie quería
+
+The bridge was built in 1911, and at first everybody hated it. The newspapers claimed that it
+was ugly, expensive and dangerous. A famous poet said that it had ruined the river. A letter
+signed by two hundred citizens asked the mayor to pull it down.
+
+The mayor replied that he would think about it. He thought about it for eleven years.
+
+Meanwhile, something curious happened. Farmers who had never crossed the river began to sell
+their vegetables on the other side. Children were sent to a better school. Couples were seen
+walking there in the evening, and a few of them got married.
+
+In 1944 the bridge was damaged by a flood. This time nobody suggested pulling it down. It was
+repaired in six weeks by volunteers, who refused to be paid. Among them was the old poet,
+carrying stones. When a journalist reminded him of his words, he said that he had been talking
+about a different bridge.
+
+## Palabras del texto
+
+- **mayor**: alcalde
+- **pull down**: derribar
+- **meanwhile**: mientras tanto
+- **flood**: inundación
+- **refuse**: negarse a
+"#,
+        concepts: &["be built", "claim", "had never + participio"],
+        order_index: 77,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "What was the first reaction to the bridge?",
+                options: &[
+                    "People disliked it",
+                    "People were proud of it",
+                    "Nobody noticed it",
+                ],
+                correct_index: 0,
+                explanation: "`At first everybody hated it`.",
+            },
+            QuestionSeed {
+                prompt: "What did the mayor really do about the letter?",
+                options: &[
+                    "He pulled the bridge down",
+                    "He repaired the bridge",
+                    "Nothing",
+                ],
+                correct_index: 2,
+                explanation: "«Lo pensó once años»: es una ironía.",
+            },
+            QuestionSeed {
+                prompt: "How did the bridge change people's lives?",
+                options: &[
+                    "It made vegetables expensive",
+                    "It connected them with work, school and each other",
+                    "It caused the flood",
+                ],
+                correct_index: 1,
+                explanation: "Agricultores, niños y parejas lo aprovecharon.",
+            },
+            QuestionSeed {
+                prompt: "Why is the poet's answer funny?",
+                options: &[
+                    "He had built another one",
+                    "It was obviously the same bridge",
+                    "He didn't remember the river",
+                ],
+                correct_index: 1,
+                explanation: "No quiere admitir que cambió de opinión.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-r-decision",
+        title: "Demasiadas opciones",
+        summary: "Un ensayo breve sobre decidir.",
+        content_md: r#"# Demasiadas opciones
+
+Imagine a shop with thirty kinds of jam. It sounds wonderful, doesn't it? Yet many of us would
+walk out with none, unable to decide.
+
+We usually believe that more choice means more freedom. Up to a point, that is true. However,
+every option we take is also a list of options we give up. The longer the list, the easier it
+is to regret. If there had been only two jams, we would have bought one and forgotten about it.
+
+So what can we do? One answer is to decide in advance what is good enough. Instead of asking
+"Is this the best?", ask "Is this what I need?" The first question never ends, whereas the
+second can be answered in a minute.
+
+Some decisions deserve weeks of thought. Most of them are only jam.
+
+## Palabras del texto
+
+- **jam**: mermelada
+- **yet**: sin embargo, al principio de la frase
+- **up to a point**: hasta cierto punto
+- **in advance**: de antemano
+- **whereas**: mientras que
+"#,
+        concepts: &["the more ..., the more ...", "whether", "regret"],
+        order_index: 78,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "What is the main idea of the text?",
+                options: &[
+                    "Too many options can make deciding harder",
+                    "Shops should sell more jam",
+                    "Freedom is not important",
+                ],
+                correct_index: 0,
+                explanation: "El segundo párrafo desarrolla esa idea.",
+            },
+            QuestionSeed {
+                prompt: "What does \"Yet\" mean at the beginning of the sentence?",
+                options: &["Todavía", "Ya", "Sin embargo"],
+                correct_index: 2,
+                explanation: "Al inicio de la frase introduce un contraste.",
+            },
+            QuestionSeed {
+                prompt: "What does the author recommend?",
+                options: &[
+                    "Decide what is good enough",
+                    "Always look for the best",
+                    "Ask other people",
+                ],
+                correct_index: 0,
+                explanation: "`Decide in advance what is good enough`.",
+            },
+            QuestionSeed {
+                prompt: "What does \"Most of them are only jam\" suggest?",
+                options: &[
+                    "People buy too much jam",
+                    "Food is a serious matter",
+                    "Most decisions are not so important",
+                ],
+                correct_index: 2,
+                explanation: "La mermelada representa lo que no merece tanta duda.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-r-codigo",
+        title: "El fallo de las tres de la madrugada",
+        summary: "La historia de un error de programación.",
+        content_md: r#"# El fallo de las tres de la madrugada
+
+At 3:07 a.m. my phone rang. "The payments are down," said a voice. "Nobody can buy anything." I
+had deployed a small change that evening. It was only one line, so I hadn't tested it.
+
+We rolled back to the previous version, and the shop came back to life. It had been down for
+nineteen minutes. I spent the rest of the night preparing my apology.
+
+The next morning my manager asked everybody to sit down. I was expecting the worst. "I'm not
+interested in who did it," she said. "I want to know why it was possible." That question
+changed the meeting. We discovered that the tests could be skipped, that the alerts arrived
+late and that the guide was out of date.
+
+Of course, I should have tested that line. But if she had only blamed me, the same thing would
+have happened to somebody else a month later. Now nobody can deploy without running the tests.
+And I sleep much better.
+
+## Palabras del texto
+
+- **be down**: no funcionar, hablando de un servicio
+- **deploy**: desplegar
+- **apology**: disculpa
+- **skip**: saltarse
+- **out of date**: anticuado
+"#,
+        concepts: &["should have + participio", "blame", "roll back"],
+        order_index: 79,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "What caused the problem?",
+                options: &[
+                    "A phone call",
+                    "A change that hadn't been tested",
+                    "A slow network",
+                ],
+                correct_index: 1,
+                explanation: "`I hadn't tested it`.",
+            },
+            QuestionSeed {
+                prompt: "How did they solve it at night?",
+                options: &[
+                    "They wrote a new line",
+                    "They went back to the previous version",
+                    "They waited until morning",
+                ],
+                correct_index: 1,
+                explanation: "Es lo que significa `roll back`.",
+            },
+            QuestionSeed {
+                prompt: "What did the manager want to find out?",
+                options: &[
+                    "Why it could happen",
+                    "Who was guilty",
+                    "How much money they had lost",
+                ],
+                correct_index: 0,
+                explanation: "`I want to know why it was possible`.",
+            },
+            QuestionSeed {
+                prompt: "What would have happened if she had only blamed him?",
+                options: &[
+                    "He would have been promoted",
+                    "The shop would have closed",
+                    "Somebody else would have made the same mistake",
+                ],
+                correct_index: 2,
+                explanation: "Es el tercer condicional del último párrafo.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-r-faro",
+        title: "La última farera",
+        summary: "Un relato más largo, con descripciones y saltos en el tiempo.",
+        content_md: r#"# La última farera
+
+For thirty-four years, Ingrid had lit the lamp every evening. She would climb the hundred and
+twelve steps slowly, talking to the wind as if it were an old neighbor. Then one day a letter
+arrived. The lighthouse would be automatic from January. She was no longer needed.
+
+The engineer who installed the computer was young and polite. "You must be happy," he said. "No
+more stairs." Ingrid smiled and offered him some tea.
+
+In February there was a terrible storm. At midnight the electricity failed, and the computer
+went dark. A fishing boat was coming home with five people on board. The captain later said
+that he had been about to turn towards the rocks when he saw a light. It was small and yellow,
+and it was moving.
+
+They found her at the top, holding an oil lamp. "How did you know we were there?" asked the
+captain. "I didn't," said Ingrid. "I just couldn't sleep without saying good night to the sea."
+
+## Palabras del texto
+
+- **lighthouse**: faro
+- **light, lit**: encender; `lit` es el pasado
+- **step**: escalón, paso
+- **on board**: a bordo
+- **be about to**: estar a punto de
+"#,
+        concepts: &["no longer", "would", "as if"],
+        order_index: 80,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "Why did Ingrid lose her job?",
+                options: &[
+                    "The lighthouse became automatic",
+                    "She was too slow",
+                    "There were no more ships",
+                ],
+                correct_index: 0,
+                explanation: "`The lighthouse would be automatic from January`.",
+            },
+            QuestionSeed {
+                prompt: "What did the engineer think?",
+                options: &[
+                    "She should learn computers",
+                    "The storm was coming",
+                    "She would be glad to stop climbing",
+                ],
+                correct_index: 2,
+                explanation: "«Se acabaron las escaleras»: creía que era una buena noticia.",
+            },
+            QuestionSeed {
+                prompt: "Why was the light moving?",
+                options: &[
+                    "The lighthouse was falling",
+                    "She was holding it in her hand",
+                    "The boat was on fire",
+                ],
+                correct_index: 1,
+                explanation: "Sostenía una lámpara de aceite.",
+            },
+            QuestionSeed {
+                prompt: "Why did she go up that night?",
+                options: &[
+                    "She had seen the boat",
+                    "Out of habit and love for the sea",
+                    "The captain had called her",
+                ],
+                correct_index: 1,
+                explanation: "`I didn't know`: fue solo a dar las buenas noches al mar.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
         slug: "ingles-vocabulario-tecnico",
         title: "Vocabulario técnico",
         summary: "Las palabras que aparecen en el código y en las herramientas.",
@@ -3009,7 +4095,7 @@ Las palabras que aparecen en el código y en las herramientas.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["issue", "deprecated", "to deploy"],
-        order_index: 65,
+        order_index: 81,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -3034,8 +4120,8 @@ La explicación completa, con ejemplos, está en el documento de la lección.
             },
             QuestionSeed {
                 prompt: "¿Cómo se llama `_` en inglés?",
-                options: &["dash", "underscore", "slash"],
-                correct_index: 1,
+                options: &["underscore", "dash", "slash"],
+                correct_index: 0,
                 explanation: "`Dash` es el guion.",
             },
         ],
@@ -3058,33 +4144,33 @@ Entender un mensaje de error y las instrucciones de una guía.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["must / should / may", "unable to", "such as"],
-        order_index: 66,
+        order_index: 82,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
                 prompt: "¿Qué indica `should` en una guía?",
-                options: &["Una obligación", "Una recomendación", "Una prohibición"],
-                correct_index: 1,
+                options: &["Una obligación", "Una prohibición", "Una recomendación"],
+                correct_index: 2,
                 explanation: "Lo obligatorio va con `must`.",
             },
             QuestionSeed {
                 prompt: "¿Qué significa `Otherwise, the build fails`?",
                 options: &[
-                    "De lo contrario, la compilación falla",
                     "Además, la compilación falla",
+                    "De lo contrario, la compilación falla",
                     "Por eso la compilación falla",
                 ],
-                correct_index: 0,
+                correct_index: 1,
                 explanation: "`Otherwise` presenta qué pasa si no se cumple.",
             },
             QuestionSeed {
                 prompt: "`Unable to open file`:",
                 options: &[
                     "El archivo no se debe abrir",
-                    "El archivo está abierto",
                     "No se pudo abrir el archivo",
+                    "El archivo está abierto",
                 ],
-                correct_index: 2,
+                correct_index: 1,
                 explanation: "`Unable to` indica que no fue posible.",
             },
         ],
@@ -3107,7 +4193,7 @@ Escribir en inglés a tu equipo, corto y claro.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["imperativo en commits", "steps to reproduce", "LGTM"],
-        order_index: 67,
+        order_index: 83,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -3133,11 +4219,11 @@ La explicación completa, con ejemplos, está en el documento de la lección.
             QuestionSeed {
                 prompt: "¿Qué significa `I'll get back to you`?",
                 options: &[
-                    "Volveré contigo",
                     "Te responderé más tarde",
+                    "Volveré contigo",
                     "Te devolveré el código",
                 ],
-                correct_index: 1,
+                correct_index: 0,
                 explanation: "Es una promesa de respuesta.",
             },
         ],
@@ -3160,29 +4246,29 @@ La reunión diaria, dar tu opinión y pedir que repitan.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["stand-up", "blocked", "on the same page"],
-        order_index: 68,
+        order_index: 84,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
                 prompt: "¿Cómo dices «Tengo una duda» sobre la tarea?",
-                options: &["I have a doubt", "I have a question", "I am a doubt"],
-                correct_index: 1,
+                options: &["I have a doubt", "I am a doubt", "I have a question"],
+                correct_index: 2,
                 explanation: "`Doubt` expresa desconfianza, no una consulta.",
             },
             QuestionSeed {
                 prompt: "¿Qué significa `I'm blocked`?",
                 options: &[
-                    "No puedo avanzar por algo externo",
                     "Estoy ocupado",
+                    "No puedo avanzar por algo externo",
                     "He terminado",
                 ],
-                correct_index: 0,
+                correct_index: 1,
                 explanation: "Sirve para pedir ayuda al equipo.",
             },
             QuestionSeed {
                 prompt: "¿Qué tiempo se usa para lo que hiciste ayer?",
-                options: &["Presente perfecto", "Presente simple", "Pasado simple"],
-                correct_index: 2,
+                options: &["Presente perfecto", "Pasado simple", "Presente simple"],
+                correct_index: 1,
                 explanation: "`Yesterday` es un momento terminado.",
             },
         ],
@@ -3205,7 +4291,7 @@ Presentarte, contar un proyecto y responder con ejemplos.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["Tell me about yourself", "STAR", "strength / weakness"],
-        order_index: 69,
+        order_index: 85,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -3230,8 +4316,8 @@ La explicación completa, con ejemplos, está en el documento de la lección.
             },
             QuestionSeed {
                 prompt: "¿Qué significa `degree`?",
-                options: &["Trayectoria laboral", "Carrera universitaria", "Puesto"],
-                correct_index: 1,
+                options: &["Carrera universitaria", "Trayectoria laboral", "Puesto"],
+                correct_index: 0,
                 explanation: "La trayectoria es `career`.",
             },
         ],

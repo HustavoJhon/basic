@@ -1035,6 +1035,232 @@ pub const MODULES: &[ModuleSpec] = &[
         ],
     ),
     module(
+        "lecturas-1",
+        "Lecturas fáciles",
+        Basic,
+        &[
+            lesson(
+                "r-lunes",
+                "El lunes de Emma",
+                "Una rutina de trabajo, en presente simple.",
+                &["however", "on her way", "to be late"],
+                &["ingles/r_lunes.md"],
+            )
+            .lab("ingles-r-lunes")
+            .phrases(&[
+                ("Emma is a nurse.", "Emma es enfermera."),
+                (
+                    "She lives in a small flat near the hospital.",
+                    "Vive en un piso pequeño cerca del hospital.",
+                ),
+                (
+                    "She usually walks to work.",
+                    "Normalmente va andando al trabajo.",
+                ),
+                (
+                    "He knows all his customers by name.",
+                    "Conoce a todos sus clientes por su nombre.",
+                ),
+                (
+                    "The work is hard, but she loves it.",
+                    "El trabajo es duro, pero le encanta.",
+                ),
+                (
+                    "In the evening she cooks and calls her sister.",
+                    "Por la noche cocina y llama a su hermana.",
+                ),
+                (
+                    "However, this Monday is different.",
+                    "Sin embargo, este lunes es diferente.",
+                ),
+                ("It is nine o'clock!", "¡Son las nueve!"),
+            ]),
+            lesson(
+                "r-gato",
+                "El gato del tercer piso",
+                "Descripciones, lugares y there is.",
+                &["there is / there are", "belong to", "knock on"],
+                &["ingles/r_gato.md"],
+            )
+            .lab("ingles-r-gato")
+            .phrases(&[
+                (
+                    "He is big, quiet and a little fat.",
+                    "Es grande, callado y un poco gordo.",
+                ),
+                (
+                    "Nobody knows his real name.",
+                    "Nadie sabe su verdadero nombre.",
+                ),
+                (
+                    "In the morning he sits on the stairs.",
+                    "Por la mañana se sienta en las escaleras.",
+                ),
+                (
+                    "Tom gives him fish and calls him Tiger.",
+                    "Tom le da pescado y lo llama Tigre.",
+                ),
+                (
+                    "In the evening he sleeps on my sofa.",
+                    "Por la noche duerme en mi sofá.",
+                ),
+                (
+                    "It says: Please don't feed my cat.",
+                    "Dice: Por favor, no den de comer a mi gato.",
+                ),
+                ("He is on a diet.", "Está a dieta."),
+                (
+                    "Now we all understand why he is so happy.",
+                    "Ahora todos entendemos por qué es tan feliz.",
+                ),
+            ]),
+            lesson(
+                "r-restaurante",
+                "Cena para dos",
+                "Un diálogo en un restaurante.",
+                &["I'd like", "bill", "I'm allergic to"],
+                &["ingles/r_restaurante.md"],
+            )
+            .lab("ingles-r-restaurante")
+            .phrases(&[
+                ("Do you have a reservation?", "¿Tienen reserva?"),
+                ("Follow me, please.", "Síganme, por favor."),
+                (
+                    "I'd like the tomato soup and the fish, please.",
+                    "Quisiera la sopa de tomate y el pescado, por favor.",
+                ),
+                ("I'm allergic to milk.", "Tengo alergia a la leche."),
+                (
+                    "Perfect. I'll have the salad, then.",
+                    "Perfecto. Entonces tomaré la ensalada.",
+                ),
+                (
+                    "A bottle of water, please.",
+                    "Una botella de agua, por favor.",
+                ),
+                ("Is everything all right?", "¿Está todo bien?"),
+                (
+                    "Of course. Cash or card?",
+                    "Por supuesto. ¿En efectivo o con tarjeta?",
+                ),
+            ]),
+            lesson(
+                "r-correo",
+                "Un correo desde Dublín",
+                "Un correo informal sobre una estancia en el extranjero.",
+                &["miss", "host family", "can't wait to"],
+                &["ingles/r_correo.md"],
+            )
+            .lab("ingles-r-correo")
+            .phrases(&[
+                (
+                    "I'm staying with a host family for a month.",
+                    "Me alojo con una familia durante un mes.",
+                ),
+                (
+                    "I smile and say \"yes\" to everything.",
+                    "Sonrío y digo «sí» a todo.",
+                ),
+                (
+                    "That is why I now have a piano lesson on Fridays.",
+                    "Por eso ahora tengo clase de piano los viernes.",
+                ),
+                (
+                    "My school is in the city center.",
+                    "Mi escuela está en el centro.",
+                ),
+                ("It's the best exercise.", "Es el mejor ejercicio."),
+                (
+                    "It rains, then it's sunny, then it rains again.",
+                    "Llueve, luego hace sol y luego vuelve a llover.",
+                ),
+                ("I always carry an umbrella.", "Siempre llevo un paraguas."),
+                ("I can't wait to see you!", "¡Tengo muchas ganas de verte!"),
+            ]),
+            lesson(
+                "r-mercado",
+                "El mercado del sábado",
+                "Compras, precios y cantidades.",
+                &["how much", "cheap / expensive", "a kilo of"],
+                &["ingles/r_mercado.md"],
+            )
+            .lab("ingles-r-mercado")
+            .phrases(&[
+                (
+                    "Every Saturday, Omar goes to the market with a list.",
+                    "Todos los sábados, Omar va al mercado con una lista.",
+                ),
+                (
+                    "Today he needs eggs, onions and a kilo of tomatoes.",
+                    "Hoy necesita huevos, cebollas y un kilo de tomates.",
+                ),
+                (
+                    "He has twenty dollars and no more.",
+                    "Tiene veinte dólares y nada más.",
+                ),
+                ("That's a bit expensive.", "Es un poco caro."),
+                (
+                    "\"I'll take two kilos,\" he says.",
+                    "Me llevo dos kilos —dice.",
+                ),
+                (
+                    "Next to her there is a boy with some old books.",
+                    "A su lado hay un chico con unos libros viejos.",
+                ),
+                (
+                    "\"Where are the eggs?\" asks his wife.",
+                    "¿Dónde están los huevos? —pregunta su mujer.",
+                ),
+                (
+                    "\"We can read about eggs,\" he says.",
+                    "Podemos leer sobre huevos —dice.",
+                ),
+            ]),
+            lesson(
+                "r-vecina",
+                "La nueva vecina",
+                "Personas, gustos y primeras impresiones.",
+                &["on the other side", "too", "borrow"],
+                &["ingles/r_vecina.md"],
+            )
+            .lab("ingles-r-vecina")
+            .phrases(&[
+                (
+                    "Daniel works at home, and he likes silence.",
+                    "Daniel trabaja en casa y le gusta el silencio.",
+                ),
+                (
+                    "His new neighbor, Rosa, plays the drums.",
+                    "Su nueva vecina, Rosa, toca la batería.",
+                ),
+                (
+                    "On Monday she plays for two hours.",
+                    "El lunes toca durante dos horas.",
+                ),
+                (
+                    "On Wednesday he buys headphones.",
+                    "El miércoles se compra unos auriculares.",
+                ),
+                (
+                    "It's Rosa, with a chocolate cake.",
+                    "Es Rosa, con una tarta de chocolate.",
+                ),
+                (
+                    "What time do you finish work?",
+                    "¿A qué hora terminas de trabajar?",
+                ),
+                (
+                    "Great. I can start at six.",
+                    "Genial. Puedo empezar a las seis.",
+                ),
+                (
+                    "At six he takes off his headphones and listens.",
+                    "A las seis se quita los auriculares y escucha.",
+                ),
+            ]),
+        ],
+    ),
+    module(
         "tiempos",
         "Contar lo que pasa",
         Intermediate,
@@ -2272,6 +2498,251 @@ pub const MODULES: &[ModuleSpec] = &[
         ],
     ),
     module(
+        "lecturas-2",
+        "Lecturas intermedias",
+        Intermediate,
+        &[
+            lesson(
+                "r-maleta",
+                "La maleta equivocada",
+                "Una historia en pasado sobre una confusión.",
+                &["by mistake", "turn out", "inside"],
+                &["ingles/r_maleta.md"],
+            )
+            .lab("ingles-r-maleta")
+            .phrases(&[
+                (
+                    "I was very nervous, so I didn't sleep on the plane.",
+                    "Estaba muy nervioso, así que no dormí en el avión.",
+                ),
+                (
+                    "I opened it, and I couldn't believe my eyes.",
+                    "La abrí y no podía creer lo que veía.",
+                ),
+                ("It wasn't my suitcase.", "No era mi maleta."),
+                (
+                    "The interview was at nine the next morning.",
+                    "La entrevista era a las nueve de la mañana siguiente.",
+                ),
+                (
+                    "I had no suit, no shirt and no time.",
+                    "No tenía traje, ni camisa, ni tiempo.",
+                ),
+                (
+                    "The three interviewers laughed for a long time.",
+                    "Los tres entrevistadores se rieron un buen rato.",
+                ),
+                ("\"I'm a clown,\" he said.", "Soy payaso —dijo."),
+                ("I got the job.", "Conseguí el trabajo."),
+                (
+                    "They said I was good at solving problems.",
+                    "Dijeron que se me daba bien resolver problemas.",
+                ),
+            ]),
+            lesson(
+                "r-cartas",
+                "Cartas a nadie",
+                "Una costumbre antigua y una respuesta inesperada.",
+                &["used to", "while", "reply"],
+                &["ingles/r_cartas.md"],
+            )
+            .lab("ingles-r-cartas")
+            .phrases(&[
+                (
+                    "He put them in bottles and threw them into the sea.",
+                    "Las metía en botellas y las tiraba al mar.",
+                ),
+                (
+                    "\"Why do you do it?\" I asked him once.",
+                    "¿Por qué lo haces? —le pregunté una vez.",
+                ),
+                (
+                    "He died when I was sixteen.",
+                    "Murió cuando yo tenía dieciséis años.",
+                ),
+                (
+                    "He had an envelope from Iceland.",
+                    "Traía un sobre de Islandia.",
+                ),
+                (
+                    "My husband had just left, and I felt very alone.",
+                    "Mi marido acababa de irse y me sentía muy sola.",
+                ),
+                (
+                    "I read about your garden every winter.",
+                    "Leo sobre tu jardín todos los inviernos.",
+                ),
+                (
+                    "I hope it isn't too late.",
+                    "Espero que no sea demasiado tarde.",
+                ),
+                (
+                    "I sat down in his garden and wrote back.",
+                    "Me senté en su jardín y le contesté.",
+                ),
+            ]),
+            lesson(
+                "r-dormir",
+                "Por qué dormimos mal",
+                "Un artículo corto con consejos.",
+                &["should", "instead of", "at least"],
+                &["ingles/r_dormir.md"],
+            )
+            .lab("ingles-r-dormir")
+            .phrases(&[
+                (
+                    "Many adults don't sleep enough.",
+                    "Muchos adultos no duermen lo suficiente.",
+                ),
+                (
+                    "After a bad night we are slower and less patient.",
+                    "Después de una mala noche somos más lentos y menos pacientes.",
+                ),
+                (
+                    "The good news is that small changes can help.",
+                    "La buena noticia es que los pequeños cambios pueden ayudar.",
+                ),
+                (
+                    "Your body likes routine.",
+                    "A tu cuerpo le gusta la rutina.",
+                ),
+                (
+                    "Third, keep your bedroom dark, quiet and cool.",
+                    "Tercero, mantén tu dormitorio oscuro, silencioso y fresco.",
+                ),
+                ("And what if you can't sleep?", "¿Y si no puedes dormir?"),
+                (
+                    "If the problem continues for weeks, talk to a doctor.",
+                    "Si el problema dura semanas, habla con un médico.",
+                ),
+                (
+                    "Finally, put your phone in another room.",
+                    "Por último, deja el teléfono en otra habitación.",
+                ),
+            ]),
+            lesson(
+                "r-robot",
+                "El robot que pedía perdón",
+                "Un cuento de ciencia ficción con condicionales.",
+                &["if + pasado", "as soon as", "be supposed to"],
+                &["ingles/r_robot.md"],
+            )
+            .lab("ingles-r-robot")
+            .phrases(&[
+                (
+                    "In our office there is a cleaning robot called Bob.",
+                    "En nuestra oficina hay un robot de limpieza llamado Bob.",
+                ),
+                (
+                    "Every time he hits a door, he says, \"I'm sorry.\"",
+                    "Cada vez que choca con una puerta, dice: «Lo siento».",
+                ),
+                (
+                    "He says it about forty times a night.",
+                    "Lo dice unas cuarenta veces por noche.",
+                ),
+                (
+                    "I had made a terrible mistake that day.",
+                    "Ese día había cometido un error terrible.",
+                ),
+                (
+                    "Bob hit the door next to my desk.",
+                    "Bob chocó con la puerta que hay junto a mi mesa.",
+                ),
+                (
+                    "If a machine could do it, I could do it too.",
+                    "Si una máquina podía hacerlo, yo también.",
+                ),
+                (
+                    "As soon as I got home, I called my friend.",
+                    "En cuanto llegué a casa, llamé a mi amigo.",
+                ),
+                (
+                    "The company wants to repair Bob next month.",
+                    "La empresa quiere reparar a Bob el mes que viene.",
+                ),
+            ]),
+            lesson(
+                "r-idioma",
+                "Aprender un idioma de mayor",
+                "La experiencia de una estudiante de 71 años.",
+                &["for / since", "give up", "make progress"],
+                &["ingles/r_idioma.md"],
+            )
+            .lab("ingles-r-idioma")
+            .phrases(&[
+                (
+                    "\"My grandson lives in Boston,\" she explains.",
+                    "Mi nieto vive en Boston —explica—.",
+                ),
+                (
+                    "I wanted to tell her stories.",
+                    "Yo quería contarle cuentos.",
+                ),
+                ("At first it was difficult.", "Al principio fue difícil."),
+                (
+                    "She writes a sentence with each one and says it out loud.",
+                    "Escribe una frase con cada una y la dice en voz alta.",
+                ),
+                (
+                    "She still makes mistakes, but she doesn't mind.",
+                    "Todavía comete errores, pero no le importa.",
+                ),
+                (
+                    "\"Again!\" said the girl when it finished.",
+                    "¡Otra vez! —dijo la niña cuando terminó.",
+                ),
+                (
+                    "\"It was the best exam of my life,\" says Carmen.",
+                    "Fue el mejor examen de mi vida —dice Carmen.",
+                ),
+            ]),
+            lesson(
+                "r-isla",
+                "Un fin de semana sin internet",
+                "Un diario breve de tres días.",
+                &["be used to", "run out of", "realize"],
+                &["ingles/r_isla.md"],
+            )
+            .lab("ingles-r-isla")
+            .phrases(&[
+                (
+                    "Friday. We have arrived at the island.",
+                    "Viernes. Hemos llegado a la isla.",
+                ),
+                (
+                    "I told him that people used to live like this.",
+                    "Le dije que antes la gente vivía así.",
+                ),
+                (
+                    "\"How did they know the time?\" he asked.",
+                    "¿Cómo sabían qué hora era? —preguntó.",
+                ),
+                (
+                    "Saturday. It has rained all day.",
+                    "Sábado. Ha llovido todo el día.",
+                ),
+                (
+                    "Nobody could check who was right.",
+                    "Nadie podía comprobar quién tenía razón.",
+                ),
+                ("My daughter told the best one.", "Mi hija contó la mejor."),
+                (
+                    "I didn't know she was so funny.",
+                    "No sabía que era tan graciosa.",
+                ),
+                (
+                    "Sunday. The sun came out at last.",
+                    "Domingo. Por fin salió el sol.",
+                ),
+                (
+                    "I realized that none of them was important.",
+                    "Me di cuenta de que ninguno era importante.",
+                ),
+            ]),
+        ],
+    ),
+    module(
         "avanzado",
         "Avanzado",
         Advanced,
@@ -2463,6 +2934,176 @@ pub const MODULES: &[ModuleSpec] = &[
                 ("Can I borrow your pen?", "¿Me prestas tu bolígrafo?"),
                 ("Remind me to call her.", "Recuérdame que la llame."),
                 ("I have a cold.", "Estoy resfriado."),
+            ]),
+        ],
+    ),
+    module(
+        "lecturas-3",
+        "Lecturas avanzadas",
+        Advanced,
+        &[
+            lesson(
+                "r-puente",
+                "El puente que nadie quería",
+                "Un relato en voz pasiva y estilo indirecto.",
+                &["be built", "claim", "had never + participio"],
+                &["ingles/r_puente.md"],
+            )
+            .lab("ingles-r-puente")
+            .phrases(&[
+                (
+                    "A famous poet said that it had ruined the river.",
+                    "Un poeta famoso dijo que había estropeado el río.",
+                ),
+                (
+                    "The mayor replied that he would think about it.",
+                    "El alcalde respondió que lo pensaría.",
+                ),
+                (
+                    "He thought about it for eleven years.",
+                    "Lo pensó durante once años.",
+                ),
+                (
+                    "Children were sent to a better school.",
+                    "Se envió a los niños a una escuela mejor.",
+                ),
+                (
+                    "In 1944 the bridge was damaged by a flood.",
+                    "En 1944 una inundación dañó el puente.",
+                ),
+                (
+                    "This time nobody suggested pulling it down.",
+                    "Esta vez nadie propuso derribarlo.",
+                ),
+                (
+                    "Among them was the old poet, carrying stones.",
+                    "Entre ellos estaba el viejo poeta, cargando piedras.",
+                ),
+            ]),
+            lesson(
+                "r-decision",
+                "Demasiadas opciones",
+                "Un ensayo breve sobre decidir.",
+                &["the more ..., the more ...", "whether", "regret"],
+                &["ingles/r_decision.md"],
+            )
+            .lab("ingles-r-decision")
+            .phrases(&[
+                (
+                    "Imagine a shop with thirty kinds of jam.",
+                    "Imagina una tienda con treinta tipos de mermelada.",
+                ),
+                (
+                    "It sounds wonderful, doesn't it?",
+                    "Suena maravilloso, ¿verdad?",
+                ),
+                (
+                    "We usually believe that more choice means more freedom.",
+                    "Solemos creer que más opciones significan más libertad.",
+                ),
+                (
+                    "Up to a point, that is true.",
+                    "Hasta cierto punto, es verdad.",
+                ),
+                (
+                    "The longer the list, the easier it is to regret.",
+                    "Cuanto más larga es la lista, más fácil es arrepentirse.",
+                ),
+                ("So what can we do?", "Entonces, ¿qué podemos hacer?"),
+                (
+                    "Some decisions deserve weeks of thought.",
+                    "Algunas decisiones merecen semanas de reflexión.",
+                ),
+                (
+                    "Most of them are only jam.",
+                    "La mayoría son solo mermelada.",
+                ),
+            ]),
+            lesson(
+                "r-codigo",
+                "El fallo de las tres de la madrugada",
+                "La historia de un error de programación.",
+                &["should have + participio", "blame", "roll back"],
+                &["ingles/r_codigo.md"],
+            )
+            .lab("ingles-r-codigo")
+            .phrases(&[
+                (
+                    "At 3:07 a.m. my phone rang.",
+                    "A las 3:07 de la madrugada sonó mi teléfono.",
+                ),
+                (
+                    "\"The payments are down,\" said a voice.",
+                    "Los pagos no funcionan —dijo una voz—.",
+                ),
+                (
+                    "I had deployed a small change that evening.",
+                    "Yo había desplegado un cambio pequeño aquella tarde.",
+                ),
+                (
+                    "It was only one line, so I hadn't tested it.",
+                    "Era solo una línea, así que no lo había probado.",
+                ),
+                (
+                    "It had been down for nineteen minutes.",
+                    "Había estado caída diecinueve minutos.",
+                ),
+                (
+                    "The next morning my manager asked everybody to sit down.",
+                    "A la mañana siguiente, mi jefa pidió a todos que se sentaran.",
+                ),
+                (
+                    "Of course, I should have tested that line.",
+                    "Por supuesto, debería haber probado esa línea.",
+                ),
+                (
+                    "Now nobody can deploy without running the tests.",
+                    "Ahora nadie puede desplegar sin ejecutar las pruebas.",
+                ),
+                ("And I sleep much better.", "Y yo duermo mucho mejor."),
+            ]),
+            lesson(
+                "r-faro",
+                "La última farera",
+                "Un relato más largo, con descripciones y saltos en el tiempo.",
+                &["no longer", "would", "as if"],
+                &["ingles/r_faro.md"],
+            )
+            .lab("ingles-r-faro")
+            .phrases(&[
+                (
+                    "Then one day a letter arrived.",
+                    "Entonces, un día, llegó una carta.",
+                ),
+                (
+                    "The lighthouse would be automatic from January.",
+                    "El faro sería automático a partir de enero.",
+                ),
+                ("She was no longer needed.", "Ya no la necesitaban."),
+                (
+                    "Ingrid smiled and offered him some tea.",
+                    "Ingrid sonrió y le ofreció té.",
+                ),
+                (
+                    "In February there was a terrible storm.",
+                    "En febrero hubo una tormenta terrible.",
+                ),
+                (
+                    "A fishing boat was coming home with five people on board.",
+                    "Un pesquero volvía a casa con cinco personas a bordo.",
+                ),
+                (
+                    "It was small and yellow, and it was moving.",
+                    "Era pequeña y amarilla, y se movía.",
+                ),
+                (
+                    "They found her at the top, holding an oil lamp.",
+                    "La encontraron arriba, sosteniendo una lámpara de aceite.",
+                ),
+                (
+                    "\"How did you know we were there?\" asked the captain.",
+                    "¿Cómo supo que estábamos allí? —preguntó el capitán.",
+                ),
             ]),
         ],
     ),
