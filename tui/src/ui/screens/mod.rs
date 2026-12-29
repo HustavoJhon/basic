@@ -13,6 +13,7 @@ mod reader;
 mod review;
 mod study;
 mod technology;
+mod typing;
 mod widgets;
 
 use ratatui::Frame;
@@ -37,5 +38,6 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         Screen::Exercise => exercise::draw(frame, area, app, ui, theme),
         Screen::Lesson => lesson::draw(frame, area, app, ui, theme),
         Screen::ConceptReview => review::draw(frame, area, app, ui, theme),
+        Screen::Typing => typing::draw(frame, area, app, ui, theme),
     }
 }

@@ -5,6 +5,7 @@
 
 pub mod explorer;
 pub mod study;
+pub mod typing;
 
 use std::collections::HashMap;
 use std::fs;
@@ -53,6 +54,8 @@ pub enum Screen {
     /// Lección de Code Lab con cuestionario.
     Lesson,
     ConceptReview,
+    /// Práctica de mecanografía.
+    Typing,
 }
 
 impl Screen {
@@ -71,6 +74,7 @@ impl Screen {
             Self::Exercise => "ejercicio",
             Self::Lesson => "lección",
             Self::ConceptReview => "repaso de conceptos",
+            Self::Typing => "mecanografía",
         }
     }
 }
@@ -316,6 +320,7 @@ pub struct App {
     pub link_picker: Option<LinkPicker>,
     progress: Vec<TechnologyProgress>,
     lab_clock: LabClock,
+    pub typing: typing::TypingState,
     pub pomodoro_history: Vec<PomodoroEntry>,
     /// Pomodoros completados en los últimos 7 días y en total.
     pub pomodoro_totals: (i64, i64),
@@ -360,6 +365,7 @@ impl App {
             link_picker: None,
             progress: Vec::new(),
             lab_clock: LabClock::default(),
+            typing: typing::TypingState::default(),
             pomodoro_history: Vec::new(),
             pomodoro_totals: (0, 0),
             code_lab_recent: Vec::new(),
@@ -480,6 +486,10 @@ impl App {
                 self.refresh_progress()?;
                 Vec::new()
             }
+            Screen::Typing => {
+                self.refresh_typing()?;
+                Vec::new()
+            }
             Screen::Reader
             | Screen::Learn
             | Screen::Technology(_)
@@ -553,6 +563,7 @@ impl App {
 
     fn show(&mut self, screen: Screen) -> Result<(), BasicError> {
         self.screen = screen;
+        self.close_typing();
         self.search_mode = false;
         self.selected = 0;
         self.leave_review();
@@ -604,6 +615,7 @@ impl App {
             }
         };
         self.screen = target;
+        self.close_typing();
         self.leave_review();
         self.reload()?;
         if let (Some(id), Screen::Technology(_)) = (read, target) {
@@ -793,6 +805,7 @@ impl App {
             Screen::Progress,
             Screen::Review,
             Screen::Pomodoro,
+            Screen::Typing,
             Screen::Documents,
         ] {
             if let Some(value) = score(screen.label()) {

@@ -346,32 +346,36 @@ fn press(app: &mut App, ui: &mut UiState, code: KeyCode) {
 }
 
 #[test]
-fn four_sections_answer_to_digits_and_h_l() {
+fn five_sections_answer_to_digits_and_h_l() {
     let (_temp, mut app) = fixture();
     let mut ui = UiState::default();
     for (digit, screen) in [
         ('2', Screen::Learn),
         ('3', Screen::CodeLab),
         ('4', Screen::Progress),
+        ('5', Screen::Typing),
         ('1', Screen::Dashboard),
     ] {
         press(&mut app, &mut ui, KeyCode::Char(digit));
         assert_eq!(app.screen, screen);
     }
     press(&mut app, &mut ui, KeyCode::Char('H'));
-    assert_eq!(app.screen, Screen::Progress);
+    assert_eq!(app.screen, Screen::Typing);
     press(&mut app, &mut ui, KeyCode::Char('L'));
     assert_eq!(app.screen, Screen::Dashboard);
     let rendered = render(120, 35, &app, &mut ui);
     let bar = rendered.lines().next().unwrap();
     assert!(!bar.contains("Explorar") && !bar.contains("Repasar"));
     assert!(bar.contains("Aprender") && bar.contains("Progreso"));
+    let rendered = render(80, 24, &app, &mut ui);
+    assert!(rendered.lines().next().unwrap().contains("5 Teclado"));
 
     // El repaso, el pomodoro y la lista de documentos siguen a mano.
     for (character, screen, section) in [
         ('r', Screen::Review, 1),
         ('d', Screen::Documents, 1),
         ('t', Screen::Pomodoro, 3),
+        ('m', Screen::Typing, 4),
     ] {
         press(&mut app, &mut ui, KeyCode::Char('H'));
         press(&mut app, &mut ui, KeyCode::Char(' '));
@@ -472,6 +476,9 @@ fn every_screen_renders_at_every_breakpoint() {
         |app| app.open_concept_review_screen().unwrap(),
         |app| app.set_screen(Screen::Pomodoro).unwrap(),
         |app| app.set_screen(Screen::Progress).unwrap(),
+        |app| app.set_screen(Screen::Typing).unwrap(),
+        |app| app.start_typing(),
+        |app| type_everything(app),
         |app| app.open_code_lab_screen().unwrap(),
         |app| {
             app.open_code_lab_screen().unwrap();
@@ -494,6 +501,132 @@ fn every_screen_renders_at_every_breakpoint() {
         }
         app.help_visible = false;
     }
+}
+
+/// Escribe el texto de la sesión entero y sin errores.
+fn type_everything(app: &mut App) {
+    let mut now = std::time::Instant::now();
+    while let Some(next) = app
+        .typing
+        .session
+        .as_ref()
+        .and_then(|session| session.expected())
+    {
+        now += std::time::Duration::from_millis(200);
+        app.typing_press(next, now).unwrap();
+    }
+}
+
+#[test]
+fn typing_takes_every_key_until_it_ends() {
+    let (_temp, mut app) = fixture();
+    let mut ui = UiState::default();
+    press(&mut app, &mut ui, KeyCode::Char('5'));
+    let rendered = render(120, 40, &app, &mut ui);
+    for text in ["Mecanografía", "Teclas guía", "Inglés (EE. UU.)", "0 de 16"] {
+        assert!(rendered.contains(text), "falta {text}");
+    }
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert!(app.typing_active());
+    // Los atajos globales son texto; ni salen ni abren ventanas.
+    for character in ['q', '/', '?', '1', ' ', 'H', 'p'] {
+        press(&mut app, &mut ui, KeyCode::Char(character));
+    }
+    handle_key(
+        &mut app,
+        &mut ui,
+        key(KeyCode::Char('k'), KeyModifiers::CONTROL),
+    )
+    .unwrap();
+    // Intro no cuenta si no hay un salto de línea.
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert!(app.typing_active() && !app.should_quit && !app.help_visible);
+    assert!(matches!(ui.overlay, Overlay::None));
+    assert_eq!(app.typing.session.as_ref().unwrap().position(), 7);
+    let rendered = render(120, 40, &app, &mut ui);
+    assert!(rendered.contains("ESCRIBIR") && rendered.contains("Tab reiniciar"));
+    assert!(!rendered.contains("? ayuda"));
+
+    // Reiniciar conserva el texto; Esc sale sin guardar.
+    press(&mut app, &mut ui, KeyCode::Tab);
+    assert_eq!(app.typing.session.as_ref().unwrap().position(), 0);
+    press(&mut app, &mut ui, KeyCode::Esc);
+    assert!(app.typing.session.is_none());
+    assert_eq!((app.screen, app.typing.stats.sessions), (Screen::Typing, 0));
+}
+
+#[test]
+fn finished_typing_is_saved_and_leads_to_the_next_drill() {
+    let (_temp, mut app) = fixture();
+    let mut ui = UiState::default();
+    press(&mut app, &mut ui, KeyCode::Char('5'));
+    press(&mut app, &mut ui, KeyCode::Enter);
+    type_everything(&mut app);
+    assert_eq!(app.typing.stats.sessions, 1);
+    let result = app.typing.result.as_ref().unwrap();
+    assert!(result.score.passed() && result.is_record());
+    let rendered = render(120, 40, &app, &mut ui);
+    assert!(rendered.contains("Ejercicio superado") && rendered.contains("100 %"));
+
+    // Una tecla de más no se salta el resultado.
+    let now = std::time::Instant::now();
+    if !app.typing.result.as_ref().unwrap().settled(now) {
+        press(&mut app, &mut ui, KeyCode::Char('s'));
+        assert!(app.typing.result.is_some());
+    }
+    app.start_next_drill();
+    assert!(app.typing_active());
+    assert_eq!(app.selected_drill().unwrap().slug, "fila-central");
+
+    // Al salir de la pantalla no queda una sesión a medias.
+    app.set_screen(Screen::Dashboard).unwrap();
+    app.set_screen(Screen::Typing).unwrap();
+    assert!(!app.typing_active());
+    assert_eq!(app.selected_drill().unwrap().slug, "fila-central");
+}
+
+#[test]
+fn weak_keys_wait_for_mistakes_and_the_keyboard_is_remembered() {
+    let (_temp, mut app) = fixture();
+    let mut ui = UiState::default();
+    press(&mut app, &mut ui, KeyCode::Char('5'));
+    let select = |app: &mut App, slug: &str| {
+        app.typing.selected = app
+            .typing_drills()
+            .iter()
+            .position(|drill| drill.slug == slug)
+            .unwrap();
+    };
+    select(&mut app, "teclas-debiles");
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert!(app.typing.session.is_none());
+    assert!(app.status.contains("no hay teclas débiles"));
+
+    // El teclado español añade las tildes sin perder el ejercicio elegido.
+    press(&mut app, &mut ui, KeyCode::Char('t'));
+    assert_eq!(app.selected_drill().unwrap().slug, "teclas-debiles");
+    assert_eq!(app.typing_drills().len(), 17);
+    app.typing.layout = Default::default();
+    app.reload().unwrap();
+    assert_eq!(app.typing.layout, crate::typing::Layout::Spain);
+
+    // Con veinte fallos entre cuatro teclas, alguna queda como débil.
+    select(&mut app, "teclas-guia");
+    app.start_typing();
+    for _ in 0..20 {
+        press(&mut app, &mut ui, KeyCode::Char('0'));
+    }
+    type_everything(&mut app);
+    let result = app.typing.result.as_ref().unwrap();
+    assert!(!result.score.passed() && !result.is_record());
+    let weak = app.typing.stats.weak.clone();
+    assert!(!weak.is_empty());
+    app.close_typing();
+    assert!(render(160, 45, &app, &mut ui).contains("TECLAS DÉBILES"));
+    select(&mut app, "teclas-debiles");
+    press(&mut app, &mut ui, KeyCode::Enter);
+    let session = app.typing.session.as_ref().unwrap();
+    assert!(weak.iter().all(|weak| session.text().contains(&weak.key)));
 }
 
 #[test]

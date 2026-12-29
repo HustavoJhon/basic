@@ -115,6 +115,8 @@ pub fn status_bar(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme:
         ("BUSCAR", theme.blue)
     } else if app.screen == Screen::Exercise && ui.editing {
         ("EDITAR", theme.aqua)
+    } else if app.typing_active() {
+        ("ESCRIBIR", theme.aqua)
     } else {
         (keymap::mode_label(app.screen), theme.primary)
     };
@@ -155,10 +157,13 @@ pub fn status_bar(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme:
     let available = width.saturating_sub(left_width + help.width() + 5);
     let hints = keymap::context_hints(app, ui);
     let mut right = components::hints_line(&hints, available, theme);
-    if !right.is_empty() {
-        right.push(Span::styled("   ", theme.muted()));
+    // Durante la mecanografía «?» es una letra más, no abre la ayuda.
+    if !app.typing_active() {
+        if !right.is_empty() {
+            right.push(Span::styled("   ", theme.muted()));
+        }
+        right.extend(help.spans(theme));
     }
-    right.extend(help.spans(theme));
     right.push(Span::raw(" "));
     frame.render_widget(
         Paragraph::new(justify(left, right, width)).style(theme.bar()),

@@ -9,12 +9,13 @@ use crate::technology::TechnologyId;
 use super::components::Hint;
 use super::{ExercisePane, LessonPane, UiState};
 
-/// Secciones principales, en el orden de los dígitos 1–4.
-pub const SECTIONS: [(Screen, &str); 4] = [
+/// Secciones principales, en el orden de los dígitos 1–5.
+pub const SECTIONS: [(Screen, &str); 5] = [
     (Screen::Dashboard, "Inicio"),
     (Screen::Learn, "Aprender"),
     (Screen::CodeLab, "Code Lab"),
     (Screen::Progress, "Progreso"),
+    (Screen::Typing, "Teclado"),
 ];
 
 /// Sección a la que pertenece una pantalla. Las secundarias, como el repaso
@@ -31,6 +32,7 @@ pub fn section_index(screen: Screen) -> usize {
         | Screen::ConceptReview => 1,
         Screen::CodeLab | Screen::Exercise | Screen::Lesson => 2,
         Screen::Progress | Screen::Pomodoro => 3,
+        Screen::Typing => 4,
     }
 }
 
@@ -50,6 +52,7 @@ pub fn mode_label(screen: Screen) -> &'static str {
         Screen::Lesson => "CUESTIONARIO",
         Screen::Pomodoro => "POMODORO",
         Screen::Progress => "PROGRESO",
+        Screen::Typing => "TECLADO",
     }
 }
 
@@ -74,11 +77,12 @@ pub enum LeaderAction {
     Quit,
 }
 
-pub const LEADER: [(char, &str, LeaderAction); 13] = [
+pub const LEADER: [(char, &str, LeaderAction); 14] = [
     ('h', "inicio", LeaderAction::Go(Screen::Dashboard)),
     ('a', "aprender", LeaderAction::Go(Screen::Learn)),
     ('c', "code lab", LeaderAction::Go(Screen::CodeLab)),
     ('s', "progreso", LeaderAction::Go(Screen::Progress)),
+    ('m', "mecanografía", LeaderAction::Go(Screen::Typing)),
     (
         'd',
         "todos los documentos",
@@ -338,6 +342,25 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             Hint::new("t", "pomodoro"),
             Hint::new("i", "reindexar"),
         ],
+        Screen::Typing if app.typing_active() => vec![
+            Hint::new("Esc", "terminar"),
+            Hint::new("Tab", "reiniciar"),
+            Hint::new("Retroceso", "corregir"),
+            Hint::new("Ctrl+W", "borrar palabra"),
+        ],
+        Screen::Typing if app.typing.result.is_some() => {
+            let mut hints = vec![Hint::new("Enter", "otro texto"), Hint::new("r", "repetir")];
+            if app.next_drill().is_some() {
+                hints.push(Hint::new("s", "siguiente ejercicio"));
+            }
+            hints.push(Hint::new("Esc", "lista"));
+            hints
+        }
+        Screen::Typing => vec![
+            Hint::new("Enter", "empezar"),
+            Hint::new("j/k", "mover"),
+            Hint::new("t", "cambiar de teclado"),
+        ],
     }
 }
 
@@ -358,7 +381,7 @@ pub fn help_groups(app: &App, ui: &UiState) -> Vec<(&'static str, Vec<Hint>)> {
     groups.push((
         "Navegación",
         vec![
-            Hint::new("1-4", "ir a una sección"),
+            Hint::new("1-5", "ir a una sección"),
             Hint::new("H / L", "sección anterior / siguiente"),
             Hint::new("Espacio", "menú de acciones"),
             Hint::new("/ Ctrl+K", "buscar en todo"),

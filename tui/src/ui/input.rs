@@ -1,6 +1,9 @@
 //! Traducción de teclas a acciones. El orden de prioridad es:
 //! confirmaciones → búsqueda global → menú de acciones → ayuda → ventana de
-//! nota → selector de lección → filtro → pantalla actual → atajos globales.
+//! nota → selector de lección → filtro → texto de mecanografía → pantalla
+//! actual → atajos globales.
+
+use std::time::Instant;
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
@@ -151,6 +154,11 @@ pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Res
         return Ok(());
     }
 
+    // Mientras se escribe, ninguna tecla es un atajo.
+    if app.typing_active() {
+        return typing_session(app, key);
+    }
+
     if ctrl && key.code == KeyCode::Char('k') {
         open_palette(app, ui)?;
         return Ok(());
@@ -170,6 +178,7 @@ pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Res
         Screen::Lesson => lesson(app, ui, key)?,
         Screen::Pomodoro => pomodoro(app, ui, key)?,
         Screen::Progress => progress(app, ui, key)?,
+        Screen::Typing => typing(app, key)?,
     };
     if handled {
         return Ok(());
@@ -180,7 +189,7 @@ pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Res
 /// Atajos disponibles en todas las pantallas.
 fn global(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<()> {
     match key.code {
-        KeyCode::Char(character @ '1'..='4') if !keymap::digits_are_local(app.screen) => {
+        KeyCode::Char(character @ '1'..='5') if !keymap::digits_are_local(app.screen) => {
             go(app, SECTIONS[character as usize - '1' as usize].0)?;
         }
         KeyCode::Char('H') => step_section(app, -1)?,
@@ -504,6 +513,73 @@ fn study(app: &mut App, key: KeyEvent, lesson: LessonKey) -> anyhow::Result<bool
         _ => return Ok(false),
     }
     Ok(true)
+}
+
+fn typing(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
+    if let Some(result) = &app.typing.result {
+        let settled = result.settled(Instant::now());
+        match key.code {
+            KeyCode::Esc => app.close_typing(),
+            _ if !settled => {}
+            KeyCode::Enter => app.start_typing(),
+            KeyCode::Char('r') => app.restart_typing(),
+            KeyCode::Char('s') if app.next_drill().is_some() => app.start_next_drill(),
+            _ => return Ok(false),
+        }
+        return Ok(true);
+    }
+    match key.code {
+        KeyCode::Char('j') | KeyCode::Down => app.move_typing(1),
+        KeyCode::Char('k') | KeyCode::Up => app.move_typing(-1),
+        KeyCode::Char('g') | KeyCode::Home => app.move_typing(isize::MIN),
+        KeyCode::Char('G') | KeyCode::End => app.move_typing(isize::MAX),
+        KeyCode::Enter => app.start_typing(),
+        KeyCode::Char('t') => app.cycle_typing_layout()?,
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+/// Teclas durante una sesión: casi todas son texto.
+fn typing_session(app: &mut App, key: KeyEvent) -> anyhow::Result<()> {
+    let now = Instant::now();
+    let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+    let alt = key.modifiers.contains(KeyModifiers::ALT);
+    let result = match key.code {
+        KeyCode::Esc => {
+            app.close_typing();
+            Ok(())
+        }
+        KeyCode::Tab => {
+            app.restart_typing();
+            Ok(())
+        }
+        // Muchas terminales envían Ctrl+Retroceso como Ctrl+H.
+        KeyCode::Char('w' | 'h') if ctrl && !alt => {
+            app.typing_delete(true, now);
+            Ok(())
+        }
+        KeyCode::Backspace => {
+            app.typing_delete(ctrl || alt, now);
+            Ok(())
+        }
+        // Intro solo cuenta donde hay un salto de línea.
+        KeyCode::Enter if expects_line_break(app) => app.typing_press('\n', now),
+        // Ctrl y Alt juntos son AltGr en algunas terminales.
+        KeyCode::Char(character) if ctrl == alt => app.typing_press(character, now),
+        _ => Ok(()),
+    };
+    if let Err(error) = result {
+        app.status = format!("No se pudo guardar la sesión: {error}");
+    }
+    Ok(())
+}
+
+fn expects_line_break(app: &App) -> bool {
+    app.typing
+        .session
+        .as_ref()
+        .is_some_and(|session| session.expected() == Some('\n'))
 }
 
 fn progress(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bool> {

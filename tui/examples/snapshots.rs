@@ -26,6 +26,28 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 type Scene = (&'static str, fn(&mut App, &mut UiState));
 
+/// Empieza un ejercicio y escribe parte de su texto, con algún error.
+fn type_sample(app: &mut App, drill: usize, length: usize) {
+    app.set_screen(Screen::Typing).unwrap();
+    app.close_typing();
+    app.typing.selected = drill;
+    app.start_typing();
+    let start = std::time::Instant::now() - std::time::Duration::from_secs(600);
+    for index in 0..length {
+        let Some(next) = app
+            .typing
+            .session
+            .as_ref()
+            .and_then(|session| session.expected())
+        else {
+            break;
+        };
+        let typed = if index % 17 == 11 { '9' } else { next };
+        let now = start + std::time::Duration::from_millis(230 * index as u64);
+        app.typing_press(typed, now).unwrap();
+    }
+}
+
 fn main() -> anyhow::Result<()> {
     let mut args = std::env::args().skip(1);
     let out = PathBuf::from(args.next().unwrap_or_else(|| "snapshots".into()));
@@ -250,6 +272,15 @@ fn main() -> anyhow::Result<()> {
         ("concepts", |app, _| {
             app.open_concept_review_screen().unwrap()
         }),
+        ("typing", |app, _| {
+            for _ in 0..4 {
+                type_sample(app, 1, usize::MAX);
+            }
+            app.close_typing();
+        }),
+        ("typing-session", |app, _| type_sample(app, 9, 60)),
+        ("typing-code", |app, _| type_sample(app, 13, 40)),
+        ("typing-result", |app, _| type_sample(app, 10, usize::MAX)),
         ("help", |app, _| app.help_visible = true),
         ("leader", |_, ui| ui.overlay = Overlay::Leader),
         ("palette", |app, ui| {
