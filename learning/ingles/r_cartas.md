@@ -1,8 +1,11 @@
 # Cartas a nadie
 
 When I was a child, my grandfather used to write letters to nobody. He put them in bottles and
-threw them into the sea. He wrote about small things: the weather, the garden, his dog. "Why do
-you do it?" I asked him once. "Because somebody might need a letter," he said.
+threw them into the sea. He wrote about small things: the weather, the garden, his dog.
+
+"Why do you do it?" I asked him once.
+
+"Because somebody might need a letter," he said.
 
 He died when I was sixteen. Many years later, I was cleaning his house when the postman came.
 He had an envelope from Iceland.
@@ -26,8 +29,11 @@ I sat down in his garden and wrote back.
 Intenta entenderlo sin mirar aquí.
 
 Cuando yo era niño, mi abuelo solía escribir cartas a nadie. Las metía en botellas y las tiraba
-al mar. Escribía sobre cosas pequeñas: el tiempo, el jardín, su perro. —¿Por qué lo haces? —le
-pregunté una vez. —Porque alguien podría necesitar una carta —dijo.
+al mar. Escribía sobre cosas pequeñas: el tiempo, el jardín, su perro.
+
+—¿Por qué lo haces? —le pregunté una vez.
+
+—Porque alguien podría necesitar una carta —dijo.
 
 Murió cuando yo tenía dieciséis años. Muchos años después, yo estaba limpiando su casa cuando
 llegó el cartero. Traía un sobre de Islandia.

@@ -11,7 +11,11 @@ suit, no shirt and no time. In the end I went in my old jeans and told them the 
 three interviewers laughed for a long time.
 
 When I came back to the hotel, a man was waiting for me. He was wearing my suit, and it was too
-small for him. "I'm a clown," he said. "The children were a bit disappointed today."
+small for him.
+
+"I'm a clown," he said.
+
+"The children were a bit disappointed today."
 
 I got the job. They said I was good at solving problems.
 
@@ -38,7 +42,11 @@ No tenía traje, ni camisa, ni tiempo. Al final fui con mis vaqueros viejos y le
 verdad. Los tres entrevistadores se rieron un buen rato.
 
 Cuando volví al hotel, un hombre me estaba esperando. Llevaba puesto mi traje, y le quedaba
-pequeño. —Soy payaso —dijo. —Los niños se han llevado hoy una pequeña decepción.
+pequeño.
+
+—Soy payaso —dijo.
+
+—Los niños se han llevado hoy una pequeña decepción.
 
 Conseguí el trabajo. Dijeron que se me daba bien resolver problemas.
 

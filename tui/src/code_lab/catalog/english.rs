@@ -1528,17 +1528,39 @@ Now we all understand why he is so happy.
         summary: "Un diálogo en un restaurante.",
         content_md: r#"# Cena para dos
 
-"Good evening. Do you have a reservation?" "Yes, a table for two. The name is Martin." "Follow
-me, please. Here is the menu."
+"Good evening. Do you have a reservation?"
 
-"Are you ready to order?" "I'd like the tomato soup and the fish, please." "And for you,
-madam?" "Is there any cheese in the salad? I'm allergic to milk." "Yes, there is, but we can
-make it without cheese." "Perfect. I'll have the salad, then." "Anything to drink?" "A bottle
-of water, please."
+"Yes, a table for two. The name is Martin."
 
-An hour later, the waiter comes back. "Is everything all right?" "Yes, it's delicious. Can we
-have the bill, please?" "Of course. Cash or card?" Mr. Martin puts his hand in his pocket and
-turns white. "Darling," he says, "do you have your wallet?"
+"Follow me, please. Here is the menu."
+
+"Are you ready to order?"
+
+"I'd like the tomato soup and the fish, please."
+
+"And for you, madam?"
+
+"Is there any cheese in the salad? I'm allergic to milk."
+
+"Yes, there is, but we can make it without cheese."
+
+"Perfect. I'll have the salad, then."
+
+"Anything to drink?"
+
+"A bottle of water, please."
+
+An hour later, the waiter comes back.
+
+"Is everything all right?"
+
+"Yes, it's delicious. Can we have the bill, please?"
+
+"Of course. Cash or card?"
+
+Mr. Martin puts his hand in his pocket and turns white.
+
+"Darling," he says, "do you have your wallet?"
 
 ## Palabras del texto
 
@@ -1665,15 +1687,28 @@ Love, Marta
 Every Saturday, Omar goes to the market with a list. Today he needs eggs, onions and a kilo of
 tomatoes. He has twenty dollars and no more.
 
-"How much are the tomatoes?" he asks. "Three dollars a kilo," says the woman. "That's a bit
-expensive." "They are from my own garden. Try one." Omar tries one. It is sweet and still warm
-from the sun. "I'll take two kilos," he says.
+"How much are the tomatoes?" he asks.
+
+"Three dollars a kilo," says the woman.
+
+"That's a bit expensive."
+
+"They are from my own garden. Try one."
+
+Omar tries one. It is sweet and still warm from the sun.
+
+"I'll take two kilos," he says.
 
 Next to her there is a boy with some old books. Omar doesn't need any books. He looks at them
 for half an hour.
 
-At one o'clock he comes home. "Where are the eggs?" asks his wife. Omar puts two kilos of
-tomatoes and five books on the table. "We can read about eggs," he says.
+At one o'clock he comes home.
+
+"Where are the eggs?" asks his wife.
+
+Omar puts two kilos of tomatoes and five books on the table.
+
+"We can read about eggs," he says.
 
 ## Palabras del texto
 
@@ -1733,9 +1768,15 @@ Daniel works at home, and he likes silence. His new neighbor, Rosa, plays the dr
 On Monday she plays for two hours. On Tuesday Daniel writes a letter: "Dear neighbor, the wall
 is very thin." He doesn't send it, because he is shy. On Wednesday he buys headphones.
 
-On Thursday somebody knocks on his door. It's Rosa, with a chocolate cake. "Hi! I'm sorry about
-the noise," she says. "What time do you finish work?" "At five," says Daniel. "Great. I can
-start at six."
+On Thursday somebody knocks on his door. It's Rosa, with a chocolate cake.
+
+"Hi! I'm sorry about the noise," she says.
+
+"What time do you finish work?"
+
+"At five," says Daniel.
+
+"Great. I can start at six."
 
 Now Daniel works in silence until five. At six he takes off his headphones and listens. Rosa is
 really good. Sometimes he even dances, but the wall is thin, so he dances quietly.
@@ -3153,7 +3194,11 @@ suit, no shirt and no time. In the end I went in my old jeans and told them the 
 three interviewers laughed for a long time.
 
 When I came back to the hotel, a man was waiting for me. He was wearing my suit, and it was too
-small for him. "I'm a clown," he said. "The children were a bit disappointed today."
+small for him.
+
+"I'm a clown," he said.
+
+"The children were a bit disappointed today."
 
 I got the job. They said I was good at solving problems.
 
@@ -3207,8 +3252,11 @@ I got the job. They said I was good at solving problems.
         content_md: r#"# Cartas a nadie
 
 When I was a child, my grandfather used to write letters to nobody. He put them in bottles and
-threw them into the sea. He wrote about small things: the weather, the garden, his dog. "Why do
-you do it?" I asked him once. "Because somebody might need a letter," he said.
+threw them into the sea. He wrote about small things: the weather, the garden, his dog.
+
+"Why do you do it?" I asked him once.
+
+"Because somebody might need a letter," he said.
 
 He died when I was sixteen. Many years later, I was cleaning his house when the postman came.
 He had an envelope from Iceland.
@@ -3405,19 +3453,26 @@ The company wants to repair Bob next month. If I were the boss, I would leave hi
         summary: "La experiencia de una estudiante de 71 años.",
         content_md: r#"# Aprender un idioma de mayor
 
-Carmen is seventy-one, and she has been learning English for two years. "My grandson lives in
-Boston," she explains. "He speaks Spanish, but his little daughter doesn't. I wanted to tell
-her stories."
+Carmen is seventy-one, and she has been learning English for two years.
+
+"My grandson lives in Boston," she explains.
+
+"He speaks Spanish, but his little daughter doesn't. I wanted to tell her stories."
 
 At first it was difficult. She forgot most of the words the next day, and she almost gave up.
 Then a friend gave her some advice: learn less, but use it more.
 
 Since then, Carmen has learned five new words a day. She writes a sentence with each one and
-says it out loud. "My cat has heard more English than most cats in Spain," she laughs.
+says it out loud.
+
+"My cat has heard more English than most cats in Spain," she laughs.
 
 She still makes mistakes, but she doesn't mind. Last month she visited Boston for the first
-time. She told her great-granddaughter a story about a fox. "Again!" said the girl when it
-finished. "It was the best exam of my life," says Carmen.
+time. She told her great-granddaughter a story about a fox.
+
+"Again!" said the girl when it finished.
+
+"It was the best exam of my life," says Carmen.
 
 ## Palabras del texto
 
@@ -3473,8 +3528,9 @@ finished. "It was the best exam of my life," says Carmen.
         content_md: r#"# Un fin de semana sin internet
 
 Friday. We have arrived at the island. The house is lovely, but there is no internet. My son
-looked at me as if I had sold his bed. I told him that people used to live like this. "How did
-they know the time?" he asked.
+looked at me as if I had sold his bed. I told him that people used to live like this.
+
+"How did they know the time?" he asked.
 
 Saturday. It has rained all day. We have played cards, cooked and argued about a map. Nobody
 could check who was right. In the evening the lights went out, so we told stories in the dark.
@@ -3932,16 +3988,22 @@ Some decisions deserve weeks of thought. Most of them are only jam.
         summary: "La historia de un error de programación.",
         content_md: r#"# El fallo de las tres de la madrugada
 
-At 3:07 a.m. my phone rang. "The payments are down," said a voice. "Nobody can buy anything." I
-had deployed a small change that evening. It was only one line, so I hadn't tested it.
+At 3:07 a.m. my phone rang.
+
+"The payments are down," said a voice.
+
+"Nobody can buy anything." I had deployed a small change that evening. It was only one line, so
+I hadn't tested it.
 
 We rolled back to the previous version, and the shop came back to life. It had been down for
 nineteen minutes. I spent the rest of the night preparing my apology.
 
-The next morning my manager asked everybody to sit down. I was expecting the worst. "I'm not
-interested in who did it," she said. "I want to know why it was possible." That question
-changed the meeting. We discovered that the tests could be skipped, that the alerts arrived
-late and that the guide was out of date.
+The next morning my manager asked everybody to sit down. I was expecting the worst.
+
+"I'm not interested in who did it," she said.
+
+"I want to know why it was possible." That question changed the meeting. We discovered that the
+tests could be skipped, that the alerts arrived late and that the guide was out of date.
 
 Of course, I should have tested that line. But if she had only blamed me, the same thing would
 have happened to somebody else a month later. Now nobody can deploy without running the tests.
@@ -4012,16 +4074,22 @@ For thirty-four years, Ingrid had lit the lamp every evening. She would climb th
 twelve steps slowly, talking to the wind as if it were an old neighbor. Then one day a letter
 arrived. The lighthouse would be automatic from January. She was no longer needed.
 
-The engineer who installed the computer was young and polite. "You must be happy," he said. "No
-more stairs." Ingrid smiled and offered him some tea.
+The engineer who installed the computer was young and polite.
+
+"You must be happy," he said. "No more stairs."
+
+Ingrid smiled and offered him some tea.
 
 In February there was a terrible storm. At midnight the electricity failed, and the computer
 went dark. A fishing boat was coming home with five people on board. The captain later said
 that he had been about to turn towards the rocks when he saw a light. It was small and yellow,
 and it was moving.
 
-They found her at the top, holding an oil lamp. "How did you know we were there?" asked the
-captain. "I didn't," said Ingrid. "I just couldn't sleep without saying good night to the sea."
+They found her at the top, holding an oil lamp.
+
+"How did you know we were there?" asked the captain.
+
+"I didn't," said Ingrid. "I just couldn't sleep without saying good night to the sea."
 
 ## Palabras del texto
 

@@ -1,8 +1,9 @@
 # Un fin de semana sin internet
 
 Friday. We have arrived at the island. The house is lovely, but there is no internet. My son
-looked at me as if I had sold his bed. I told him that people used to live like this. "How did
-they know the time?" he asked.
+looked at me as if I had sold his bed. I told him that people used to live like this.
+
+"How did they know the time?" he asked.
 
 Saturday. It has rained all day. We have played cards, cooked and argued about a map. Nobody
 could check who was right. In the evening the lights went out, so we told stories in the dark.
@@ -25,8 +26,9 @@ messages. I realized that none of them was important.
 Intenta entenderlo sin mirar aquí.
 
 Viernes. Hemos llegado a la isla. La casa es preciosa, pero no hay internet. Mi hijo me miró
-como si hubiera vendido su cama. Le dije que antes la gente vivía así. —¿Cómo sabían qué hora
-era? —preguntó.
+como si hubiera vendido su cama. Le dije que antes la gente vivía así.
+
+—¿Cómo sabían qué hora era? —preguntó.
 
 Sábado. Ha llovido todo el día. Hemos jugado a las cartas, cocinado y discutido por un mapa.
 Nadie podía comprobar quién tenía razón. Por la noche se fue la luz, así que contamos historias

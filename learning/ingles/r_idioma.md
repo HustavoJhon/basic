@@ -1,18 +1,25 @@
 # Aprender un idioma de mayor
 
-Carmen is seventy-one, and she has been learning English for two years. "My grandson lives in
-Boston," she explains. "He speaks Spanish, but his little daughter doesn't. I wanted to tell
-her stories."
+Carmen is seventy-one, and she has been learning English for two years.
+
+"My grandson lives in Boston," she explains.
+
+"He speaks Spanish, but his little daughter doesn't. I wanted to tell her stories."
 
 At first it was difficult. She forgot most of the words the next day, and she almost gave up.
 Then a friend gave her some advice: learn less, but use it more.
 
 Since then, Carmen has learned five new words a day. She writes a sentence with each one and
-says it out loud. "My cat has heard more English than most cats in Spain," she laughs.
+says it out loud.
+
+"My cat has heard more English than most cats in Spain," she laughs.
 
 She still makes mistakes, but she doesn't mind. Last month she visited Boston for the first
-time. She told her great-granddaughter a story about a fox. "Again!" said the girl when it
-finished. "It was the best exam of my life," says Carmen.
+time. She told her great-granddaughter a story about a fox.
+
+"Again!" said the girl when it finished.
+
+"It was the best exam of my life," says Carmen.
 
 ## Palabras del texto
 
@@ -26,18 +33,26 @@ finished. "It was the best exam of my life," says Carmen.
 
 Intenta entenderlo sin mirar aquí.
 
-Carmen tiene setenta y un años y lleva dos estudiando inglés. —Mi nieto vive en Boston
-—explica—. Él habla español, pero su hija pequeña no. Yo quería contarle cuentos.
+Carmen tiene setenta y un años y lleva dos estudiando inglés.
+
+—Mi nieto vive en Boston —explica—.
+
+Él habla español, pero su hija pequeña no. Yo quería contarle cuentos.
 
 Al principio fue difícil. Al día siguiente se le olvidaban casi todas las palabras, y estuvo a
 punto de dejarlo. Entonces una amiga le dio un consejo: aprende menos, pero úsalo más.
 
 Desde entonces, Carmen aprende cinco palabras nuevas al día. Escribe una frase con cada una y
-la dice en voz alta. —Mi gato ha oído más inglés que la mayoría de los gatos de España —se ríe.
+la dice en voz alta.
+
+—Mi gato ha oído más inglés que la mayoría de los gatos de España —se ríe.
 
 Todavía comete errores, pero no le importa. El mes pasado visitó Boston por primera vez. Le
-contó a su bisnieta un cuento de un zorro. —¡Otra vez! —dijo la niña cuando terminó. —Fue el
-mejor examen de mi vida —dice Carmen.
+contó a su bisnieta un cuento de un zorro.
+
+—¡Otra vez! —dijo la niña cuando terminó.
+
+—Fue el mejor examen de mi vida —dice Carmen.
 
 ## Frases para practicar
 
