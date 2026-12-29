@@ -1946,7 +1946,7 @@ mod tests {
         assert_eq!(app.code_lab.exercises[0].slug, "frecuencias-palabras");
 
         // Siguen los demás lenguajes; sin ninguno elegido se ven todos.
-        for language in ["python"] {
+        for language in ["rust", "python"] {
             app.cycle_lab_language().unwrap();
             assert_eq!(app.code_lab.language, TechnologyId::parse(language));
         }
@@ -2030,7 +2030,7 @@ mod tests {
         }
 
         // Siguen los demás lenguajes; sin ninguno elegido se ven todos.
-        for language in ["python"] {
+        for language in ["rust", "python"] {
             app.cycle_lab_language().unwrap();
             assert_eq!(app.code_lab.language, TechnologyId::parse(language));
         }

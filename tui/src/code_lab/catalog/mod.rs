@@ -6,6 +6,7 @@
 mod csharp;
 mod javascript;
 mod python;
+mod rust;
 mod typescript;
 
 use crate::code_lab::domain::Difficulty;
@@ -13,6 +14,7 @@ use crate::code_lab::domain::Difficulty;
 pub use csharp::{csharp_catalog, csharp_exercises};
 pub use javascript::javascript_catalog;
 pub use python::python_catalog;
+pub use rust::rust_catalog;
 pub use typescript::typescript_catalog;
 
 /// Datos declarativos de un lenguaje.
@@ -130,5 +132,6 @@ pub fn all_catalogs() -> Vec<CatalogSeed> {
         javascript_catalog(),
         python_catalog(),
         typescript_catalog(),
+        rust_catalog(),
     ]
 }

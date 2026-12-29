@@ -435,10 +435,10 @@ fn code_lab_seed_and_lessons_workflow() {
     });
     assert!(seed.status.success(), "stderr: {}", stderr(&seed));
     let report = json(&seed);
-    assert_eq!(report["languages"], 4);
+    assert_eq!(report["languages"], 5);
     assert_eq!(report["lessons"], 5);
     assert_eq!(report["questions"], 10);
-    assert_eq!(report["exercises"], 98);
+    assert_eq!(report["exercises"], 125);
 
     let lessons = run({
         let mut command = basic(temp.path());
@@ -459,7 +459,7 @@ fn code_lab_seed_and_lessons_workflow() {
     assert!(stats.status.success(), "stderr: {}", stderr(&stats));
     let summary = json(&stats);
     assert_eq!(summary["lessons"], 5);
-    assert_eq!(summary["exercises"], 98);
+    assert_eq!(summary["exercises"], 125);
     assert_eq!(summary["attempts"], 0);
     assert_eq!(summary["concepts_due"], 0);
 

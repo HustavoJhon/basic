@@ -589,21 +589,24 @@ pub const RUST: &[ModuleSpec] = &[
                 "Crear, compilar y ejecutar un proyecto.",
                 &["cargo", "crate", "main"],
                 &["cargo", "primeros pasos", "introduccion"],
-            ),
+            )
+            .practice(&["rs-saludo", "rs-formato"]),
             lesson(
                 "variables",
                 "Variables, mutabilidad y tipos",
                 "let, mut y los tipos escalares.",
                 &["let", "mut", "inferencia"],
                 &["variables"],
-            ),
+            )
+            .practice(&["rs-fahrenheit", "rs-suma-segura"]),
             lesson(
                 "control",
                 "Control de flujo y funciones",
                 "if como expresión, bucles y retorno.",
                 &["if", "loop", "fn"],
                 &["control de flujo", "funciones"],
-            ),
+            )
+            .practice(&["rs-fizzbuzz", "rs-primos"]),
         ],
     ),
     module(
@@ -617,14 +620,16 @@ pub const RUST: &[ModuleSpec] = &[
                 "Cada valor tiene un dueño y se libera con él.",
                 &["dueño", "move", "drop"],
                 &["ownership"],
-            ),
+            )
+            .practice(&["rs-valor-movido", "rs-orden-de-cierre"]),
             lesson(
                 "borrowing",
                 "Préstamos y slices",
                 "Usar un valor sin quedárselo.",
                 &["&", "&mut", "slice"],
                 &["borrowing", "prestamos"],
-            ),
+            )
+            .practice(&["rs-duplicar", "rs-palabra-larga"]),
         ],
     ),
     module(
@@ -638,14 +643,16 @@ pub const RUST: &[ModuleSpec] = &[
                 "Agrupar datos y darles comportamiento.",
                 &["struct", "impl"],
                 &["structs"],
-            ),
+            )
+            .practice(&["rs-rectangulo", "rs-cuenta"]),
             lesson(
                 "enums",
                 "Enums y pattern matching",
                 "Estados imposibles que no compilan.",
                 &["enum", "match", "Option"],
                 &["enums", "pattern matching"],
-            ),
+            )
+            .practice(&["rs-semaforo", "rs-dominio", "rs-ordenes"]),
         ],
     ),
     module(
@@ -659,21 +666,24 @@ pub const RUST: &[ModuleSpec] = &[
                 "Errores como valores.",
                 &["Result", "?", "panic"],
                 &["errores"],
-            ),
+            )
+            .practice(&["rs-sumar-textos", "rs-error-propio"]),
             lesson(
                 "colecciones",
                 "Vec, String y HashMap",
                 "Colecciones de la biblioteca estándar.",
                 &["Vec", "String", "HashMap"],
                 &["colecciones"],
-            ),
+            )
+            .practice(&["rs-pares-al-cuadrado", "rs-contar-palabras"]),
             lesson(
                 "traits",
                 "Traits y genéricos",
                 "Comportamiento compartido con tipos distintos.",
                 &["trait", "genérico", "dyn"],
                 &["traits"],
-            ),
+            )
+            .practice(&["rs-display", "rs-figuras", "rs-mayor-generico"]),
         ],
     ),
     module(
@@ -687,14 +697,16 @@ pub const RUST: &[ModuleSpec] = &[
                 "Cuánto vive una referencia.",
                 &["'a", "elisión"],
                 &["lifetimes"],
-            ),
+            )
+            .practice(&["rs-mas-largo", "rs-analizador"]),
             lesson(
                 "concurrencia",
                 "Concurrencia y async",
                 "Hilos, canales y futuros.",
                 &["Send", "Arc", "async"],
                 &["concurrencia", "async"],
-            ),
+            )
+            .practice(&["rs-dos-hilos", "rs-canal", "rs-contador-compartido"]),
         ],
     ),
 ];

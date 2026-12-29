@@ -749,7 +749,7 @@ fn hub_is_a_grid_that_leads_to_documents_and_back() {
     }
     assert!(ui.hub_columns.get() >= 4);
     // Con contenido primero: los lenguajes de Code Lab y Docker.
-    for _ in 0..4 {
+    for _ in 0..5 {
         press(&mut app, &mut ui, KeyCode::Char('l'));
     }
     assert_eq!(app.hub_selected(), Some(technology("docker")));
