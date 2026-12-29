@@ -125,4 +125,4 @@ with open("paises.csv", newline="", encoding="utf-8") as archivo:
 
 Todos los valores llegan como texto, así que los números hay que convertirlos.
 
-Sigue con [pruebas](pruebas.md).
+Sigue con [clases](clases.md).
