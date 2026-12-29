@@ -435,10 +435,10 @@ fn code_lab_seed_and_lessons_workflow() {
     });
     assert!(seed.status.success(), "stderr: {}", stderr(&seed));
     let report = json(&seed);
-    assert_eq!(report["languages"], 9);
-    assert_eq!(report["lessons"], 84);
-    assert_eq!(report["questions"], 247);
-    assert_eq!(report["exercises"], 392);
+    assert_eq!(report["languages"], 10);
+    assert_eq!(report["lessons"], 129);
+    assert_eq!(report["questions"], 382);
+    assert_eq!(report["exercises"], 496);
 
     let lessons = run({
         let mut command = basic(temp.path());
@@ -447,7 +447,7 @@ fn code_lab_seed_and_lessons_workflow() {
     });
     assert!(lessons.status.success(), "stderr: {}", stderr(&lessons));
     let list = json(&lessons);
-    assert_eq!(list.as_array().unwrap().len(), 84);
+    assert_eq!(list.as_array().unwrap().len(), 129);
     assert_eq!(list[0]["slug"], "primer-programa");
     assert_eq!(list[4]["slug"], "entradas-y-pruebas");
 
@@ -458,8 +458,8 @@ fn code_lab_seed_and_lessons_workflow() {
     });
     assert!(stats.status.success(), "stderr: {}", stderr(&stats));
     let summary = json(&stats);
-    assert_eq!(summary["lessons"], 84);
-    assert_eq!(summary["exercises"], 392);
+    assert_eq!(summary["lessons"], 129);
+    assert_eq!(summary["exercises"], 496);
     assert_eq!(summary["attempts"], 0);
     assert_eq!(summary["concepts_due"], 0);
 
@@ -493,7 +493,7 @@ fn code_lab_seed_and_lessons_workflow() {
         stderr(&export_json)
     );
     let report = json(&export_json);
-    assert_eq!(report["stats"]["lessons"], 84);
+    assert_eq!(report["stats"]["lessons"], 129);
     assert_eq!(report["daily"]["lessons"]["target"], 1);
 
     let output = temp.path().join("reporte.md");

@@ -567,7 +567,8 @@ mod tests {
                 "python",
                 "java",
                 "html-css",
-                "sql"
+                "sql",
+                "linux"
             ]
         );
     }

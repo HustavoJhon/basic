@@ -8,6 +8,7 @@ mod csharp;
 mod html_css;
 mod java;
 mod javascript;
+mod linux;
 mod python;
 mod rust;
 mod sql;
@@ -20,6 +21,7 @@ pub use csharp::{csharp_catalog, csharp_exercises};
 pub use html_css::html_css_catalog;
 pub use java::java_catalog;
 pub use javascript::javascript_catalog;
+pub use linux::linux_catalog;
 pub use python::python_catalog;
 pub use rust::rust_catalog;
 pub use sql::sql_catalog;
@@ -145,5 +147,6 @@ pub fn all_catalogs() -> Vec<CatalogSeed> {
         html_css_catalog(),
         sql_catalog(),
         cpp_catalog(),
+        linux_catalog(),
     ]
 }
