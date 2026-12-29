@@ -138,7 +138,7 @@ impl<'a> Renderer<'a> {
             let depth = self.lists.len();
             spans.push(Span::raw("   ".repeat(depth.saturating_sub(1))));
             spans.push(Span::styled(
-                pad(&bullet, 3),
+                pad(&bullet, (text_width(&bullet) + 1).max(3)),
                 Style::default().fg(self.theme.muted),
             ));
         } else if !self.lists.is_empty() {
@@ -735,6 +735,9 @@ mod tests {
         assert!(lines[0].starts_with("•  uno"));
         assert!(lines[1].starts_with("   "));
         assert!(lines.iter().any(|line| line.starts_with("•  diez")));
+
+        let rendered = render("9. nueve\n10. diez", &Theme::default(), 24);
+        assert_eq!(text(&rendered)[..2], ["9. nueve", "10. diez"]);
     }
 
     #[test]
