@@ -30,6 +30,7 @@ fn file_name(language: &str) -> &'static str {
         "typescript" => "main.ts",
         "java" => "Main.java",
         "html-css" => "index.html",
+        "sql" => "consulta.sql",
         _ => "main",
     }
 }
@@ -268,20 +269,19 @@ fn problem_lines(
             if index > 0 {
                 lines.push(Line::from(""));
             }
-            let labels = if exercise.language == "html-css" {
-                ["prueba", "valor"]
-            } else {
-                ["entrada", "salida"]
-            };
-            for (label, value) in labels.into_iter().zip([&example.input, &example.output]) {
-                for (row, text) in value.split('\n').enumerate() {
+            for (label, value) in
+                example_blocks(&exercise.language, &example.input, &example.output)
+            {
+                let room = text_width.saturating_sub(9);
+                let rows = value.split('\n').flat_map(|text| fold(text, room));
+                for (row, text) in rows.enumerate() {
                     let tag = if row == 0 { label } else { "" };
                     lines.push(Line::from(vec![
                         Span::styled(
                             format!(" {}", pad(tag, 8)),
                             Style::default().fg(theme.faint).bg(theme.surface),
                         ),
-                        Span::styled(pad(text, text_width.saturating_sub(9)), block),
+                        Span::styled(pad(&text, room), block),
                     ]));
                 }
             }
@@ -360,6 +360,18 @@ fn problem_lines(
         theme,
     ));
     for case in visible {
+        // El ejemplo ya se ve entero más arriba.
+        let shown = exercise.examples.iter().any(|example| {
+            example.input.trim_end() == case.input.trim_end()
+                && example.output.trim_end() == case.expected_output.trim_end()
+        });
+        if shown && case.expected_output.trim_end().contains('\n') {
+            lines.push(Line::from(vec![
+                Span::styled(case.name.clone(), theme.muted()),
+                Span::styled("  el de arriba", theme.faint()),
+            ]));
+            continue;
+        }
         lines.push(Line::from(Span::styled(case.name.clone(), theme.muted())));
         let input = case.input.replace('\n', " ⏎ ");
         let expected = case.expected_output.replace('\n', " ⏎ ");
@@ -519,6 +531,7 @@ fn output(
                         "rust" => "Rust",
                         "java" => "Java",
                         "html-css" => "Chromium",
+                        "sql" => "SQLite",
                         _ => "SDK",
                     }
                 ),
@@ -575,6 +588,12 @@ fn output(
                 Span::styled(pad(&case.name, name_width), theme.text()),
                 Span::styled(format!("{:>6} ms  ", case.duration_ms), theme.faint()),
             ];
+            let multiline = case.expected.contains('\n') || case.actual.contains('\n');
+            if !case.passed && multiline && !case.actual.is_empty() {
+                lines.push(Line::from(fit_spans(spans, width)));
+                lines.extend(side_by_side(&case.expected, &case.actual, width, theme));
+                continue;
+            }
             if !case.passed {
                 spans.push(Span::styled("esperado ", theme.faint()));
                 spans.push(Span::styled(
@@ -647,6 +666,82 @@ fn output(
     );
 }
 
+/// Partes de un ejemplo con su etiqueta. En SQL la entrada puede tener datos
+/// que se preparan antes y comprobaciones que se ejecutan después.
+fn example_blocks<'a>(
+    language: &str,
+    input: &'a str,
+    output: &'a str,
+) -> Vec<(&'static str, &'a str)> {
+    match language {
+        "html-css" => vec![("prueba", input), ("valor", output)],
+        "sql" => {
+            let (before, after) = match input.split_once("-- después\n") {
+                Some((before, after)) => (before, after),
+                None => (input, ""),
+            };
+            [
+                ("antes", before.trim_end()),
+                ("después", after.trim_end()),
+                ("muestra", output),
+            ]
+            .into_iter()
+            .filter(|(_, value)| !value.is_empty())
+            .collect()
+        }
+        _ => vec![("entrada", input), ("salida", output)],
+    }
+}
+
+/// Parte por palabras solo lo que no cabe, para conservar la sangría del resto.
+fn fold(text: &str, width: usize) -> Vec<String> {
+    if text_width(text) <= width {
+        vec![text.to_string()]
+    } else {
+        wrap(text, width)
+    }
+}
+
+/// Dos columnas, línea a línea, con las diferencias señaladas.
+fn side_by_side(expected: &str, actual: &str, width: usize, theme: &Theme) -> Vec<Line<'static>> {
+    let expected: Vec<&str> = expected.trim_end().lines().collect();
+    let actual: Vec<&str> = actual.trim_end().lines().collect();
+    let widest = expected
+        .iter()
+        .map(|text| text_width(text))
+        .max()
+        .unwrap_or(0);
+    let column = widest.clamp(10, (width.saturating_sub(7) / 2).max(10));
+    let mut lines = vec![Line::from(Span::styled(
+        format!("    {}   obtenido", pad("esperado", column)),
+        theme.faint(),
+    ))];
+    for row in 0..expected.len().max(actual.len()) {
+        let (left, right) = (expected.get(row), actual.get(row));
+        let same = left == right;
+        let style = |color| {
+            if same {
+                theme.muted()
+            } else {
+                Style::default().fg(color)
+            }
+        };
+        lines.push(Line::from(fit_spans(
+            vec![
+                Span::styled(
+                    if same { "    " } else { "  ≠ " },
+                    Style::default().fg(theme.red),
+                ),
+                Span::styled(pad(left.copied().unwrap_or(""), column), style(theme.green)),
+                Span::raw("   "),
+                Span::styled(right.copied().unwrap_or("").to_string(), style(theme.red)),
+            ],
+            width,
+        )));
+    }
+    lines
+}
+
 /// Limpia la salida del compilador: rutas temporales reducidas al nombre
 /// del archivo y, en la de .NET y `tsc`, que dedican una línea a cada mensaje,
 /// sin duplicados y con los errores antes que las advertencias. Las demás
@@ -696,7 +791,27 @@ fn compiler_messages(output: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::compiler_messages;
+    use super::{compiler_messages, example_blocks};
+
+    #[test]
+    fn sql_examples_split_the_data_from_the_checks() {
+        assert_eq!(
+            example_blocks("sql", "", "1 | Ana"),
+            [("muestra", "1 | Ana")]
+        );
+        assert_eq!(
+            example_blocks("sql", "CREATE TABLE t (a);\n-- después\nSELECT 1;", "1"),
+            [
+                ("antes", "CREATE TABLE t (a);"),
+                ("después", "SELECT 1;"),
+                ("muestra", "1")
+            ]
+        );
+        assert_eq!(
+            example_blocks("python", "2", "4"),
+            [("entrada", "2"), ("salida", "4")]
+        );
+    }
 
     #[test]
     fn compiler_output_is_shortened_and_errors_come_first() {
