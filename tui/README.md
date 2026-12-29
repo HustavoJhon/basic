@@ -247,8 +247,9 @@ vale por `ñ` y `a` por `á`. Detalles en
 
 ### Inglés
 
-Es la primera ruta de Aprender (`2`): 53 lecciones explicadas en español. En cada una, `x`
-practica diez frases escribiéndolas, sin límite de tiempo. Primero se copian viendo la
+Es la primera ruta de Aprender (`2`): 85 lecciones explicadas en español,
+entre ellas 16 de vocabulario por temas y 16 lecturas cortas con preguntas. En cada una, `x`
+practica doce palabras y frases escribiéndolas, sin límite de tiempo. Primero se copian viendo la
 traducción; después se traducen de memoria desde el español, y al fallar se descubre la letra.
 Detalles en [`docs/design/F32-english.md`](../docs/design/F32-english.md).
 
@@ -495,7 +496,7 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F29 | TypeScript, Rust, Java y HTML/CSS en Code Lab |
 | F30 | SQL: ruta de 38 lecciones, conceptos y ejercicios |
 | F31 | C++ (41 lecciones) y Linux (45), con conceptos y ejercicios |
-| F32 | Inglés (53 lecciones), con cuestionarios y frases para copiar y traducir |
+| F32 | Inglés (85 lecciones), con vocabulario, lecturas, cuestionarios y frases para copiar y traducir |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).

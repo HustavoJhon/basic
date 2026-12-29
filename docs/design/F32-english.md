@@ -7,17 +7,31 @@ documentos del vault y un cuestionario por lección.
 | Módulo | Lecciones | Etapa |
 |---|---|---|
 | Primeros pasos | 9 | fundamentos |
+| Vocabulario esencial | 8 | fundamentos |
 | Frases de cada día | 13 | básico |
+| Lecturas fáciles | 6 | básico |
 | Contar lo que pasa | 11 | intermedio |
+| Vocabulario para cada situación | 8 | intermedio |
 | Expresar más | 10 | intermedio |
+| Lecturas intermedias | 6 | intermedio |
 | Avanzado | 5 | avanzado |
+| Lecturas avanzadas | 4 | avanzado |
 | Inglés para programadores | 5 | proyectos |
 
-Son 53 lecciones, 159 preguntas y 530 frases. Los documentos están en `learning/ingles/`.
+Son 85 lecciones, 271 preguntas y 1206 palabras y frases. Los documentos están en
+`learning/ingles/`.
+
+## Vocabulario y lecturas
+
+- **Vocabulario** (`v-…`): 418 palabras en 16 temas. La explicación las muestra en tablas y se
+  practican junto con ocho frases que las usan.
+- **Lecturas** (`r-…`): 16 textos originales, de menor a mayor dificultad, con cuatro preguntas
+  en inglés. El cuestionario muestra el texto y sus palabras difíciles al lado de las preguntas,
+  pero no la traducción, que solo está en el documento. Se practican frases del propio texto.
 
 ## Practicar escribiendo
 
-No hay ejercicios de Code Lab. Cada lección declara diez frases con su traducción
+No hay ejercicios de Code Lab. Cada lección declara sus frases con la traducción
 (`LessonSpec::phrases`), que se escriben con el motor de mecanografía y sin límite de tiempo:
 
 - **Copiar**: se ven la frase y la traducción. Se supera con el 95 % de precisión.
@@ -26,7 +40,8 @@ No hay ejercicios de Code Lab. Cada lección declara diez frases con su traducci
   Se supera con el 80 % de letras acertadas a la primera, porque suele haber más de una
   traducción correcta. Las mayúsculas no importan y no se señala la tecla en el teclado.
 
-Las frases salen en otro orden cada vez.
+Cada sesión elige hasta doce frases (`catalog::PHRASES`) en otro orden, para que el vocabulario
+no se haga largo. Al pasar de copiar a traducir salen las mismas que se acaban de copiar.
 
 ## Progreso
 

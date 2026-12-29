@@ -79,7 +79,7 @@ interfaz: `basic doctor --strict`.
   enlazados con los documentos que ya existen y con los huecos a la vista.
 - Progreso y dominio por tecnología, Pomodoro con persistencia y heatmap.
 - Repaso opcional tipo SM-2 para notas y conceptos.
-- Curso de inglés: 53 lecciones con cuestionario y frases que se copian y se traducen escribiendo.
+- Curso de inglés: 85 lecciones con vocabulario por temas, lecturas con preguntas y práctica escribiendo.
 - Mecanografía con textos en español, inglés y código, pruebas de 1 a 3 minutos, teclado en pantalla y teclas débiles.
 
 ### Code Lab
