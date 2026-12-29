@@ -4,6 +4,7 @@
 //! UI. La infraestructura las inserta de forma idempotente en SQLite.
 
 mod csharp;
+mod java;
 mod javascript;
 mod python;
 mod rust;
@@ -12,6 +13,7 @@ mod typescript;
 use crate::code_lab::domain::Difficulty;
 
 pub use csharp::{csharp_catalog, csharp_exercises};
+pub use java::java_catalog;
 pub use javascript::javascript_catalog;
 pub use python::python_catalog;
 pub use rust::rust_catalog;
@@ -133,5 +135,6 @@ pub fn all_catalogs() -> Vec<CatalogSeed> {
         python_catalog(),
         typescript_catalog(),
         rust_catalog(),
+        java_catalog(),
     ]
 }

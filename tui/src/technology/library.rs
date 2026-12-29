@@ -558,7 +558,14 @@ mod tests {
             .collect();
         assert_eq!(
             with_lab,
-            ["javascript", "typescript", "csharp", "rust", "python",]
+            [
+                "javascript",
+                "typescript",
+                "csharp",
+                "rust",
+                "python",
+                "java",
+            ]
         );
     }
 }

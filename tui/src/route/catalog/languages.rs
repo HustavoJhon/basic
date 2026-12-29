@@ -855,14 +855,16 @@ pub const JAVA: &[ModuleSpec] = &[
                 "Compilar, ejecutar y estructura de una clase.",
                 &["JDK", "JVM", "main"],
                 &["introduccion", "jvm", "primeros pasos"],
-            ),
+            )
+            .practice(&["java-saludo", "java-forma-clasica"]),
             lesson(
                 "variables",
                 "Variables y tipos",
                 "Primitivos, objetos y texto.",
                 &["int", "String", "final"],
                 &["variables"],
-            ),
+            )
+            .practice(&["java-media", "java-minutos", "java-factura"]),
         ],
     ),
     module(
@@ -876,21 +878,28 @@ pub const JAVA: &[ModuleSpec] = &[
                 "Decidir y repetir.",
                 &["if", "switch", "for"],
                 &["condicionales", "bucles"],
-            ),
+            )
+            .practice(&[
+                "java-calificacion",
+                "java-dias-del-mes",
+                "java-suma-de-cifras",
+            ]),
             lesson(
                 "metodos",
                 "Métodos",
                 "Parámetros, sobrecarga y recursividad.",
                 &["return", "sobrecarga", "recursividad"],
                 &["metodos"],
-            ),
+            )
+            .practice(&["java-es-par", "java-sobrecarga", "java-mcd"]),
             lesson(
                 "arreglos",
                 "Arreglos y texto",
                 "Datos de tamaño fijo y manejo de cadenas.",
                 &["int[]", "String", "StringBuilder"],
                 &["arreglos", "arrays"],
-            ),
+            )
+            .practice(&["java-mayor", "java-capitalizar"]),
         ],
     ),
     module(
@@ -904,21 +913,24 @@ pub const JAVA: &[ModuleSpec] = &[
                 "Constructores, encapsulación y static.",
                 &["class", "private", "static"],
                 &["clases", "poo"],
-            ),
+            )
+            .practice(&["java-rectangulo", "java-cuenta"]),
             lesson(
                 "interfaces",
                 "Herencia e interfaces",
                 "Modelar con contratos.",
                 &["interface", "extends", "abstract"],
                 &["interfaces", "herencia"],
-            ),
+            )
+            .practice(&["java-animales", "java-sueldos"]),
             lesson(
                 "records",
                 "Records y enums",
                 "Datos que no cambian y opciones cerradas.",
                 &["record", "enum", "sealed"],
                 &["records", "enums"],
-            ),
+            )
+            .practice(&["java-punto", "java-prioridad", "java-pagos"]),
         ],
     ),
     module(
@@ -932,14 +944,16 @@ pub const JAVA: &[ModuleSpec] = &[
                 "List, Map y Set con tipos seguros.",
                 &["List", "Map", "genérico"],
                 &["colecciones"],
-            ),
+            )
+            .practice(&["java-sin-repetidos", "java-agrupar", "java-pila"]),
             lesson(
                 "excepciones",
                 "Excepciones y archivos",
                 "Comprobadas y no comprobadas, y cerrar recursos.",
                 &["try", "throws", "Files"],
                 &["excepciones"],
-            ),
+            )
+            .practice(&["java-entero-seguro", "java-stock", "java-csv"]),
         ],
     ),
     module(
@@ -953,14 +967,16 @@ pub const JAVA: &[ModuleSpec] = &[
                 "Procesar colecciones de forma declarativa.",
                 &["stream", "lambda", "Optional"],
                 &["streams", "lambdas"],
-            ),
+            )
+            .practice(&["java-palabras-largas", "java-ventas", "java-optional"]),
             lesson(
                 "concurrencia",
                 "Concurrencia",
                 "Hilos, ejecutores e hilos virtuales.",
                 &["Thread", "ExecutorService"],
                 &["concurrencia"],
-            ),
+            )
+            .practice(&["java-dos-tareas", "java-visitas"]),
         ],
     ),
 ];
