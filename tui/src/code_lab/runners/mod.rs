@@ -5,6 +5,7 @@
 //! lenguaje significa implementar [`LanguageRunner`] y registrarlo en
 //! [`runner_for`], sin tocar el editor ni el progreso.
 
+mod cpp;
 mod csharp;
 mod java;
 mod javascript;
@@ -12,6 +13,7 @@ mod process;
 mod python;
 mod rust;
 mod session;
+mod shell;
 mod sql;
 #[cfg(test)]
 mod testing;
@@ -28,11 +30,13 @@ use crate::code_lab::domain::{
 };
 use crate::error::BasicError;
 
+pub use cpp::CppRunner;
 pub use csharp::CSharpRunner;
 pub use java::JavaRunner;
 pub use javascript::JavaScriptRunner;
 pub use python::PythonRunner;
 pub use rust::RustRunner;
+pub use shell::{ShellRunner, split_case};
 pub use sql::SqlRunner;
 pub use typescript::TypeScriptRunner;
 pub use web::WebRunner;
@@ -103,7 +107,18 @@ impl RunOutcome {
         self.status == AttemptStatus::Passed
     }
 
+    /// Mensaje de la primera fase que falla o, si todas terminan bien, lo que
+    /// escribió en la salida de errores el primer caso no superado.
     pub fn first_error(&self) -> Option<&str> {
+        let failed_case = || {
+            let runs = self.executions.len().checked_sub(self.cases.len())?;
+            self.executions[runs..]
+                .iter()
+                .zip(&self.cases)
+                .filter(|(_, case)| !case.passed)
+                .map(|(execution, _)| execution.stderr.as_str())
+                .find(|text| !text.trim().is_empty())
+        };
         self.executions
             .iter()
             .find(|execution| !execution.succeeded())
@@ -115,6 +130,7 @@ impl RunOutcome {
                     Some(output)
                 }
             })
+            .or_else(failed_case)
     }
 
     /// Líneas del código (desde 1) con errores de compilación, en orden.
@@ -157,6 +173,21 @@ fn error_line(previous: &str, text: &str) -> Option<usize> {
     }
     // SQL: `consulta.sql:2: near "SELEC": syntax error`.
     if let Some(rest) = text.strip_prefix("consulta.sql:") {
+        return rest.split_once(':')?.0.parse().ok();
+    }
+    // C++: `main.cpp:3:9: error: …`.
+    if let Some(rest) = text.strip_prefix("main.cpp:") {
+        let mut parts = rest.splitn(3, ':');
+        let line = parts.next()?;
+        return parts
+            .nth(1)?
+            .starts_with(" error")
+            .then(|| line.parse().ok())
+            .flatten();
+    }
+    // Bash: `script.sh: line 3: syntax error near …`. La segunda línea, con
+    // el código, repite el número.
+    if let Some(rest) = text.strip_prefix("script.sh: line ") {
         return rest.split_once(':')?.0.parse().ok();
     }
     // Java: `Main.java:3: error: …`.
@@ -289,6 +320,8 @@ static RUST: OnceLock<RustRunner> = OnceLock::new();
 static JAVA: OnceLock<JavaRunner> = OnceLock::new();
 static WEB: OnceLock<WebRunner> = OnceLock::new();
 static SQL: SqlRunner = SqlRunner;
+static CPP: OnceLock<CppRunner> = OnceLock::new();
+static SHELL: OnceLock<ShellRunner> = OnceLock::new();
 
 /// Runner por defecto para el lenguaje indicado.
 pub fn runner_for(language: &str) -> Option<&'static dyn LanguageRunner> {
@@ -301,6 +334,8 @@ pub fn runner_for(language: &str) -> Option<&'static dyn LanguageRunner> {
         "java" => Some(JAVA.get_or_init(JavaRunner::new)),
         "html-css" => Some(WEB.get_or_init(WebRunner::new)),
         "sql" => Some(&SQL),
+        "cpp" => Some(CPP.get_or_init(CppRunner::new)),
+        "linux" => Some(SHELL.get_or_init(ShellRunner::new)),
         _ => None,
     }
 }

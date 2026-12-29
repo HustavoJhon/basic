@@ -1,5 +1,6 @@
 //! Ejecución de herramientas dentro de un espacio de trabajo temporal.
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -45,6 +46,19 @@ impl Session {
         args: &[&str],
         stdin: Option<&str>,
     ) -> Result<ExecutionResult, BasicError> {
+        self.exec_with_env(program, phase, label, args, stdin, &[])
+    }
+
+    /// Como [`Session::exec`], con variables de entorno propias.
+    pub fn exec_with_env(
+        &self,
+        program: &Path,
+        phase: ExecutionPhase,
+        label: &str,
+        args: &[&str],
+        stdin: Option<&str>,
+        env: &[(OsString, OsString)],
+    ) -> Result<ExecutionResult, BasicError> {
         process::run(&CommandSpec {
             program,
             args: args.iter().map(process::arg).collect(),
@@ -56,7 +70,7 @@ impl Session {
             logs: &self.workspace.logs,
             home: &self.workspace.home,
             tmp: &self.workspace.tmp,
-            env: &[],
+            env,
         })
     }
 
@@ -79,6 +93,8 @@ impl Session {
             .stdout
             .split_whitespace()
             .map(|word| word.trim_start_matches('v'))
+            // `(Ubuntu 13.2.0-23ubuntu4)`, `5.3.20(1)-release`.
+            .filter_map(|word| word.split(['(', ')', ',']).find(|part| !part.is_empty()))
             .find(|word| word.starts_with(|first: char| first.is_ascii_digit()))
             .filter(|word| is_plausible_version(word) && at_least(word, minimum))
             .filter(|_| execution.succeeded())
