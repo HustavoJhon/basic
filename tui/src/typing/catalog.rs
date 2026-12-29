@@ -4,6 +4,7 @@
 //! se eligen de una lista. Todo lo que aparece se puede escribir con las
 //! tres distribuciones de [`Layout`].
 
+use super::english;
 use super::keyboard::Layout;
 use super::store::WeakKey;
 
@@ -11,6 +12,7 @@ use super::store::WeakKey;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Category {
     Keys,
+    English,
     Words,
     Texts,
     Code,
@@ -20,8 +22,9 @@ impl Category {
     pub fn label(self) -> &'static str {
         match self {
             Self::Keys => "Teclas",
-            Self::Words => "Palabras",
-            Self::Texts => "Textos",
+            Self::English => "Inglés",
+            Self::Words => "Palabras en español",
+            Self::Texts => "Textos en español",
             Self::Code => "Código",
         }
     }
@@ -40,7 +43,7 @@ enum Source {
     Tokens(&'static [&'static str]),
     /// Las teclas con más fallos del historial.
     Weak,
-    Words(usize),
+    Words(usize, &'static [&'static str]),
     Samples(&'static [&'static str]),
 }
 
@@ -152,18 +155,67 @@ pub const DRILLS: &[Drill] = &[
         Source::Weak,
     ),
     drill(
+        "en-palabras-25",
+        Category::English,
+        "25 palabras",
+        "Palabras frecuentes en inglés. Una sesión corta para calentar.",
+        Source::Words(25, english::WORDS),
+    ),
+    drill(
+        "en-palabras-60",
+        Category::English,
+        "60 palabras",
+        "Palabras frecuentes en inglés, a un ritmo constante.",
+        Source::Words(60, english::WORDS),
+    ),
+    drill(
+        "en-palabras-120",
+        Category::English,
+        "120 palabras",
+        "Palabras frecuentes en inglés. Una sesión larga, sin límite de tiempo.",
+        Source::Words(120, english::WORDS),
+    ),
+    drill(
+        "en-palabras-largas",
+        Category::English,
+        "Palabras largas",
+        "Palabras difíciles de escribir, con letras dobles: accommodate, rhythm, questionnaire.",
+        Source::Words(30, english::LONG_WORDS),
+    ),
+    drill(
+        "en-programacion",
+        Category::English,
+        "Palabras de programación",
+        "El vocabulario que aparece en el código y en la documentación.",
+        Source::Words(40, english::TECH_WORDS),
+    ),
+    drill(
+        "en-frases",
+        Category::English,
+        "Frases",
+        "Frases cotidianas con contracciones, comillas y puntuación.",
+        Source::Samples(english::SENTENCES),
+    ),
+    drill(
+        "en-parrafos",
+        Category::English,
+        "Párrafos",
+        "Historias y textos cortos en inglés, para ganar resistencia.",
+        Source::Samples(english::PARAGRAPHS),
+    ),
+    drill(
         "palabras-25",
         Category::Words,
         "25 palabras",
         "Palabras frecuentes al azar. Una sesión corta para calentar.",
-        Source::Words(25),
+        Source::Words(25, WORDS),
     ),
     drill(
         "palabras-60",
         Category::Words,
         "60 palabras",
         "Mide mejor tu velocidad: mantén el ritmo en lugar de correr.",
-        Source::Words(60),
+        Source::Words(60, WORDS),
     ),
     drill(
         "frases",
@@ -305,7 +357,7 @@ impl Drill {
             Source::Tokens(tokens) => many(GROUPS, tokens, random).join(" "),
             Source::Weak if weak.is_empty() => return None,
             Source::Weak => weak_keys(weak, random),
-            Source::Words(count) => many(*count, WORDS, random).join(" "),
+            Source::Words(count, words) => many(*count, words, random).join(" "),
             Source::Samples(samples) => {
                 let previous = previous
                     .and_then(|text| samples.iter().copied().find(|sample| *sample == text));
@@ -610,6 +662,7 @@ mod tests {
             categories,
             [
                 Category::Keys,
+                Category::English,
                 Category::Words,
                 Category::Texts,
                 Category::Code
@@ -678,6 +731,20 @@ mod tests {
                 .compose(Layout::Spain, &weak, None, &mut random)
                 .unwrap();
             assert!(text.split(' ').all(|group| group.contains(key)), "{text}");
+        }
+    }
+
+    #[test]
+    fn english_texts_are_plain_ascii_without_repeated_entries() {
+        for list in [
+            english::WORDS,
+            english::LONG_WORDS,
+            english::TECH_WORDS,
+            english::SENTENCES,
+            english::PARAGRAPHS,
+        ] {
+            assert!(list.iter().all(|text| text.is_ascii()));
+            assert_eq!(list.iter().collect::<HashSet<_>>().len(), list.len());
         }
     }
 

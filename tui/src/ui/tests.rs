@@ -523,7 +523,7 @@ fn typing_takes_every_key_until_it_ends() {
     let mut ui = UiState::default();
     press(&mut app, &mut ui, KeyCode::Char('5'));
     let rendered = render(120, 40, &app, &mut ui);
-    for text in ["Mecanografía", "Teclas guía", "Inglés (EE. UU.)", "0 de 16"] {
+    for text in ["Mecanografía", "Teclas guía", "Inglés (EE. UU.)", "0 de 23"] {
         assert!(rendered.contains(text), "falta {text}");
     }
     press(&mut app, &mut ui, KeyCode::Enter);
@@ -605,7 +605,7 @@ fn weak_keys_wait_for_mistakes_and_the_keyboard_is_remembered() {
     // El teclado español añade las tildes sin perder el ejercicio elegido.
     press(&mut app, &mut ui, KeyCode::Char('t'));
     assert_eq!(app.selected_drill().unwrap().slug, "teclas-debiles");
-    assert_eq!(app.typing_drills().len(), 17);
+    assert_eq!(app.typing_drills().len(), 24);
     app.typing.layout = Default::default();
     app.reload().unwrap();
     assert_eq!(app.typing.layout, crate::typing::Layout::Spain);

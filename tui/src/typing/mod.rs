@@ -5,6 +5,7 @@
 //! [`catalog`], los teclados en [`keyboard`] y el historial en [`store`].
 
 pub mod catalog;
+pub mod english;
 pub mod keyboard;
 pub mod store;
 
