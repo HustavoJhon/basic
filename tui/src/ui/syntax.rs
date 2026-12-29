@@ -37,7 +37,7 @@ impl Lang {
             "js" | "javascript" | "jsx" | "ts" | "typescript" | "tsx" | "mjs" => Self::JavaScript,
             "php" => Self::Php,
             "py" | "python" => Self::Python,
-            "sh" | "bash" | "zsh" | "shell" | "console" | "fish" => Self::Shell,
+            "sh" | "bash" | "zsh" | "shell" | "console" | "fish" | "linux" => Self::Shell,
             "sql" | "sqlite" | "mysql" | "postgresql" | "postgres" => Self::Sql,
             "json" | "jsonc" | "toml" | "yaml" | "yml" => Self::Json,
             "c" | "cpp" | "c++" | "h" | "java" | "go" | "kotlin" | "swift" | "dart" => Self::CLike,
@@ -374,6 +374,42 @@ impl Lang {
                 "double",
                 "float",
                 "long",
+                "auto",
+                "bool",
+                "enum",
+                "namespace",
+                "using",
+                "template",
+                "typename",
+                "constexpr",
+                "concept",
+                "requires",
+                "virtual",
+                "override",
+                "this",
+                "true",
+                "false",
+                "null",
+                "nullptr",
+                "try",
+                "catch",
+                "throw",
+                "throws",
+                "noexcept",
+                "operator",
+                "friend",
+                "explicit",
+                "mutable",
+                "default",
+                "delete",
+                "unsigned",
+                "sizeof",
+                "static_assert",
+                "co_await",
+                "union",
+                "record",
+                "sealed",
+                "implements",
             ],
             Self::Json | Self::Html | Self::Css | Self::Plain => &[],
         }
@@ -950,10 +986,30 @@ mod tests {
     }
 
     #[test]
+    fn cpp_keywords_are_highlighted() {
+        let words = kinds(
+            "template typename constexpr auto return nombre",
+            Lang::CLike,
+        );
+        let color = |word: &str| {
+            words
+                .iter()
+                .find(|(text, _)| text.trim() == word)
+                .unwrap()
+                .1
+        };
+        for keyword in ["template", "typename", "constexpr", "auto"] {
+            assert_eq!(color(keyword), color("return"), "{keyword}");
+        }
+        assert_ne!(color("nombre"), color("return"));
+    }
+
+    #[test]
     fn languages_resolve_from_fence_names() {
         assert_eq!(Lang::from_name("csharp"), Lang::CSharp);
         assert_eq!(Lang::from_name("TypeScript"), Lang::JavaScript);
         assert_eq!(Lang::from_name("bash"), Lang::Shell);
+        assert_eq!(Lang::from_name("linux"), Lang::Shell);
         assert_eq!(Lang::from_name("html-css"), Lang::Html);
         assert_eq!(Lang::from_name("postgresql"), Lang::Sql);
         assert_eq!(Lang::from_name("desconocido"), Lang::Plain);
