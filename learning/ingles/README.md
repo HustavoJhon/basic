@@ -3,9 +3,14 @@
 Ruta de inglés explicada en español, de cero a un nivel intermedio alto (de A1 a B2), con un
 módulo final de inglés para programadores.
 
-Cada lección tiene la explicación, un cuestionario y diez frases que se practican escribiendo, sin
-límite de tiempo: primero copiándolas y después traduciéndolas del español. En BASIC está en
-`2` Aprender → Inglés.
+Hay tres clases de lección, y todas llevan un cuestionario:
+
+- **Gramática y uso**: la explicación, con los errores típicos de quien habla español.
+- **Vocabulario**: las palabras de un tema, en tablas.
+- **Lectura**: un texto corto con preguntas en inglés, sus palabras difíciles y la traducción.
+
+Después se practica escribiendo, sin límite de tiempo: primero copiando y después traduciendo del
+español. En BASIC está en `2` Aprender → Inglés.
 
 ## 1. Primeros pasos
 
@@ -19,7 +24,18 @@ límite de tiempo: primero copiándolas y después traduciéndolas del español.
 8. [Números, horas y fechas](numeros.md): contar, decir la hora, los días y los meses.
 9. [This, that, these, those](demostrativos.md): señalar lo que está cerca y lo que está lejos.
 
-## 2. Frases de cada día
+## 2. Vocabulario esencial
+
+1. [La familia y las personas](v_familia.md): nombrar a tu familia y a la gente que te rodea.
+2. [La casa y los muebles](v_casa.md): Las habitaciones, los muebles y las cosas de casa.
+3. [Comida y bebida](v_comida.md): alimentos, bebidas y comidas del día.
+4. [Ropa y colores](v_ropa.md): qué llevas puesto, de qué color y de qué talla.
+5. [El cuerpo y la salud](v_cuerpo.md): partes del cuerpo y cómo decir qué te duele.
+6. [La ciudad](v_ciudad.md): edificios, calles y transporte.
+7. [El tiempo y la naturaleza](v_clima.md): el clima, las estaciones y el paisaje.
+8. [Verbos de todos los días](v_verbos.md): los verbos que más vas a usar.
+
+## 3. Frases de cada día
 
 1. [Presente simple](presente_simple.md): rutinas, gustos y hechos: I work, she works.
 2. [Preguntas y negaciones con do y does](do_does.md): el auxiliar que hace falta para preguntar y negar.
@@ -35,7 +51,7 @@ límite de tiempo: primero copiándolas y después traduciéndolas del español.
 12. [Cantidades: some, any, much, many](cantidades.md): lo que se cuenta y lo que no se cuenta.
 13. [Pronombres de objeto](objeto.md): Me, him, her, them: quién recibe la acción.
 
-## 3. Contar lo que pasa
+## 4. Contar lo que pasa
 
 1. [Presente continuo](presente_continuo.md): lo que está pasando ahora: I am working.
 2. [¿Presente simple o continuo?](simple_continuo.md): elegir entre I work y I'm working.
@@ -49,7 +65,18 @@ límite de tiempo: primero copiándolas y después traduciéndolas del español.
 10. [Must, have to y should](obligacion.md): obligaciones, prohibiciones y consejos.
 11. [¿To do o doing?](gerundio_infinitivo.md): qué forma lleva el segundo verbo.
 
-## 4. Expresar más
+## 5. Vocabulario para cada situación
+
+1. [Viajes y aeropuertos](v_viajes.md): billetes, maletas, hoteles y retrasos.
+2. [Compras y dinero](v_compras.md): pagar, devolver y hablar de precios.
+3. [El trabajo y los estudios](v_trabajo.md): profesiones, oficina, estudios y horarios.
+4. [Emociones y carácter](v_emociones.md): decir cómo te sientes y cómo es alguien.
+5. [Internet y aparatos](v_tecnologia.md): usar el móvil y el ordenador en inglés.
+6. [Tiempo libre](v_ocio.md): deportes, aficiones y planes.
+7. [Animales](v_animales.md): mascotas, granja y animales salvajes.
+8. [Palabras para describir](v_describir.md): parejas de contrarios que sirven para casi todo.
+
+## 6. Expresar más
 
 1. [Presente perfecto](presente_perfecto.md): experiencias y resultados: I have done.
 2. [¿Perfecto o pasado?](perfecto_o_pasado.md): elegir entre I have done y I did.
@@ -62,7 +89,7 @@ límite de tiempo: primero copiándolas y después traduciéndolas del español.
 9. [Used to y be used to](used_to.md): lo que solías hacer y a lo que estás acostumbrado.
 10. [May, might, could y must](posibilidad.md): decir cuán seguro estás de algo.
 
-## 5. Avanzado
+## 7. Avanzado
 
 1. [Pasado perfecto](pasado_perfecto.md): lo que ya había ocurrido antes.
 2. [Lo que habría pasado](condicional_3.md): el tercer condicional y los arrepentimientos.
@@ -70,7 +97,7 @@ límite de tiempo: primero copiándolas y después traduciéndolas del español.
 4. [Contar lo que alguien dijo](estilo_indirecto.md): estilo indirecto: he said that...
 5. [Falsos amigos](falsos_amigos.md): palabras que se parecen al español y significan otra cosa.
 
-## 6. Inglés para programadores
+## 8. Inglés para programadores
 
 1. [Vocabulario técnico](vocabulario_tecnico.md): Las palabras que aparecen en el código y en las herramientas.
 2. [Leer errores y documentación](leer_errores.md): entender un mensaje de error y las instrucciones de una guía.

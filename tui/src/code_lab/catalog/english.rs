@@ -426,6 +426,350 @@ La explicación completa, con ejemplos, está en el documento de la lección.
     },
     LessonSeed {
         path_slug: CONCEPTS,
+        slug: "ingles-v-familia",
+        title: "La familia y las personas",
+        summary: "Nombrar a tu familia y a la gente que te rodea.",
+        content_md: r#"# La familia y las personas
+
+Nombrar a tu familia y a la gente que te rodea.
+
+## Conceptos
+
+- **parents**: los padres; los parientes en general son `relatives`.
+- **in-law**: familia política: `mother-in-law` es suegra.
+- **sibling**: hermano o hermana, sin decir cuál.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["parents", "in-law", "sibling"],
+        order_index: 10,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "¿Cómo dices «mis padres»?",
+                options: &["my fathers", "my parents", "my relatives"],
+                correct_index: 1,
+                explanation: "`Relatives` son los parientes.",
+            },
+            QuestionSeed {
+                prompt: "El hijo de tu tía es tu...",
+                options: &["cousin", "nephew", "uncle"],
+                correct_index: 0,
+                explanation: "`Cousin` vale para primo y prima.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué es una `mother-in-law`?",
+                options: &["La madrastra", "La abogada de la familia", "La suegra"],
+                correct_index: 2,
+                explanation: "`In-law` es familia por matrimonio.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-casa",
+        title: "La casa y los muebles",
+        summary: "Las habitaciones, los muebles y las cosas de casa.",
+        content_md: r#"# La casa y los muebles
+
+Las habitaciones, los muebles y las cosas de casa.
+
+## Conceptos
+
+- **home / house**: `home` es el hogar; `house`, el edificio.
+- **furniture**: los muebles; es incontable: `a piece of furniture`.
+- **upstairs / downstairs**: arriba y abajo, en otro piso de la casa.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["home / house", "furniture", "upstairs / downstairs"],
+        order_index: 11,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "¿Cuál es correcta?",
+                options: &[
+                    "The furniture is old",
+                    "The furnitures are old",
+                    "A furniture is old",
+                ],
+                correct_index: 0,
+                explanation: "`Furniture` no se cuenta ni tiene plural.",
+            },
+            QuestionSeed {
+                prompt: "¿Dónde duermes?",
+                options: &["In the kitchen", "On the roof", "In the bedroom"],
+                correct_index: 2,
+                explanation: "`Bed` es cama y `room`, habitación.",
+            },
+            QuestionSeed {
+                prompt: "«Estoy en casa».",
+                options: &["I'm in house", "I'm at home", "I'm on home"],
+                correct_index: 1,
+                explanation: "Es una expresión fija, sin artículo.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-comida",
+        title: "Comida y bebida",
+        summary: "Alimentos, bebidas y comidas del día.",
+        content_md: r#"# Comida y bebida
+
+Alimentos, bebidas y comidas del día.
+
+## Conceptos
+
+- **meal**: una comida del día; `food` es el alimento en general.
+- **breakfast, lunch, dinner**: desayuno, almuerzo y cena; van sin artículo.
+- **a slice of / a glass of**: una rebanada de, un vaso de: así se cuenta lo incontable.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &[
+            "meal",
+            "breakfast, lunch, dinner",
+            "a slice of / a glass of",
+        ],
+        order_index: 12,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "¿Cómo se llama la carne de vaca?",
+                options: &["pork", "beef", "cow"],
+                correct_index: 1,
+                explanation: "`Cow` es el animal vivo.",
+            },
+            QuestionSeed {
+                prompt: "¿Cuál es correcta?",
+                options: &["a slice of bread", "a bread", "one breads"],
+                correct_index: 0,
+                explanation: "El pan es incontable en inglés.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué es `dinner`?",
+                options: &["El desayuno", "La merienda", "La cena"],
+                correct_index: 2,
+                explanation: "Es la comida principal de la noche.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-ropa",
+        title: "Ropa y colores",
+        summary: "Qué llevas puesto, de qué color y de qué talla.",
+        content_md: r#"# Ropa y colores
+
+Qué llevas puesto, de qué color y de qué talla.
+
+## Conceptos
+
+- **wear**: llevar puesto; `carry` es llevar en la mano.
+- **clothes**: la ropa; siempre es plural: `My clothes are wet`.
+- **a pair of**: un par de: `a pair of trousers` es un solo pantalón.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["wear", "clothes", "a pair of"],
+        order_index: 13,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "«Ella lleva un vestido rojo».",
+                options: &[
+                    "She is wearing a red dress",
+                    "She is carrying a red dress",
+                    "She is using a red dress",
+                ],
+                correct_index: 0,
+                explanation: "`Wear` es llevar puesto.",
+            },
+            QuestionSeed {
+                prompt: "¿Cuál es correcta?",
+                options: &[
+                    "My clothes is dirty",
+                    "My clothe is dirty",
+                    "My clothes are dirty",
+                ],
+                correct_index: 2,
+                explanation: "`Clothes` siempre es plural.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué te pones en las manos cuando hace frío?",
+                options: &["socks", "gloves", "boots"],
+                correct_index: 1,
+                explanation: "`Socks` son calcetines y `boots`, botas.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-cuerpo",
+        title: "El cuerpo y la salud",
+        summary: "Partes del cuerpo y cómo decir qué te duele.",
+        content_md: r#"# El cuerpo y la salud
+
+Partes del cuerpo y cómo decir qué te duele.
+
+## Conceptos
+
+- **my, no the**: el cuerpo lleva posesivo: `I broke my arm`.
+- **-ache**: dolor continuo: `headache`, `toothache`, `stomach ache`.
+- **hurt**: doler: `My back hurts`.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["my, no the", "-ache", "hurt"],
+        order_index: 14,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "«Me duele la espalda».",
+                options: &["The back hurts me", "My back hurts", "I hurt the back"],
+                correct_index: 1,
+                explanation: "La parte del cuerpo es el sujeto y lleva posesivo.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué tienes si te duele la cabeza?",
+                options: &["a headache", "a toothache", "a cough"],
+                correct_index: 0,
+                explanation: "`Toothache` es dolor de muelas.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué son los `toes`?",
+                options: &["Los dedos de la mano", "Los talones", "Los dedos del pie"],
+                correct_index: 2,
+                explanation: "Los de la mano son `fingers`.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-ciudad",
+        title: "La ciudad",
+        summary: "Edificios, calles y transporte.",
+        content_md: r#"# La ciudad
+
+Edificios, calles y transporte.
+
+## Conceptos
+
+- **on foot**: a pie; los demás medios llevan `by`: `by bus`.
+- **square**: plaza; no se confunde con `place`, lugar.
+- **downtown**: el centro, en EE. UU.; en el Reino Unido, `city centre`.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["on foot", "square", "downtown"],
+        order_index: 15,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "¿Dónde compras el pan?",
+                options: &["In a bakery", "In a library", "In a museum"],
+                correct_index: 0,
+                explanation: "`Bake` es hornear.",
+            },
+            QuestionSeed {
+                prompt: "¿Cómo se dice «a pie»?",
+                options: &["by foot", "in foot", "on foot"],
+                correct_index: 2,
+                explanation: "Es la excepción: los vehículos llevan `by`.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué es un `traffic light`?",
+                options: &["Un atasco", "Un semáforo", "Una farola"],
+                correct_index: 1,
+                explanation: "Un atasco es `traffic jam`.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-clima",
+        title: "El tiempo y la naturaleza",
+        summary: "El clima, las estaciones y el paisaje.",
+        content_md: r#"# El tiempo y la naturaleza
+
+El clima, las estaciones y el paisaje.
+
+## Conceptos
+
+- **it**: el tiempo siempre lleva `it`: `It is sunny`.
+- **weather**: el tiempo que hace; `time` es el de reloj.
+- **-y**: convierte el nombre en adjetivo: `rain`, `rainy`.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["it", "weather", "-y"],
+        order_index: 16,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "«Hace sol».",
+                options: &["It makes sun", "It's sunny", "Is sun"],
+                correct_index: 1,
+                explanation: "El tiempo se expresa con `it is` y un adjetivo.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué estación viene tras el invierno?",
+                options: &["spring", "autumn", "summer"],
+                correct_index: 0,
+                explanation: "El orden es `winter`, `spring`, `summer`, `autumn`.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué pregunta `What's the weather like?`",
+                options: &["Qué hora es", "Qué te gusta", "Qué tiempo hace"],
+                correct_index: 2,
+                explanation: "`Weather` es el tiempo atmosférico.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-verbos",
+        title: "Verbos de todos los días",
+        summary: "Los verbos que más vas a usar.",
+        content_md: r#"# Verbos de todos los días
+
+Los verbos que más vas a usar.
+
+## Conceptos
+
+- **make / do**: `make` crea algo; `do` es una actividad: `do sport`.
+- **bring / take**: traer hacia aquí y llevar hacia allá.
+- **listen to**: escuchar algo siempre lleva `to`.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["make / do", "bring / take", "listen to"],
+        order_index: 17,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "¿Cuál es correcta?",
+                options: &["I listen to music", "I listen music", "I listen at music"],
+                correct_index: 0,
+                explanation: "`Listen` lleva `to` delante de lo que se escucha.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué es lo contrario de `buy`?",
+                options: &["pay", "send", "sell"],
+                correct_index: 2,
+                explanation: "`Pay` es pagar.",
+            },
+            QuestionSeed {
+                prompt: "«Hacer una pregunta».",
+                options: &["make a question", "ask a question", "do a question"],
+                correct_index: 1,
+                explanation: "Las preguntas «se preguntan».",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
         slug: "ingles-presente-simple",
         title: "Presente simple",
         summary: "Rutinas, gustos y hechos: I work, she works.",
@@ -442,7 +786,7 @@ Rutinas, gustos y hechos: I work, she works.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["tercera persona", "rutina", "do / does"],
-        order_index: 10,
+        order_index: 18,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -487,7 +831,7 @@ El auxiliar que hace falta para preguntar y negar.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["auxiliar", "don't / doesn't", "verbo base"],
-        order_index: 11,
+        order_index: 19,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -536,7 +880,7 @@ Pedir información con palabras interrogativas.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["wh-", "orden", "how + adjetivo"],
-        order_index: 12,
+        order_index: 20,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -585,7 +929,7 @@ De quién es algo.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["my, your, his...", "'s", "mine, yours..."],
-        order_index: 13,
+        order_index: 21,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -634,7 +978,7 @@ Describir personas y cosas: posición, orden e intensidad.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["posición", "very / really", "-ed / -ing"],
-        order_index: 14,
+        order_index: 22,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -683,7 +1027,7 @@ Decir que hay algo, preguntar si lo hay y negarlo.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["there is", "there are", "any"],
-        order_index: 15,
+        order_index: 23,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -732,7 +1076,7 @@ In, on, at y cómo decir dónde está algo.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["in", "on", "at"],
-        order_index: 16,
+        order_index: 24,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -781,7 +1125,7 @@ In, on y at para decir cuándo.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["at", "on", "in"],
-        order_index: 17,
+        order_index: 25,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -830,7 +1174,7 @@ Always, usually, sometimes, never y dónde se colocan.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["posición", "never", "once / twice"],
-        order_index: 18,
+        order_index: 26,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -879,7 +1223,7 @@ Habilidad, permiso y peticiones.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["verbo modal", "can", "could"],
-        order_index: 19,
+        order_index: 27,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -924,7 +1268,7 @@ El imperativo, don't y let's.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["imperativo", "don't", "let's"],
-        order_index: 20,
+        order_index: 28,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -973,7 +1317,7 @@ Lo que se cuenta y lo que no se cuenta.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["contable", "incontable", "a lot of"],
-        order_index: 21,
+        order_index: 29,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1022,7 +1366,7 @@ Me, him, her, them: quién recibe la acción.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["objeto", "dos objetos", "each other"],
-        order_index: 22,
+        order_index: 30,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1067,7 +1411,7 @@ Lo que está pasando ahora: I am working.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["to be + -ing", "ahora", "planes cercanos"],
-        order_index: 23,
+        order_index: 31,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1116,7 +1460,7 @@ La explicación completa, con ejemplos, está en el documento de la lección.
             "verbos de estado",
             "señal de tiempo",
         ],
-        order_index: 24,
+        order_index: 32,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1165,7 +1509,7 @@ El pasado de to be: era, estaba, fui, estuve.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["was", "were", "ago"],
-        order_index: 25,
+        order_index: 33,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1210,7 +1554,7 @@ Acciones terminadas: -ed, did y didn't.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["-ed", "did", "acción terminada"],
-        order_index: 26,
+        order_index: 34,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1255,7 +1599,7 @@ Los pasados que hay que aprender: went, had, saw.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["irregular", "went", "familias"],
-        order_index: 27,
+        order_index: 35,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1296,7 +1640,7 @@ Lo que estaba pasando cuando ocurrió otra cosa.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["was / were + -ing", "while", "when"],
-        order_index: 28,
+        order_index: 36,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1337,7 +1681,7 @@ Decidir, planear y predecir.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["will", "going to", "won't"],
-        order_index: 29,
+        order_index: 37,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1382,7 +1726,7 @@ Más que, menos que y tan como.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["-er than", "more ... than", "as ... as"],
-        order_index: 30,
+        order_index: 38,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1431,7 +1775,7 @@ El más, el mejor y el peor.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["the -est", "the most", "in / of"],
-        order_index: 31,
+        order_index: 39,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1480,7 +1824,7 @@ Obligaciones, prohibiciones y consejos.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["have to", "mustn't", "should"],
-        order_index: 32,
+        order_index: 40,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1529,7 +1873,7 @@ Qué forma lleva el segundo verbo.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["-ing", "to + verbo", "verbo como sujeto"],
-        order_index: 33,
+        order_index: 41,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1562,6 +1906,374 @@ La explicación completa, con ejemplos, está en el documento de la lección.
     },
     LessonSeed {
         path_slug: CONCEPTS,
+        slug: "ingles-v-viajes",
+        title: "Viajes y aeropuertos",
+        summary: "Billetes, maletas, hoteles y retrasos.",
+        content_md: r#"# Viajes y aeropuertos
+
+Billetes, maletas, hoteles y retrasos.
+
+## Conceptos
+
+- **trip / travel / journey**: `trip` es un viaje concreto; `travel`, viajar; `journey`, el trayecto.
+- **luggage**: equipaje; es incontable: `two pieces of luggage`.
+- **boarding pass**: tarjeta de embarque.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["trip / travel / journey", "luggage", "boarding pass"],
+        order_index: 42,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "Llegas tarde y el avión se va sin ti.",
+                options: &["I lost my flight", "I missed my flight", "I left my flight"],
+                correct_index: 1,
+                explanation: "Los transportes se «pierden» con `miss`.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué es un `round trip`?",
+                options: &[
+                    "Un viaje de ida y vuelta",
+                    "Un viaje en círculo",
+                    "Un viaje corto",
+                ],
+                correct_index: 0,
+                explanation: "Solo ida es `one-way`.",
+            },
+            QuestionSeed {
+                prompt: "¿Cuál es correcta?",
+                options: &[
+                    "How many luggages do you have?",
+                    "How many luggage do you have?",
+                    "How much luggage do you have?",
+                ],
+                correct_index: 2,
+                explanation: "`Luggage` es incontable.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-compras",
+        title: "Compras y dinero",
+        summary: "Pagar, devolver y hablar de precios.",
+        content_md: r#"# Compras y dinero
+
+Pagar, devolver y hablar de precios.
+
+## Conceptos
+
+- **sale**: rebajas; `for sale` es «en venta».
+- **receipt**: recibo; la p no se pronuncia.
+- **afford**: poder permitirse: `I can't afford it`.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["sale", "receipt", "afford"],
+        order_index: 43,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "«No me lo puedo permitir».",
+                options: &["I can't afford it", "I can't permit it", "I can't allow it"],
+                correct_index: 0,
+                explanation: "`Afford` se refiere al dinero.",
+            },
+            QuestionSeed {
+                prompt: "Quieres que te devuelvan el dinero. Pides...",
+                options: &["a receipt", "a discount", "a refund"],
+                correct_index: 2,
+                explanation: "El `receipt` es el recibo que te pedirán.",
+            },
+            QuestionSeed {
+                prompt: "¿Cuál es correcta?",
+                options: &[
+                    "She wins a good salary",
+                    "She earns a good salary",
+                    "She gains a good salary",
+                ],
+                correct_index: 1,
+                explanation: "`Win` es para juegos y premios.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-trabajo",
+        title: "El trabajo y los estudios",
+        summary: "Profesiones, oficina, estudios y horarios.",
+        content_md: r#"# El trabajo y los estudios
+
+Profesiones, oficina, estudios y horarios.
+
+## Conceptos
+
+- **work / job**: `work` es incontable; `a job` es un puesto.
+- **to be fired**: ser despedido; `to quit` es irse uno mismo.
+- **deadline**: fecha límite.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["work / job", "to be fired", "deadline"],
+        order_index: 44,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "«Aprobé el examen».",
+                options: &[
+                    "I took the exam",
+                    "I passed the exam",
+                    "I approved the exam",
+                ],
+                correct_index: 1,
+                explanation: "`Take an exam` solo dice que lo hiciste.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué significa `She quit`?",
+                options: &[
+                    "Dejó el trabajo por decisión propia",
+                    "La despidieron",
+                    "La ascendieron",
+                ],
+                correct_index: 0,
+                explanation: "Si la despiden, `She was fired`.",
+            },
+            QuestionSeed {
+                prompt: "¿Cuál es correcta?",
+                options: &[
+                    "I'm looking for a work",
+                    "I'm looking for job",
+                    "I'm looking for a job",
+                ],
+                correct_index: 2,
+                explanation: "`Work` no se cuenta; `job`, sí.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-emociones",
+        title: "Emociones y carácter",
+        summary: "Decir cómo te sientes y cómo es alguien.",
+        content_md: r#"# Emociones y carácter
+
+Decir cómo te sientes y cómo es alguien.
+
+## Conceptos
+
+- **feel**: sentirse; va con adjetivo: `I feel tired`.
+- **get + adjetivo**: ponerse: `get angry`, enfadarse.
+- **proud of**: orgulloso de; cada adjetivo tiene su preposición.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["feel", "get + adjetivo", "proud of"],
+        order_index: 45,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "¿Cómo se dice que alguien es educado?",
+                options: &["polite", "educated", "clever"],
+                correct_index: 0,
+                explanation: "`Educated` significa con estudios.",
+            },
+            QuestionSeed {
+                prompt: "¿Cuál es correcta?",
+                options: &[
+                    "I'm worried for the exam",
+                    "I'm worried of the exam",
+                    "I'm worried about the exam",
+                ],
+                correct_index: 2,
+                explanation: "`Worried` va con `about`.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué significa `get angry`?",
+                options: &["Estar enfadado siempre", "Enfadarse", "Enfadar a otro"],
+                correct_index: 1,
+                explanation: "`Get` + adjetivo indica el cambio.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-tecnologia",
+        title: "Internet y aparatos",
+        summary: "Usar el móvil y el ordenador en inglés.",
+        content_md: r#"# Internet y aparatos
+
+Usar el móvil y el ordenador en inglés.
+
+## Conceptos
+
+- **sign up / log in**: registrarse e iniciar sesión.
+- **charge**: cargar la batería; también, cobrar.
+- **screen**: pantalla.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["sign up / log in", "charge", "screen"],
+        order_index: 46,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "Es tu primera vez en una web y creas una cuenta.",
+                options: &["I log in", "I sign up", "I log out"],
+                correct_index: 1,
+                explanation: "Con la cuenta creada, `log in`.",
+            },
+            QuestionSeed {
+                prompt: "¿Cómo se dice «carpeta»?",
+                options: &["folder", "carpet", "file"],
+                correct_index: 0,
+                explanation: "`Carpet` es alfombra.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué significa `My phone is dead`?",
+                options: &[
+                    "Está roto para siempre",
+                    "Está en silencio",
+                    "Se ha quedado sin batería",
+                ],
+                correct_index: 2,
+                explanation: "Es la forma habitual de decirlo.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-ocio",
+        title: "Tiempo libre",
+        summary: "Deportes, aficiones y planes.",
+        content_md: r#"# Tiempo libre
+
+Deportes, aficiones y planes.
+
+## Conceptos
+
+- **play / go / do**: `play tennis`, `go swimming`, `do yoga`.
+- **hang out**: pasar el rato con alguien.
+- **spare time**: tiempo libre.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["play / go / do", "hang out", "spare time"],
+        order_index: 47,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "Completa: `We ___ swimming on Sundays.`",
+                options: &["go", "play", "do"],
+                correct_index: 0,
+                explanation: "Con las actividades en -ing se usa `go`.",
+            },
+            QuestionSeed {
+                prompt: "«Te invito a un café».",
+                options: &[
+                    "I invite you a coffee",
+                    "I pay you a coffee",
+                    "I'll buy you a coffee",
+                ],
+                correct_index: 2,
+                explanation: "`Invite` no indica que pagues.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué es `spare time`?",
+                options: &["Tiempo perdido", "Tiempo libre", "Hora punta"],
+                correct_index: 1,
+                explanation: "La hora punta es `rush hour`.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-animales",
+        title: "Animales",
+        summary: "Mascotas, granja y animales salvajes.",
+        content_md: r#"# Animales
+
+Mascotas, granja y animales salvajes.
+
+## Conceptos
+
+- **pet**: mascota; como verbo, acariciar.
+- **wild**: salvaje, que vive en libertad.
+- **bark / bite**: ladrar y morder.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["pet", "wild", "bark / bite"],
+        order_index: 48,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "¿Cuál es el plural de `sheep`?",
+                options: &["sheeps", "sheep", "sheepes"],
+                correct_index: 1,
+                explanation: "No cambia, como `fish`.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué significa `It's raining cats and dogs`?",
+                options: &["Llueve muchísimo", "Hay muchos animales", "Llueve un poco"],
+                correct_index: 0,
+                explanation: "Es una frase hecha; no se traduce palabra por palabra.",
+            },
+            QuestionSeed {
+                prompt: "¿Qué animal hace miel?",
+                options: &["ant", "fly", "bee"],
+                correct_index: 2,
+                explanation: "`Honey` es miel.",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
+        slug: "ingles-v-describir",
+        title: "Palabras para describir",
+        summary: "Parejas de contrarios que sirven para casi todo.",
+        content_md: r#"# Palabras para describir
+
+Parejas de contrarios que sirven para casi todo.
+
+## Conceptos
+
+- **contrario**: aprender dos palabras opuestas juntas cuesta menos que por separado.
+- **un-**: prefijo que niega: `happy`, `unhappy`.
+- **-less**: sin: `useless`, inútil; `-ful` es lo contrario.
+
+La explicación completa, con ejemplos, está en el documento de la lección.
+"#,
+        concepts: &["contrario", "un-", "-less"],
+        order_index: 49,
+        estimated_minutes: 5,
+        questions: &[
+            QuestionSeed {
+                prompt: "¿Qué es lo contrario de `heavy`?",
+                options: &["light", "weak", "empty"],
+                correct_index: 0,
+                explanation: "`Light` también es «luz» y «claro».",
+            },
+            QuestionSeed {
+                prompt: "¿Qué significa `careless`?",
+                options: &["Cuidadoso", "Tranquilo", "Descuidado"],
+                correct_index: 2,
+                explanation: "`-less` indica que falta.",
+            },
+            QuestionSeed {
+                prompt: "`I hardly slept` significa que...",
+                options: &[
+                    "dormí profundamente",
+                    "apenas dormí",
+                    "dormí en un sitio duro",
+                ],
+                correct_index: 1,
+                explanation: "`Hardly` equivale a «casi no».",
+            },
+        ],
+    },
+    LessonSeed {
+        path_slug: CONCEPTS,
         slug: "ingles-presente-perfecto",
         title: "Presente perfecto",
         summary: "Experiencias y resultados: I have done.",
@@ -1578,7 +2290,7 @@ Experiencias y resultados: I have done.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["have + participio", "ever / never", "already / yet / just"],
-        order_index: 34,
+        order_index: 50,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1623,7 +2335,7 @@ Elegir entre I have done y I did.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["momento terminado", "tiempo abierto", "detalles"],
-        order_index: 35,
+        order_index: 51,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1672,7 +2384,7 @@ Lo que empezó en el pasado y sigue.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["for", "since", "perfecto continuo"],
-        order_index: 36,
+        order_index: 52,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1721,7 +2433,7 @@ Si pasa esto, pasará aquello.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["condicional cero", "primer condicional", "unless"],
-        order_index: 37,
+        order_index: 53,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1770,7 +2482,7 @@ Si tuviera, haría: el segundo condicional.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["if + pasado", "would", "if I were you"],
-        order_index: 38,
+        order_index: 54,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1819,7 +2531,7 @@ Verbos que cambian de significado con una partícula.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["phrasal verb", "separable", "pronombre en medio"],
-        order_index: 39,
+        order_index: 55,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1864,7 +2576,7 @@ Unir ideas: because, so, although, however.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["however", "although", "so"],
-        order_index: 40,
+        order_index: 56,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1909,7 +2621,7 @@ Dar más información sobre alguien o algo.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["who", "which", "that"],
-        order_index: 41,
+        order_index: 57,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -1958,7 +2670,7 @@ Lo que solías hacer y a lo que estás acostumbrado.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["used to", "be used to", "get used to"],
-        order_index: 42,
+        order_index: 58,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2003,7 +2715,7 @@ Decir cuán seguro estás de algo.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["might / may", "must be", "can't be"],
-        order_index: 43,
+        order_index: 59,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2052,7 +2764,7 @@ Lo que ya había ocurrido antes.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["had + participio", "anterior a otro pasado", "by the time"],
-        order_index: 44,
+        order_index: 60,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2097,7 +2809,7 @@ La explicación completa, con ejemplos, está en el documento de la lección.
             "would have + participio",
             "wish + had",
         ],
-        order_index: 45,
+        order_index: 61,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2150,7 +2862,7 @@ Cuando importa más lo que pasó que quién lo hizo.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["to be + participio", "by", "«se» impersonal"],
-        order_index: 46,
+        order_index: 62,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2203,7 +2915,7 @@ Estilo indirecto: he said that...
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["un paso atrás", "if", "told"],
-        order_index: 47,
+        order_index: 63,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2256,7 +2968,7 @@ Palabras que se parecen al español y significan otra cosa.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["falso amigo", "actually", "make / do"],
-        order_index: 48,
+        order_index: 64,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2297,7 +3009,7 @@ Las palabras que aparecen en el código y en las herramientas.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["issue", "deprecated", "to deploy"],
-        order_index: 49,
+        order_index: 65,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2346,7 +3058,7 @@ Entender un mensaje de error y las instrucciones de una guía.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["must / should / may", "unable to", "such as"],
-        order_index: 50,
+        order_index: 66,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2395,7 +3107,7 @@ Escribir en inglés a tu equipo, corto y claro.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["imperativo en commits", "steps to reproduce", "LGTM"],
-        order_index: 51,
+        order_index: 67,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2448,7 +3160,7 @@ La reunión diaria, dar tu opinión y pedir que repitan.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["stand-up", "blocked", "on the same page"],
-        order_index: 52,
+        order_index: 68,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {
@@ -2493,7 +3205,7 @@ Presentarte, contar un proyecto y responder con ejemplos.
 La explicación completa, con ejemplos, está en el documento de la lección.
 "#,
         concepts: &["Tell me about yourself", "STAR", "strength / weakness"],
-        order_index: 53,
+        order_index: 69,
         estimated_minutes: 5,
         questions: &[
             QuestionSeed {

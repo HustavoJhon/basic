@@ -663,6 +663,23 @@ fn an_english_lesson_is_practised_by_copying_and_recalling_its_phrases() {
     assert!(rendered.contains("10/10"));
     assert!(text.lines().next().is_some_and(|it| rendered.contains(it)));
 
+    // El vocabulario se reparte: se traducen las mismas que se han copiado.
+    let sorted = |app: &App| {
+        let text: String = app.typing.session.as_ref().unwrap().text().iter().collect();
+        let mut lines: Vec<String> = text.lines().map(String::from).collect();
+        lines.sort();
+        lines
+    };
+    app.start_writing(lesson("ingles/v-familia"), Writing::Copy)
+        .unwrap();
+    let copied = sorted(&app);
+    assert_eq!(copied.len(), 12);
+    type_everything(&mut app);
+    app.continue_typing().unwrap();
+    assert_eq!(sorted(&app), copied);
+    app.start_writing(key, Writing::Recall).unwrap();
+    type_everything(&mut app);
+
     // Vuelve a la lección con las dos prácticas hechas.
     app.continue_typing().unwrap();
     assert_eq!(app.screen, Screen::Study(key));
