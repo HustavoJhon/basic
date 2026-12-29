@@ -1172,9 +1172,9 @@ mod tests {
         let first = seed_catalog(&mut database).unwrap();
         let second = seed_catalog(&mut database).unwrap();
         assert_eq!(first, second);
-        assert_eq!(first.lessons, 43);
-        assert_eq!(first.questions, 124);
-        assert_eq!(first.exercises, 299);
+        assert_eq!(first.lessons, 84);
+        assert_eq!(first.questions, 247);
+        assert_eq!(first.exercises, 392);
         assert_eq!(list_lessons(&database, "csharp").unwrap().len(), 5);
         assert_eq!(list_exercises(&database, "csharp").unwrap().len(), 6);
     }
@@ -1369,7 +1369,7 @@ mod tests {
         let concepts = due_concepts(&database, now).unwrap();
         assert!(!concepts.is_empty());
         let stats = code_lab_stats(&database, now).unwrap();
-        assert_eq!(stats.lessons, 43);
+        assert_eq!(stats.lessons, 84);
         assert!(stats.exercises > 6);
         assert_eq!(stats.concepts_due, concepts.len() as i32);
         assert_eq!(stats.attempts, 0);

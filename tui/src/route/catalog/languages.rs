@@ -494,85 +494,455 @@ pub const CPP: &[ModuleSpec] = &[
                 "Qué es C++ y sus herramientas",
                 "Características, compilador y estructura de un programa.",
                 &["compilador", "main", "#include"],
-                &["codigofacilito", "introduccion"],
-            ),
+                &["cpp/primeros_pasos.md", "codigofacilito", "introduccion"],
+            )
+            .lab("cpp-introduccion")
+            .practice(&["cpp-hola", "cpp-dos-lineas"]),
+            lesson(
+                "entrada-salida",
+                "Entrada y salida",
+                "Leer palabras, líneas y números, y dar formato.",
+                &["std::cin >> x", "std::getline", "std::ws", "std::format"],
+                &["cpp/entrada_salida.md"],
+            )
+            .lab("cpp-entrada-salida")
+            .practice(&["cpp-saludo", "cpp-precio-formato", "cpp-nombre-completo"]),
             lesson(
                 "variables",
                 "Variables y tipos",
                 "Tipos básicos, inicialización y constantes.",
-                &["int", "auto", "const"],
-                &["variables"],
-            ),
+                &["tipo", "inicializar", "const", "auto"],
+                &["cpp/variables.md", "variables"],
+            )
+            .lab("cpp-variables")
+            .practice(&["cpp-segundos", "cpp-desbordamiento"]),
+            lesson(
+                "operadores",
+                "Operadores y conversiones",
+                "División entera, conversiones y decimales.",
+                &["división entera", "static_cast", "cortocircuito"],
+                &["cpp/operadores.md"],
+            )
+            .lab("cpp-operadores")
+            .practice(&["cpp-minutos", "cpp-porcentaje", "cpp-bisiesto"]),
+            lesson(
+                "control",
+                "Condicionales",
+                "Decidir con if, switch y el operador condicional.",
+                &["if", "operador condicional", "switch", "break"],
+                &["cpp/condicionales.md", "condicionales"],
+            )
+            .lab("cpp-control")
+            .practice(&["cpp-signo", "cpp-calculadora"]),
+            lesson(
+                "bucles",
+                "Bucles",
+                "Repetir y recorrer colecciones.",
+                &["for de rango", "const auto&", "continue"],
+                &["cpp/bucles.md", "bucles"],
+            )
+            .lab("cpp-bucles")
+            .practice(&["cpp-tabla", "cpp-sumar-todo", "cpp-primo"]),
         ],
     ),
     module(
-        "control",
-        "Control de flujo",
+        "funciones",
+        "Funciones y datos",
         Basic,
         &[
             lesson(
-                "control",
-                "Condicionales y bucles",
-                "Decidir y repetir.",
-                &["if", "for", "while"],
-                &["condicionales", "bucles"],
-            ),
-            lesson(
                 "funciones",
                 "Funciones",
-                "Paso por valor y por referencia.",
-                &["referencia &", "sobrecarga"],
-                &["funciones"],
-            ),
+                "Parámetros, resultados, sobrecarga y recursividad.",
+                &["declaración", "definición", "sobrecarga", "caso base"],
+                &["cpp/funciones.md", "funciones"],
+            )
+            .lab("cpp-funciones")
+            .practice(&["cpp-funcion-area", "cpp-min-max"]),
+            lesson(
+                "referencias",
+                "Referencias y paso de parámetros",
+                "Copiar, compartir o solo leer.",
+                &[
+                    "paso por valor",
+                    "paso por referencia",
+                    "const &",
+                    "referencia colgante",
+                ],
+                &["cpp/referencias.md"],
+            )
+            .lab("cpp-referencias")
+            .practice(&["cpp-intercambiar", "cpp-colgante"]),
+            lesson(
+                "texto",
+                "Texto con std::string",
+                "Buscar, cortar, convertir y separar.",
+                &["std::string", "substr", "npos", "std::stoi"],
+                &["cpp/texto.md"],
+            )
+            .lab("cpp-texto")
+            .practice(&["cpp-iniciales", "cpp-palindromo", "cpp-separar"]),
             lesson(
                 "vectores",
-                "Arrays, vector y string",
-                "Colecciones de la biblioteca estándar.",
-                &["std::vector", "std::string"],
-                &["vectores", "arrays"],
-            ),
+                "vector y array",
+                "La lista que usarás casi siempre.",
+                &["std::vector", "push_back", "at", "std::array"],
+                &["cpp/vectores.md", "vectores", "arrays"],
+            )
+            .lab("cpp-vectores")
+            .practice(&["cpp-invertir", "cpp-fuera-de-limites", "cpp-traspuesta"]),
+            lesson(
+                "structs",
+                "struct y enum class",
+                "Tus propios tipos de datos.",
+                &["struct", "enum class", "enlace estructurado"],
+                &["cpp/structs.md"],
+            )
+            .lab("cpp-structs")
+            .practice(&["cpp-struct-producto", "cpp-semaforo"]),
+            lesson(
+                "depurar",
+                "Depurar y activar avisos",
+                "Avisos, analizadores y depurador.",
+                &["sanitizer", "depurador", "assert"],
+                &["cpp/depurar.md"],
+            )
+            .lab("cpp-depurar")
+            .practice(&["cpp-tres-fallos", "cpp-busqueda-binaria"]),
         ],
     ),
     module(
         "memoria",
-        "Memoria y objetos",
+        "Memoria",
         Intermediate,
         &[
             lesson(
-                "punteros",
-                "Punteros y memoria",
-                "Direcciones, montón y pila.",
-                &["puntero", "new", "delete"],
-                &["punteros"],
-            ),
+                "memoria",
+                "Pila, montón y tiempo de vida",
+                "Dónde vive cada dato y cuándo se destruye.",
+                &["pila", "montón", "destructor", "static"],
+                &["cpp/memoria.md"],
+            )
+            .lab("cpp-memoria")
+            .practice(&["cpp-contador-estatico", "cpp-orden-destruccion"]),
             lesson(
-                "clases",
-                "Clases y RAII",
-                "Recursos ligados a la vida de un objeto.",
-                &["constructor", "destructor", "RAII"],
-                &["clases"],
-            ),
+                "punteros",
+                "Punteros",
+                "Direcciones, nullptr, new y delete.",
+                &["puntero", "&", "*", "nullptr"],
+                &["cpp/punteros.md", "punteros"],
+            )
+            .lab("cpp-punteros")
+            .practice(&[
+                "cpp-puntero-suma",
+                "cpp-buscar-puntero",
+                "cpp-lista-enlazada",
+            ]),
+            lesson(
+                "errores-memoria",
+                "Errores de memoria",
+                "Reconocerlos y evitarlos.",
+                &[
+                    "comportamiento indefinido",
+                    "fuga",
+                    "uso tras liberar",
+                    "invalidación",
+                ],
+                &["cpp/errores_memoria.md"],
+            )
+            .lab("cpp-errores-memoria")
+            .practice(&["cpp-referencia-invalida", "cpp-borrar-recorriendo"]),
         ],
     ),
     module(
-        "avanzado",
-        "Conceptos avanzados",
+        "clases",
+        "Clases y recursos",
+        Intermediate,
+        &[
+            lesson(
+                "clases",
+                "Clases",
+                "Datos con reglas que siempre se cumplen.",
+                &["clase", "invariante", "constructor", "método const"],
+                &["cpp/clases.md", "clases"],
+            )
+            .lab("cpp-clases")
+            .practice(&["cpp-cuenta", "cpp-temperatura"]),
+            lesson(
+                "constructores",
+                "Construir y copiar objetos",
+                "Constructores, copia y regla de cero.",
+                &[
+                    "lista de inicialización",
+                    "= default",
+                    "= delete",
+                    "regla de cero",
+                ],
+                &["cpp/constructores.md"],
+            )
+            .lab("cpp-constructores")
+            .practice(&["cpp-valores-por-defecto", "cpp-doble-liberacion"]),
+            lesson(
+                "raii",
+                "RAII",
+                "Recursos ligados a la vida de un objeto.",
+                &["RAII", "recurso"],
+                &["cpp/raii.md"],
+            )
+            .lab("cpp-raii")
+            .practice(&["cpp-raii-conexion", "cpp-raii-restaurar"]),
+            lesson(
+                "smart-pointers",
+                "Punteros inteligentes",
+                "Propiedad explícita sin delete.",
+                &["unique_ptr", "shared_ptr", "weak_ptr"],
+                &["cpp/punteros_inteligentes.md", "punteros inteligentes"],
+            )
+            .lab("cpp-smart-pointers")
+            .practice(&["cpp-make-unique", "cpp-ciclo", "cpp-arbol"]),
+            lesson(
+                "movimiento",
+                "Semántica de movimiento",
+                "Entregar en lugar de copiar.",
+                &["copiar", "mover", "std::move", "noexcept"],
+                &["cpp/movimiento.md"],
+            )
+            .lab("cpp-movimiento")
+            .practice(&["cpp-mover-unico", "cpp-contar-copias"]),
+            lesson(
+                "operadores-propios",
+                "Sobrecarga de operadores",
+                "Sumar, comparar e imprimir tus tipos.",
+                &["sobrecargar un operador", "<=>", "operador ()"],
+                &["cpp/operadores_propios.md"],
+            )
+            .lab("cpp-operadores-propios")
+            .practice(&["cpp-suma-vectores", "cpp-fraccion"]),
+            lesson(
+                "herencia",
+                "Herencia y polimorfismo",
+                "Tratar igual a objetos distintos.",
+                &["virtual", "método puro", "override", "composición"],
+                &["cpp/herencia.md"],
+            )
+            .lab("cpp-herencia")
+            .practice(&["cpp-animales", "cpp-figuras"]),
+        ],
+    ),
+    module(
+        "biblioteca",
+        "Biblioteca estándar",
+        Intermediate,
+        &[
+            lesson(
+                "contenedores",
+                "Contenedores",
+                "Mapas, conjuntos, pilas y colas.",
+                &["std::map", "std::unordered_map", "std::set", "std::stack"],
+                &["cpp/contenedores.md"],
+            )
+            .lab("cpp-contenedores")
+            .practice(&["cpp-contar-palabras", "cpp-sin-crear", "cpp-parentesis"]),
+            lesson(
+                "iteradores",
+                "Iteradores",
+                "Posiciones, rangos y cuándo dejan de valer.",
+                &["iterador", "end()", "rango"],
+                &["cpp/iteradores.md"],
+            )
+            .lab("cpp-iteradores")
+            .practice(&["cpp-posicion", "cpp-ordenar-parte"]),
+            lesson(
+                "lambdas",
+                "Lambdas",
+                "Funciones escritas donde se usan.",
+                &["lambda", "captura", "std::function"],
+                &["cpp/lambdas.md"],
+            )
+            .lab("cpp-lambdas")
+            .practice(&["cpp-por-longitud", "cpp-captura", "cpp-fabrica"]),
+            lesson(
+                "algoritmos",
+                "Algoritmos",
+                "Ordenar, buscar, contar y transformar sin bucles.",
+                &[
+                    "std::accumulate",
+                    "std::count_if",
+                    "std::transform",
+                    "std::back_inserter",
+                ],
+                &["cpp/algoritmos.md"],
+            )
+            .lab("cpp-algoritmos")
+            .practice(&["cpp-suma-decimales", "cpp-unicos", "cpp-clasificacion"]),
+            lesson(
+                "ranges",
+                "Ranges y vistas",
+                "Encadenar pasos y ordenar por un campo.",
+                &["vista", "proyección", "evaluación perezosa"],
+                &["cpp/ranges.md"],
+            )
+            .lab("cpp-ranges")
+            .practice(&["cpp-vista-pares", "cpp-proyeccion"]),
+            lesson(
+                "vocabulario",
+                "optional, variant y vistas",
+                "Decir con el tipo qué puede ocurrir.",
+                &[
+                    "std::optional",
+                    "std::variant",
+                    "std::string_view",
+                    "std::span",
+                ],
+                &["cpp/vocabulario.md"],
+            )
+            .lab("cpp-vocabulario")
+            .practice(&["cpp-optional", "cpp-variant"]),
+        ],
+    ),
+    module(
+        "generica",
+        "Programación genérica",
         Advanced,
         &[
             lesson(
-                "smart-pointers",
-                "Punteros inteligentes y movimiento",
-                "Propiedad explícita sin delete.",
-                &["unique_ptr", "shared_ptr", "std::move"],
-                &["punteros inteligentes"],
-            ),
-            lesson(
                 "plantillas",
-                "Plantillas y STL",
-                "Código genérico y algoritmos estándar.",
-                &["template", "algorithm"],
-                &["plantillas", "templates"],
-            ),
+                "Plantillas",
+                "Código para cualquier tipo.",
+                &["plantilla", "instanciar", "parámetro no tipo"],
+                &["cpp/plantillas.md", "plantillas", "templates"],
+            )
+            .lab("cpp-plantillas")
+            .practice(&["cpp-plantilla-mayor", "cpp-cola-circular"]),
+            lesson(
+                "conceptos",
+                "Conceptos",
+                "Qué debe cumplir un tipo.",
+                &["concepto", "requires", "std::integral"],
+                &["cpp/conceptos.md"],
+            )
+            .lab("cpp-conceptos")
+            .practice(&["cpp-concepto-numero", "cpp-concepto-propio"]),
+            lesson(
+                "constexpr",
+                "Calcular al compilar",
+                "constexpr, static_assert e if constexpr.",
+                &["constexpr", "static_assert", "if constexpr"],
+                &["cpp/constexpr.md"],
+            )
+            .lab("cpp-constexpr")
+            .practice(&["cpp-constexpr-potencia", "cpp-if-constexpr"]),
+        ],
+    ),
+    module(
+        "proyectos-reales",
+        "Programas reales",
+        Advanced,
+        &[
+            lesson(
+                "excepciones",
+                "Errores y excepciones",
+                "Lanzar, capturar y cuándo no hacerlo.",
+                &["throw", "catch", "noexcept"],
+                &["cpp/excepciones.md"],
+            )
+            .lab("cpp-excepciones")
+            .practice(&["cpp-dividir", "cpp-edad-valida"]),
+            lesson(
+                "archivos",
+                "Archivos",
+                "Leer, escribir y recorrer carpetas.",
+                &["std::ifstream", "std::ofstream", "std::filesystem"],
+                &["cpp/archivos.md"],
+            )
+            .lab("cpp-archivos")
+            .practice(&["cpp-contar-lineas", "cpp-guardar-leer", "cpp-csv"]),
+            lesson(
+                "varios-archivos",
+                "Varios archivos",
+                "Cabeceras, enlazado y espacios de nombres.",
+                &["cabecera", "enlazador", "namespace", "#pragma once"],
+                &["cpp/varios_archivos.md"],
+            )
+            .lab("cpp-varios-archivos")
+            .practice(&["cpp-namespace", "cpp-declaracion-previa"]),
+            lesson(
+                "cmake",
+                "CMake y dependencias",
+                "Describir y construir un proyecto.",
+                &["objetivo", "target_link_libraries", "Release", "ctest"],
+                &["cpp/cmake.md"],
+            )
+            .lab("cpp-cmake")
+            .practice(&["cpp-recompilar", "cpp-version"]),
+            lesson(
+                "pruebas",
+                "Pruebas",
+                "Comprobar los límites de forma automática.",
+                &["prueba unitaria", "caso límite", "inyectar una dependencia"],
+                &["cpp/pruebas.md"],
+            )
+            .lab("cpp-pruebas")
+            .practice(&["cpp-limites", "cpp-inyectar-reloj"]),
+        ],
+    ),
+    module(
+        "concurrencia",
+        "Concurrencia y rendimiento",
+        Advanced,
+        &[
+            lesson(
+                "hilos",
+                "Hilos y tareas",
+                "Hacer varias cosas a la vez.",
+                &["hilo", "std::jthread", "std::async", "std::future"],
+                &["cpp/hilos.md"],
+            )
+            .lab("cpp-hilos")
+            .practice(&["cpp-hilos-cuadrados", "cpp-async"]),
+            lesson(
+                "sincronizacion",
+                "Compartir datos entre hilos",
+                "mutex, atomic y condiciones de carrera.",
+                &["condición de carrera", "mutex", "atomic", "interbloqueo"],
+                &["cpp/sincronizacion.md"],
+            )
+            .lab("cpp-sincronizacion")
+            .practice(&["cpp-atomic", "cpp-mutex-banco"]),
+            lesson(
+                "rendimiento",
+                "Rendimiento",
+                "Medir, elegir el algoritmo y cuidar la memoria.",
+                &["perfilar", "caché", "-O2"],
+                &["cpp/rendimiento.md"],
+            )
+            .lab("cpp-rendimiento")
+            .practice(&["cpp-repetido-rapido", "cpp-sumas-acumuladas"]),
+        ],
+    ),
+    module(
+        "proyectos",
+        "Proyectos",
+        Projects,
+        &[
+            lesson(
+                "proyecto-inventario",
+                "Inventario",
+                "Clases, contenedores y errores en un programa completo.",
+                &["separar responsabilidades", "validar antes de cambiar"],
+                &["cpp/proyecto_inventario.md"],
+            )
+            .lab("cpp-proyecto-inventario")
+            .practice(&["cpp-inventario-mover", "cpp-deshacer"]),
+            lesson(
+                "proyecto-planificador",
+                "Planificador de tareas",
+                "Un grafo de dependencias, en orden y en paralelo.",
+                &["grafo", "ciclo", "orden topológico"],
+                &["cpp/proyecto_planificador.md"],
+            )
+            .lab("cpp-proyecto-planificador")
+            .practice(&["cpp-listas", "cpp-orden-tareas"]),
         ],
     ),
 ];

@@ -562,6 +562,7 @@ mod tests {
                 "javascript",
                 "typescript",
                 "csharp",
+                "cpp",
                 "rust",
                 "python",
                 "java",

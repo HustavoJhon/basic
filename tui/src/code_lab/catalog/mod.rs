@@ -3,6 +3,7 @@
 //! Las lecciones y preguntas se declaran aquí como datos, no como código de
 //! UI. La infraestructura las inserta de forma idempotente en SQLite.
 
+mod cpp;
 mod csharp;
 mod html_css;
 mod java;
@@ -14,6 +15,7 @@ mod typescript;
 
 use crate::code_lab::domain::Difficulty;
 
+pub use cpp::cpp_catalog;
 pub use csharp::{csharp_catalog, csharp_exercises};
 pub use html_css::html_css_catalog;
 pub use java::java_catalog;
@@ -142,5 +144,6 @@ pub fn all_catalogs() -> Vec<CatalogSeed> {
         java_catalog(),
         html_css_catalog(),
         sql_catalog(),
+        cpp_catalog(),
     ]
 }
