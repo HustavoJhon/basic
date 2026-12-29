@@ -3,6 +3,7 @@
 //! La UI es un adaptador: aquí viven las acciones y la persistencia, sin
 //! depender de Ratatui ni de Crossterm.
 
+pub mod career;
 pub mod explorer;
 pub mod study;
 pub mod typing;
@@ -321,6 +322,7 @@ pub struct App {
     progress: Vec<TechnologyProgress>,
     lab_clock: LabClock,
     pub typing: typing::TypingState,
+    career: career::CareerState,
     pub pomodoro_history: Vec<PomodoroEntry>,
     /// Pomodoros completados en los últimos 7 días y en total.
     pub pomodoro_totals: (i64, i64),
@@ -366,6 +368,7 @@ impl App {
             progress: Vec::new(),
             lab_clock: LabClock::default(),
             typing: typing::TypingState::default(),
+            career: career::CareerState::default(),
             pomodoro_history: Vec::new(),
             pomodoro_totals: (0, 0),
             code_lab_recent: Vec::new(),
@@ -378,6 +381,7 @@ impl App {
         library::ensure(&mut app.database, &app.config.technologies)?;
         CodeLabService::new(&mut app.database).seed()?;
         app.recover_pomodoro()?;
+        app.load_career()?;
         app.reload()?;
         Ok(app)
     }

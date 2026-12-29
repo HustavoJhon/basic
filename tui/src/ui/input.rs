@@ -17,7 +17,9 @@ use crate::route::LessonKey;
 use crate::technology::TechnologyId;
 
 use super::keymap::{self, LeaderAction, SECTIONS};
-use super::{ConfirmAction, ExercisePane, LessonPane, Overlay, PaletteState, UiState};
+use super::{
+    ConfirmAction, ExercisePane, LessonPane, Overlay, PaletteState, ProgressView, UiState,
+};
 
 pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<()> {
     let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
@@ -582,11 +584,21 @@ fn expects_line_break(app: &App) -> bool {
 fn progress(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Result<bool> {
     let len = app.technology_progress().len();
     match key.code {
-        KeyCode::Left | KeyCode::Right | KeyCode::Char('h' | 'l') => {
-            ui.progress_activity = !ui.progress_activity;
-        }
+        KeyCode::Left | KeyCode::Char('h') => ui.progress_view = ui.progress_view.step(-1),
+        KeyCode::Right | KeyCode::Char('l') => ui.progress_view = ui.progress_view.step(1),
         KeyCode::Char('t') => app.set_screen(Screen::Pomodoro)?,
-        _ if ui.progress_activity || len == 0 => return Ok(false),
+        _ if ui.progress_view == ProgressView::Map => match key.code {
+            KeyCode::Char('j') | KeyCode::Down => app.move_career_step(1),
+            KeyCode::Char('k') | KeyCode::Up => app.move_career_step(-1),
+            KeyCode::Char('g') | KeyCode::Home => app.select_career_edge(false),
+            KeyCode::Char('G') | KeyCode::End => app.select_career_edge(true),
+            KeyCode::Tab | KeyCode::Char(']') => app.move_career(1)?,
+            KeyCode::BackTab | KeyCode::Char('[') => app.move_career(-1)?,
+            KeyCode::Enter => app.open_career_step(false)?,
+            KeyCode::Char('c') => app.open_career_step(true)?,
+            _ => return Ok(false),
+        },
+        _ if ui.progress_view == ProgressView::Activity || len == 0 => return Ok(false),
         KeyCode::Char('j') | KeyCode::Down => ui.progress_index = (ui.progress_index + 1) % len,
         KeyCode::Char('k') | KeyCode::Up => {
             ui.progress_index = (ui.progress_index + len - 1) % len;

@@ -186,6 +186,9 @@ fn stats_screen_shows_daily_goals() {
     app.set_screen(Screen::Progress).unwrap();
     let mut ui = UiState::default();
     let rendered = render(110, 32, &app, &mut ui);
+    assert!(rendered.contains("TU CAMINO"));
+    press(&mut app, &mut ui, KeyCode::Right);
+    let rendered = render(110, 32, &app, &mut ui);
     assert!(rendered.contains("POR TECNOLOGÍA"));
     press(&mut app, &mut ui, KeyCode::Right);
     let rendered = render(110, 32, &app, &mut ui);
@@ -1258,11 +1261,85 @@ fn progress_is_counted_per_technology() {
         js.focus_seconds,
         app.config.pomodoro.focus_minutes as i64 * 60
     );
+    press(&mut app, &mut ui, KeyCode::Right);
     let rendered = render(150, 45, &app, &mut ui);
     assert!(rendered.contains("JavaScript") && rendered.contains("dominio"));
     press(&mut app, &mut ui, KeyCode::Enter);
     assert_eq!(app.screen, Screen::Technology(technology("js")));
     assert_eq!(app.technology.view, TechnologyView::Route);
+}
+
+#[test]
+fn career_maps_lead_to_the_next_lesson() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    app.set_screen(Screen::Progress).unwrap();
+    let rendered = render(150, 60, &app, &mut ui);
+    assert!(rendered.contains("Frontend") && rendered.contains("sigue aquí"));
+    assert!(
+        rendered.contains("fuera de BASIC"),
+        "React no se enseña aquí"
+    );
+
+    // Cambiar de profesión se recuerda en la base de datos.
+    press(&mut app, &mut ui, KeyCode::Char(']'));
+    assert_eq!(app.career_map().career.slug, "backend");
+    let rendered = render(150, 60, &app, &mut ui);
+    assert!(rendered.contains("elige uno"));
+    let saved = crate::infra::catalog::meta(&app.database, "career").unwrap();
+    assert_eq!(saved.as_deref(), Some("backend"));
+    press(&mut app, &mut ui, KeyCode::Char('['));
+
+    // Un paso que BASIC no enseña lo dice y no cambia de pantalla.
+    let place = |app: &App, title: &str| {
+        let map = app.career_map();
+        map.steps
+            .iter()
+            .position(|step| step.spec.title == title)
+            .unwrap()
+    };
+    let go = |app: &mut App, ui: &mut UiState, title: &str| {
+        press(app, ui, KeyCode::Char('g'));
+        for _ in 0..place(app, title) {
+            press(app, ui, KeyCode::Char('j'));
+        }
+    };
+    go(&mut app, &mut ui, "Un framework: React");
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert_eq!(app.screen, Screen::Progress);
+    assert!(app.status.contains("todavía no tiene lecciones"));
+
+    // Enter abre la ruta en su lección; `c`, la propia lección.
+    go(&mut app, &mut ui, "JavaScript moderno");
+    let step = place(&app, "JavaScript moderno");
+    let next = app.career_map().steps[step].next.unwrap();
+    press(&mut app, &mut ui, KeyCode::Enter);
+    assert_eq!(app.screen, Screen::Technology(next.technology));
+    assert_eq!(app.route_selected(next.technology), Some(next));
+    press(&mut app, &mut ui, KeyCode::Esc);
+    assert_eq!(app.screen, Screen::Progress);
+    go(&mut app, &mut ui, "JavaScript: el lenguaje");
+    press(&mut app, &mut ui, KeyCode::Char('c'));
+    assert!(matches!(app.screen, Screen::Study(key) if key.technology == next.technology));
+}
+
+#[test]
+fn career_maps_fit_every_size() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    app.set_screen(Screen::Progress).unwrap();
+    for _ in crate::career::catalog::CAREERS {
+        press(&mut app, &mut ui, KeyCode::Char('G'));
+        let goal: String = app.career_map().career.goal.chars().take(20).collect();
+        for (width, height) in [(60, 16), (80, 24), (110, 32), (170, 50)] {
+            assert!(
+                render(width, height, &app, &mut ui).contains(&goal),
+                "{goal} en {width}x{height}"
+            );
+        }
+        press(&mut app, &mut ui, KeyCode::Tab);
+    }
+    assert_eq!(app.career_map().career.slug, "frontend", "da la vuelta");
 }
 
 #[test]

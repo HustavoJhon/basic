@@ -1,6 +1,7 @@
 //! Una vista por pantalla. Cada vista recibe el área de contenido (sin las
 //! barras superior e inferior) y decide su distribución según el ancho.
 
+mod career;
 mod code_lab;
 pub mod dashboard;
 mod documents;

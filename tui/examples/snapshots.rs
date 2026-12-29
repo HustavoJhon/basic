@@ -123,7 +123,7 @@ fn main() -> anyhow::Result<()> {
         }),
         ("activity", |app, ui| {
             app.set_screen(Screen::Progress).unwrap();
-            ui.progress_activity = true;
+            ui.progress_view = basic::ui::ProgressView::Activity;
         }),
         ("search", |app, _| {
             app.set_screen(Screen::Documents).unwrap();

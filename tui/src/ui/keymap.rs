@@ -8,7 +8,7 @@ use crate::technology::TechnologyId;
 use crate::typing::{Task, Writing};
 
 use super::components::Hint;
-use super::{ExercisePane, LessonPane, UiState};
+use super::{ExercisePane, LessonPane, ProgressView, UiState};
 
 /// Secciones principales, en el orden de los dígitos 1–5.
 pub const SECTIONS: [(Screen, &str); 5] = [
@@ -338,6 +338,19 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             }
             hints
         }
+        Screen::Progress if ui.progress_view == ProgressView::Map => vec![
+            Hint::new("←→", "vista"),
+            Hint::new("[ ]", "profesión"),
+            Hint::new("j/k", "paso"),
+            Hint::new("c", "continuar"),
+            Hint::new("Enter", "abrir su ruta"),
+            Hint::new("t", "pomodoro"),
+        ],
+        Screen::Progress if ui.progress_view == ProgressView::Activity => vec![
+            Hint::new("←→", "vista"),
+            Hint::new("t", "pomodoro"),
+            Hint::new("i", "reindexar"),
+        ],
         Screen::Progress => vec![
             Hint::new("←→", "vista"),
             Hint::new("j/k", "tecnología"),

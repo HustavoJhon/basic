@@ -1,5 +1,6 @@
-//! Progreso: qué se domina de cada tecnología y, en otra pestaña, la
-//! actividad: heatmap anual, evolución semanal, categorías y Code Lab.
+//! Progreso, en tres pestañas: los mapas de carrera ([`super::career`]), qué
+//! se domina de cada tecnología y la actividad: heatmap anual, evolución
+//! semanal, categorías y Code Lab.
 
 use chrono::{Datelike, Duration, Local};
 use ratatui::Frame;
@@ -16,13 +17,13 @@ use crate::domain::format_duration;
 use super::widgets::{
     heat_legend, heatmap, longest_streak, page_header, relative_day, tabs, weekly_seconds,
 };
-use crate::ui::UiState;
 use crate::ui::components::{
     self, Breakpoint, Row, STAT_HEIGHT, Stat, bar_chart, card, card_height, empty_state, fit, list,
     meter, pad, pad_left, progress, stat_row, take_top,
 };
 use crate::ui::logos;
 use crate::ui::theme::{Theme, glyph};
+use crate::ui::{ProgressView, UiState};
 
 pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Theme) {
     let breakpoint = Breakpoint::of(area.width);
@@ -40,10 +41,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     let (tab_area, body) = take_top(body, 2);
     frame.render_widget(
         Paragraph::new(tabs(
-            &[
-                ("Tecnologías", !ui.progress_activity),
-                ("Actividad", ui.progress_activity),
-            ],
+            &ProgressView::ALL.map(|view| (view.label(), view == ui.progress_view)),
             tab_area.width as usize,
             theme,
         )),
@@ -53,11 +51,17 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         },
     );
 
+    if ui.progress_view == ProgressView::Map {
+        super::career::draw(frame, body, app, theme);
+        return;
+    }
+
+    let activity_view = ui.progress_view == ProgressView::Activity;
     let (kpi_area, body) = take_top(
         body,
         // Sin sitio para dos filas y el mapa de actividad, gana el mapa.
         if breakpoint.at_least(Breakpoint::Compact)
-            || !ui.progress_activity
+            || !activity_view
             || body.height < STAT_HEIGHT * 2 + card_height(8)
         {
             STAT_HEIGHT
@@ -66,7 +70,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         },
     );
     kpis(frame, kpi_area, app, theme, breakpoint);
-    if !ui.progress_activity {
+    if !activity_view {
         technologies(frame, body, app, ui, theme);
         return;
     }

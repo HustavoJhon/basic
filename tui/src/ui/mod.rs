@@ -197,6 +197,32 @@ impl Notice {
     }
 }
 
+/// Vista de la sección Progreso.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProgressView {
+    /// Qué aprender para trabajar de algo.
+    Map,
+    Technologies,
+    Activity,
+}
+
+impl ProgressView {
+    pub const ALL: [Self; 3] = [Self::Map, Self::Technologies, Self::Activity];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Map => "Mapas",
+            Self::Technologies => "Tecnologías",
+            Self::Activity => "Actividad",
+        }
+    }
+
+    pub fn step(self, delta: isize) -> Self {
+        let len = Self::ALL.len() as isize;
+        Self::ALL[(self as isize + delta).rem_euclid(len) as usize]
+    }
+}
+
 /// Estado visual que no pertenece a la lógica de la aplicación.
 pub struct UiState {
     pub editor: Option<CodeEditor>,
@@ -221,8 +247,7 @@ pub struct UiState {
     pub reader_max: std::cell::Cell<u16>,
     /// Línea del encabezado al que se ha saltado, calculada al dibujar.
     pub reader_anchor: std::cell::Cell<u16>,
-    /// En Progreso, se ve la actividad en lugar de las tecnologías.
-    pub progress_activity: bool,
+    pub progress_view: ProgressView,
     pub progress_index: usize,
     /// Desplazamiento máximo del contenido de la lección.
     pub lesson_max: std::cell::Cell<usize>,
@@ -254,7 +279,7 @@ impl Default for UiState {
             notice: None,
             reader_max: std::cell::Cell::new(u16::MAX),
             reader_anchor: std::cell::Cell::new(0),
-            progress_activity: false,
+            progress_view: ProgressView::Map,
             progress_index: 0,
             lesson_max: std::cell::Cell::new(usize::MAX),
             problem_max: std::cell::Cell::new(u16::MAX),
