@@ -787,12 +787,15 @@ fn hub_is_a_grid_that_leads_to_documents_and_back() {
         assert!(rendered.contains(name), "falta {name}");
     }
     assert!(ui.hub_columns.get() >= 4);
-    // Con contenido primero: los diez lenguajes de Code Lab y Docker.
-    for _ in 0..10 {
+    // Con contenido primero: los once temas de Code Lab y Docker.
+    for _ in 0..11 {
         press(&mut app, &mut ui, KeyCode::Char('l'));
     }
     assert_eq!(app.hub_selected(), Some(technology("docker")));
     press(&mut app, &mut ui, KeyCode::Char('g'));
+    // El inglés abre la biblioteca; después va JavaScript.
+    assert_eq!(app.hub_selected(), Some(technology("ingles")));
+    press(&mut app, &mut ui, KeyCode::Char('l'));
     press(&mut app, &mut ui, KeyCode::Enter);
     let javascript = Screen::Technology(technology("javascript"));
     assert_eq!(app.screen, javascript);

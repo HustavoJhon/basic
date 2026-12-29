@@ -44,6 +44,17 @@ pub struct Technology {
 /// Registro único, en el orden en que se presenta la biblioteca.
 pub const TECHNOLOGIES: &[Technology] = &[
     Technology {
+        slug: "ingles",
+        name: "Inglés",
+        mark: "EN",
+        description: "El idioma, de cero a nivel intermedio alto: gramática, frases y escritura.",
+        names: &["ingles", "english"],
+        folders: &[],
+        fences: &[],
+        topic: false,
+        home: "learning/ingles",
+    },
+    Technology {
         slug: "javascript",
         name: "JavaScript",
         mark: "JS",

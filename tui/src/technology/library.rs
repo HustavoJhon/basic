@@ -559,6 +559,7 @@ mod tests {
         assert_eq!(
             with_lab,
             [
+                "ingles",
                 "javascript",
                 "typescript",
                 "csharp",

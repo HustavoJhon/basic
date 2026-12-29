@@ -5,6 +5,7 @@
 
 mod cpp;
 mod csharp;
+mod english;
 mod html_css;
 mod java;
 mod javascript;
@@ -18,6 +19,7 @@ use crate::code_lab::domain::Difficulty;
 
 pub use cpp::cpp_catalog;
 pub use csharp::{csharp_catalog, csharp_exercises};
+pub use english::english_catalog;
 pub use html_css::html_css_catalog;
 pub use java::java_catalog;
 pub use javascript::javascript_catalog;
@@ -148,5 +150,6 @@ pub fn all_catalogs() -> Vec<CatalogSeed> {
         sql_catalog(),
         cpp_catalog(),
         linux_catalog(),
+        english_catalog(),
     ]
 }

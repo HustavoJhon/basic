@@ -4,6 +4,7 @@
 //! hace falta para entender una lección siempre va antes. Los identificadores
 //! son estables; para ampliar una ruta se añaden lecciones, no se renombran.
 
+mod english;
 mod javascript;
 mod languages;
 mod tools;
@@ -15,6 +16,7 @@ use crate::technology::TechnologyId;
 /// Módulos de una tecnología en orden de estudio.
 pub fn modules(id: TechnologyId) -> &'static [ModuleSpec] {
     match id.slug() {
+        "ingles" => english::MODULES,
         "javascript" => javascript::MODULES,
         "typescript" => languages::TYPESCRIPT,
         "csharp" => languages::CSHARP,

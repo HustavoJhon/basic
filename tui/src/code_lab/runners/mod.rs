@@ -416,6 +416,11 @@ mod tests {
     fn every_catalog_language_has_its_runner() {
         for catalog in crate::code_lab::catalog::all_catalogs() {
             let code = catalog.language.code;
+            // El inglés no se ejecuta: solo tiene conceptos.
+            if catalog.exercises.is_empty() {
+                assert!(runner_for(code).is_none(), "{code}");
+                continue;
+            }
             assert_eq!(runner_for(code).expect(code).language_code(), code);
         }
         assert!(runner_for("cobol").is_none());

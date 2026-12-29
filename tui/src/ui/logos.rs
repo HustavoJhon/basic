@@ -42,6 +42,24 @@ pub const COMPACT: (u16, u16) = (16, 4);
 
 /// Un dibujo por tecnología, en el orden del registro.
 const ARTS: &[Art] = &[
+    // ingles
+    Art {
+        tint: b'b',
+        rows: &[
+            "..bbbbbbbbbbbbbb..",
+            ".bbbbbbbbbbbbbbbb.",
+            "bbbbbbbbbbbbbbbbbb",
+            "bbbkkkkbbkbbbkbbbb",
+            "bbbkbbbbbkkbbkbbbb",
+            "bbbkkkbbbkbkbkbbbb",
+            "bbbkbbbbbkbbkkbbbb",
+            "bbbkkkkbbkbbbkbbbb",
+            "bbbbbbbbbbbbbbbbbb",
+            ".bbbbbbbbbbbbbbbb.",
+            "...bbbb...........",
+            "...bb.............",
+        ],
+    },
     // javascript
     Art {
         tint: b'y',
