@@ -154,7 +154,7 @@ En los repasos y los cuestionarios los dígitos `1`–`4` califican o responden
 | Todos los documentos | `Tab` categorías ↔ documentos, `/` filtrar |
 | Lector | `[` `]` documento anterior/siguiente, `s` estado, `f` favorito, `e` editor externo, `m` comprendida, `l` su lección, `x` practicar, `a` asociar, `c` seguir (u origen de Code Lab), `d`/`u` media página |
 | Repasar | `1`–`4` calificar, `Enter` leer la nota, `←` `→` notas/conceptos |
-| Code Lab | `←` `→` dificultad, `Tab` lenguaje, `Enter` abrir, `e` su lección, `t` su tecnología |
+| Code Lab | `←` `→` dificultad, `Tab` / `Mayús+Tab` lenguaje, `x` quitar filtros, `Enter` abrir, `e` su lección, `t` su tecnología |
 | Ejercicio | ver abajo |
 | Cuestionario | `1`–`4` responder, `Enter` enviar, `Tab` contenido ↔ cuestionario, `c` su lección |
 | Roadmap | `←` `→` mapas/tecnologías/actividad, `Enter` abrir su ruta, `t` Pomodoro; en Mapas: `[` `]` profesión, `c` continuar el paso |
@@ -205,8 +205,9 @@ vez que se solicite.
 
 ### Práctica en Code Lab
 
-Pulsa `3` para abrir los ejercicios, `←`/`→` para cambiar entre fácil, medio y
-difícil y `Tab` para elegir lenguaje. Desde una lección, `x` muestra solo los suyos,
+Pulsa `3` para abrir los ejercicios. Los dos filtros se combinan y también se eligen
+con un clic: `←`/`→` recorre las dificultades y `Tab`/`Mayús+Tab` los lenguajes. La
+cifra de cada opción dice cuántos ejercicios quedarían; `x` quita los filtros. Desde una lección, `x` muestra solo los suyos,
 ordenados por dificultad. `Enter` abre el ejercicio en un pequeño IDE: enunciado a la
 izquierda (descripción, ejemplos, restricciones, conceptos, pistas y casos de
 prueba), editor con numeración y resaltado a la derecha y panel de salida
