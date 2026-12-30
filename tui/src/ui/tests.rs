@@ -1324,6 +1324,41 @@ fn career_maps_lead_to_the_next_lesson() {
 }
 
 #[test]
+fn a_gauge_never_looks_empty_or_full_too_soon() {
+    let theme = Theme::default();
+    let filled = |ratio: f64| {
+        let spans = components::gauge(ratio, 10, theme.green, &theme);
+        assert_eq!(components::spans_width(&spans), 10, "{ratio}");
+        components::text_width(&spans[0].content)
+    };
+    assert_eq!(filled(0.0), 0);
+    assert_eq!(filled(0.001), 1);
+    assert_eq!(filled(0.5), 5);
+    assert_eq!(filled(0.999), 9);
+    assert_eq!(filled(1.0), 10);
+    assert_eq!(filled(f64::NAN), 0);
+    for width in [0, 1] {
+        let spans = components::gauge(0.5, width, theme.green, &theme);
+        assert_eq!(components::spans_width(&spans), width);
+    }
+}
+
+#[test]
+fn a_tall_terminal_shows_the_whole_map_at_a_glance() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    app.set_screen(Screen::Progress).unwrap();
+    let tall = render(170, 48, &app, &mut ui);
+    for stage in app.career_map().career.stages {
+        // En el resumen y, en mayúsculas, en el camino.
+        assert!(tall.contains(stage.title), "{}", stage.title);
+        assert!(tall.contains(&stage.title.to_uppercase()));
+    }
+    let small = render(80, 24, &app, &mut ui);
+    assert!(!small.contains(app.career_map().career.stages[1].title));
+}
+
+#[test]
 fn career_maps_fit_every_size() {
     let (_temp, mut app) = arrays_fixture();
     let mut ui = UiState::default();

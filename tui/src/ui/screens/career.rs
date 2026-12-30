@@ -1,16 +1,20 @@
 //! Mapas de carrera: un camino vertical por etapas, con el avance de cada
-//! paso y, al lado, para qué sirve y qué lecciones lo forman.
+//! paso y, al lado, para qué sirve y qué lecciones lo forman. Arriba, el
+//! mapa entero de un vistazo.
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
+use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
+use super::widgets::{identity, module_lines};
 use crate::app::App;
 use crate::career::catalog::CAREERS;
 use crate::career::{Map, Need, Step};
 use crate::ui::components::{
-    self, Row, card, fit, justify, list, pad, progress, spans_width, take_bottom, take_top, wrap,
+    self, Row, card, fit, gauge, inset, justify, list, pad, pill, spans_width, take_bottom,
+    take_top, text_width, wrap,
 };
 use crate::ui::logos;
 use crate::ui::theme::{Theme, glyph};
@@ -21,8 +25,15 @@ const SIDE_BY_SIDE: u16 = 96;
 pub fn draw(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let map = app.career_map();
     let selected = app.career_step(&map);
-    let (head, body) = take_top(area, 4);
-    header(frame, head, app, &map, theme);
+    let roomy = area.height >= 28 && area.width >= 72;
+    let (head, body) = take_top(area, if roomy { 10 } else { 4 });
+    let (names, summary) = take_top(head, if roomy { 2 } else { 1 });
+    careers(frame, names, app, &map, theme);
+    if roomy {
+        overview(frame, take_bottom(summary, 1).0, &map, theme);
+    } else {
+        brief(frame, summary, &map, theme);
+    }
     let (left, right) = if area.width >= SIDE_BY_SIDE {
         components::split_columns(body, 56, 3)
     } else {
@@ -35,8 +46,8 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     }
 }
 
-/// Profesiones, qué hace la elegida y cuánto falta.
-fn header(frame: &mut Frame, area: Rect, app: &App, map: &Map, theme: &Theme) {
+/// Profesiones, con la elegida en una placa.
+fn careers(frame: &mut Frame, area: Rect, app: &App, map: &Map, theme: &Theme) {
     let width = area.width as usize;
     let hint = vec![
         Span::styled("[ ] ", theme.key()),
@@ -44,40 +55,49 @@ fn header(frame: &mut Frame, area: Rect, app: &App, map: &Map, theme: &Theme) {
     ];
     let mut names = Vec::new();
     for (index, career) in CAREERS.iter().enumerate() {
-        let chosen = index == app.career_index();
-        names.push(Span::styled(
-            format!(" {} ", career.name),
-            if chosen {
-                theme.accent_bold()
-            } else {
-                theme.muted()
-            },
-        ));
+        names.push(if index == app.career_index() {
+            pill(career.name, theme.bg, theme.primary)
+        } else {
+            Span::styled(format!(" {} ", career.name), theme.muted())
+        });
     }
     if spans_width(&names) + spans_width(&hint) + 1 > width {
         names = vec![
-            Span::styled(format!(" {} ", map.career.name), theme.accent_bold()),
+            pill(map.career.name, theme.bg, theme.primary),
             Span::styled(
-                format!("{}/{}", app.career_index() + 1, CAREERS.len()),
+                format!(" {}/{}", app.career_index() + 1, CAREERS.len()),
                 theme.faint(),
             ),
         ];
     }
-    let (done, total) = map.lessons();
-    let mut bar = progress(
-        done as f64 / total.max(1) as f64,
+    frame.render_widget(Paragraph::new(justify(names, hint, width)), area);
+}
+
+fn percent(ratio: f64) -> String {
+    format!("{}%", (ratio * 100.0).floor())
+}
+
+fn ratio((done, total): (usize, usize)) -> f64 {
+    done as f64 / total.max(1) as f64
+}
+
+/// Resumen de dos filas para terminales pequeñas.
+fn brief(frame: &mut Frame, area: Rect, map: &Map, theme: &Theme) {
+    let width = area.width as usize;
+    let lessons = map.lessons();
+    let mut bar = vec![Span::raw(" ")];
+    bar.extend(gauge(
+        ratio(lessons),
         width.saturating_sub(24).min(30),
         theme.green,
         theme,
-    );
+    ));
     bar.push(Span::styled(
-        format!(" {done}/{total} lecciones"),
+        format!(" {}/{} lecciones", lessons.0, lessons.1),
         theme.text(),
     ));
-    bar.insert(0, Span::raw(" "));
     frame.render_widget(
         Paragraph::new(vec![
-            justify(names, hint, width),
             Line::from(Span::styled(
                 format!(" {}", fit(map.career.summary, width.saturating_sub(1))),
                 theme.text(),
@@ -88,129 +108,258 @@ fn header(frame: &mut Frame, area: Rect, app: &App, map: &Map, theme: &Theme) {
     );
 }
 
+/// El mapa entero de un vistazo: una estación por etapa, unidas por su
+/// avance, y la meta al final.
+fn overview(frame: &mut Frame, area: Rect, map: &Map, theme: &Theme) {
+    components::fill(frame, area, theme.surface());
+    let inner = inset(area, 2, 1);
+    let width = inner.width as usize;
+    let lessons = map.lessons();
+    let finished = lessons.1 > 0 && lessons.0 == lessons.1;
+    let mut lines = vec![
+        justify(
+            vec![Span::styled(map.career.summary, theme.strong())],
+            vec![
+                Span::styled(
+                    format!("{}/{} lecciones  ", lessons.0, lessons.1),
+                    theme.muted(),
+                ),
+                Span::styled(
+                    percent(ratio(lessons)),
+                    theme.fg(theme.green).add_modifier(Modifier::BOLD),
+                ),
+            ],
+            width,
+        ),
+        Line::from(""),
+    ];
+    let count = map.career.stages.len();
+    let current = map.current().map(|step| map.steps[step].stage);
+    // La última columna es la de la meta.
+    let usable = width.saturating_sub(1);
+    let (mut track, mut names, mut steps) = (Vec::new(), Vec::new(), Vec::new());
+    for (stage, spec) in map.career.stages.iter().enumerate() {
+        let segment = usable / count + usize::from(stage < usable % count);
+        let (done, total) = map.stage(stage);
+        let complete = total > 0 && done == total;
+        let here = current == Some(stage);
+        track.push(if complete {
+            Span::styled(glyph::DOT, theme.success())
+        } else if here {
+            Span::styled(glyph::DOT, theme.accent())
+        } else {
+            Span::styled(glyph::RING, theme.faint())
+        });
+        track.extend(gauge(
+            map.stage_ratio(stage),
+            segment - 1,
+            theme.green,
+            theme,
+        ));
+        names.push(Span::styled(
+            pad(&fit(spec.title, segment - 2), segment),
+            if complete {
+                theme.success()
+            } else if here {
+                theme.accent_bold()
+            } else {
+                theme.muted()
+            },
+        ));
+        steps.push(Span::styled(
+            pad(
+                &if total == 0 {
+                    "sin lecciones aún".to_string()
+                } else {
+                    format!("{done}/{total} pasos")
+                },
+                segment,
+            ),
+            theme.faint(),
+        ));
+    }
+    track.push(Span::styled(
+        glyph::STAR,
+        if finished {
+            theme.success()
+        } else {
+            theme.fg(theme.warning)
+        },
+    ));
+    lines.extend([Line::from(track), Line::from(names), Line::from(steps)]);
+    frame.render_widget(Paragraph::new(lines), inner);
+}
+
 fn path(frame: &mut Frame, area: Rect, map: &Map, selected: usize, theme: &Theme) {
     let meta = format!("{} etapas", map.career.stages.len());
     let body = card(frame, area, theme, "Tu camino", &meta, true);
-    let rail = |text: &str| Span::styled(text.to_string(), theme.rule());
-    let current = map.current();
-    let mut rows = Vec::new();
-    let mut selected_row = 0;
-    for (stage, spec) in map.career.stages.iter().enumerate() {
-        let (done, total) = map.stage(stage);
-        if stage > 0 {
-            rows.push(Row::new(vec![rail("┃")]));
-        }
-        let complete = total > 0 && done == total;
-        rows.push(
-            Row::new(vec![
-                Span::styled(
-                    glyph::BRAND,
-                    if complete {
-                        theme.success()
-                    } else {
-                        theme.accent()
-                    },
-                ),
-                Span::styled(
-                    format!(" {} {}", stage + 1, spec.title.to_uppercase()),
-                    theme.section(),
-                ),
-            ])
-            .right(vec![Span::styled(
-                format!("{done}/{total} pasos "),
-                theme.faint(),
-            )]),
-        );
-        let steps: Vec<(usize, &Step)> = map
-            .steps
-            .iter()
-            .enumerate()
-            .filter(|(_, step)| step.stage == stage)
-            .collect();
-        for (place, (index, step)) in steps.iter().enumerate() {
-            let choice = step.spec.need == Need::Choice;
-            let before = place
-                .checked_sub(1)
-                .is_some_and(|it| steps[it].1.spec.need == Need::Choice);
-            let after = steps
-                .get(place + 1)
-                .is_some_and(|(_, next)| next.spec.need == Need::Choice);
-            if choice && !before {
-                rows.push(Row::new(vec![
-                    rail("┣━┓ "),
-                    Span::styled("elige uno", theme.muted()),
-                ]));
+    let height = body.height as usize;
+    let mut plan = Plan::new(map, selected, false, body.width as usize, theme);
+    // Si sobra altura, los pasos respiran.
+    let airy = Plan::new(map, selected, true, body.width as usize, theme);
+    if airy.rows.len() <= height {
+        plan = airy;
+    }
+    // En el último paso se enseña también la meta.
+    if selected + 1 == map.steps.len() && plan.rows.len() > height {
+        let skip = plan.rows.len() - height;
+        plan.rows.drain(..skip);
+        plan.selected = plan.selected.saturating_sub(skip);
+    }
+    list(frame, body, theme, plan.rows, Some(plan.selected), true);
+}
+
+/// Filas del camino y cuál de ellas es el paso elegido.
+struct Plan {
+    rows: Vec<Row>,
+    selected: usize,
+}
+
+impl Plan {
+    fn new(map: &Map, selected: usize, airy: bool, width: usize, theme: &Theme) -> Self {
+        let current = map.current();
+        // El tramo recorrido va en verde; el que falta, apagado.
+        let walked = |index: usize| match current {
+            Some(current) => index <= current,
+            None => map.lessons().1 > 0,
+        };
+        let rail = |text: &str, index: usize| {
+            Span::styled(
+                text.to_string(),
+                if walked(index) {
+                    theme.success()
+                } else {
+                    theme.rule()
+                },
+            )
+        };
+        let mut plan = Self {
+            rows: Vec::new(),
+            selected: 0,
+        };
+        let mut index = 0;
+        for (stage, spec) in map.career.stages.iter().enumerate() {
+            if stage > 0 {
+                plan.rows.push(Row::new(vec![rail("┃", index)]));
             }
-            if *index == selected {
-                selected_row = rows.len();
-            }
-            rows.push(step_row(
-                step,
-                match (choice, after) {
+            plan.rows
+                .push(stage_row(map, stage, spec.title, width, theme));
+            let steps = &map.steps[index..index + spec.steps.len()];
+            for (place, step) in steps.iter().enumerate() {
+                let is_choice = |step: &Step| step.spec.need == Need::Choice;
+                let choice = is_choice(step);
+                let after = steps.get(place + 1).is_some_and(is_choice);
+                if choice && (place == 0 || !is_choice(&steps[place - 1])) {
+                    plan.rows.push(Row::new(vec![
+                        rail("┣━┓ ", index),
+                        Span::styled("elige uno", theme.fg(theme.aqua)),
+                    ]));
+                }
+                if index == selected {
+                    plan.selected = plan.rows.len();
+                }
+                let branch = match (choice, after) {
                     (false, _) if step.spec.need == Need::Optional => "┠╌",
                     (false, _) => "┣━",
                     (true, true) => "┃ ┣━",
                     (true, false) => "┃ ┗━",
-                },
-                current == Some(*index),
-                body.width as usize,
-                theme,
-            ));
+                };
+                plan.rows.push(step_row(
+                    step,
+                    rail(branch, index),
+                    current == Some(index),
+                    width,
+                    theme,
+                ));
+                if airy && place + 1 < steps.len() {
+                    let gap = if choice && after { "┃ ┃" } else { "┃" };
+                    plan.rows.push(Row::new(vec![rail(gap, index + 1)]));
+                }
+                index += 1;
+            }
         }
+        plan.rows.push(Row::new(vec![rail("┃", index)]));
+        let (done, total) = map.lessons();
+        let goal = if total > 0 && done == total {
+            theme.success()
+        } else {
+            theme.fg(theme.warning)
+        };
+        for (index, line) in wrap(map.career.goal, width.saturating_sub(7))
+            .into_iter()
+            .enumerate()
+        {
+            plan.rows.push(Row::new(vec![
+                Span::styled(if index == 0 { glyph::STAR } else { " " }, goal),
+                Span::styled(format!(" {line}"), theme.strong()),
+            ]));
+        }
+        plan
     }
-    rows.push(Row::new(vec![rail("┃")]));
-    let (done, total) = map.lessons();
-    let goal = if total > 0 && done == total {
-        theme.success()
-    } else {
-        theme.fg(theme.warning)
-    };
-    for (index, line) in wrap(map.career.goal, (body.width as usize).saturating_sub(7))
-        .into_iter()
-        .enumerate()
-    {
-        rows.push(Row::new(vec![
-            Span::styled(if index == 0 { glyph::STAR } else { " " }, goal),
-            Span::styled(format!(" {line}"), theme.text()),
-        ]));
-    }
-    // En el último paso se enseña también la meta.
-    if selected + 1 == map.steps.len() && rows.len() > body.height as usize {
-        let skip = rows.len() - body.height as usize;
-        rows.drain(..skip);
-        selected_row = selected_row.saturating_sub(skip);
-    }
-    list(frame, body, theme, rows, Some(selected_row), true);
 }
 
-fn step_row(step: &Step, rail: &str, current: bool, width: usize, theme: &Theme) -> Row {
-    let outside = step.spec.course.is_none();
-    let empty = step.lessons.1 == 0;
-    let badge = if outside || empty {
+/// Cabecera de una etapa: número en una placa, nombre y regla.
+fn stage_row(map: &Map, stage: usize, title: &str, width: usize, theme: &Theme) -> Row {
+    let (done, total) = map.stage(stage);
+    let here = map
+        .current()
+        .is_some_and(|step| map.steps[step].stage == stage);
+    let (fg, bg) = if total > 0 && done == total {
+        (theme.bg, theme.green)
+    } else if here {
+        (theme.bg, theme.primary)
+    } else {
+        (theme.fg, theme.border)
+    };
+    let count = if total == 0 {
+        String::new()
+    } else {
+        format!(" {done}/{total} pasos ")
+    };
+    let title = title.to_uppercase();
+    let rule = width.saturating_sub(text_width(&title) + text_width(&count) + 9);
+    Row::new(vec![
+        pill(&(stage + 1).to_string(), fg, bg),
+        Span::styled(format!(" {title} "), theme.strong()),
+        Span::styled("╌".repeat(rule), theme.rule()),
+    ])
+    .right(vec![Span::styled(count, theme.faint())])
+}
+
+fn step_row(step: &Step, rail: Span<'static>, current: bool, width: usize, theme: &Theme) -> Row {
+    let missing = step.spec.course.is_none() || step.lessons.1 == 0;
+    let badge = if missing {
         Span::styled(glyph::LOCK, theme.faint())
     } else if step.done() {
         Span::styled(glyph::DOT, theme.success())
+    } else if current {
+        Span::styled(glyph::DOT, theme.accent())
     } else if step.started {
-        Span::styled(glyph::HALF, theme.fg(theme.blue))
+        Span::styled(glyph::HALF, theme.info())
     } else {
         Span::styled(glyph::RING, theme.faint())
     };
-    let mut left = vec![
-        Span::styled(rail.to_string(), theme.rule()),
-        badge,
-        Span::raw(" "),
-        Span::styled(
-            step.spec.title,
-            if current {
-                theme.accent_bold()
-            } else if outside || step.spec.need == Need::Optional {
-                theme.muted()
-            } else {
-                theme.text()
-            },
-        ),
-    ];
     let wide = width >= 56;
+    let mut left = vec![rail, badge, Span::raw(" ")];
+    if wide {
+        left.push(match step.spec.technology() {
+            Some(id) if missing => logos::mark(id, theme, true),
+            Some(id) if current || step.started => logos::mark(id, theme, false),
+            Some(id) => logos::mark_soft(id, theme),
+            None => Span::styled("  ·  ", theme.faint().bg(theme.elevated)),
+        });
+        left.push(Span::raw(" "));
+    }
+    left.push(Span::styled(
+        step.spec.title,
+        if current {
+            theme.accent_bold()
+        } else if missing || step.spec.need == Need::Optional {
+            theme.muted()
+        } else {
+            theme.text()
+        },
+    ));
     if current {
         left.push(Span::styled(
             if wide { " ◂ sigue aquí" } else { " ◂" },
@@ -219,9 +368,9 @@ fn step_row(step: &Step, rail: &str, current: bool, width: usize, theme: &Theme)
     } else if step.spec.need == Need::Optional && wide {
         left.push(Span::styled(" opcional", theme.faint()));
     }
-    let right = if outside || empty {
+    let right = if missing {
         vec![Span::styled(
-            if outside {
+            if step.spec.course.is_none() {
                 "fuera de BASIC "
             } else {
                 "sin contenido "
@@ -231,17 +380,29 @@ fn step_row(step: &Step, rail: &str, current: bool, width: usize, theme: &Theme)
     } else {
         let (done, total) = step.lessons;
         let mut right = if wide {
-            progress(step.ratio(), 8, theme.green, theme)
+            gauge(step.ratio(), 10, step_color(step, theme), theme)
         } else {
             Vec::new()
         };
         right.push(Span::styled(
             format!(" {:>5} ", format!("{done}/{total}")),
-            theme.text(),
+            if step.done() {
+                theme.success()
+            } else {
+                theme.text()
+            },
         ));
         right
     };
     Row::new(left).right(right)
+}
+
+/// Verde al terminar; antes, el color de su tecnología.
+fn step_color(step: &Step, theme: &Theme) -> Color {
+    match step.spec.technology() {
+        Some(id) if !step.done() => logos::tint(id, theme),
+        _ => theme.green,
+    }
 }
 
 /// Para qué sirve el paso y qué lecciones lo forman.
@@ -253,90 +414,103 @@ fn detail(frame: &mut Frame, area: Rect, app: &App, step: &Step, theme: &Theme) 
         Need::Optional => "opcional",
     };
     let body = card(frame, area, theme, step.spec.title, meta, false);
-    let width = body.width as usize;
-    let height = body.height as usize;
-    let mut lines: Vec<Line> = wrap(step.spec.why, width)
-        .into_iter()
-        .map(|line| Line::from(Span::styled(line, theme.text())))
-        .collect();
-    let Some(id) = step.spec.technology() else {
-        lines.push(Line::from(""));
-        lines.extend(
-            wrap(
-                "BASIC todavía no tiene lecciones de este paso. Apréndelo por tu cuenta y guarda aquí tus notas con «n». No cuenta en el avance del mapa.",
-                width,
-            )
+    let paragraph = |text: &str, width: usize, style: Style| -> Vec<Line<'static>> {
+        wrap(text, width)
             .into_iter()
-            .map(|line| Line::from(Span::styled(line, theme.muted()))),
-        );
-        frame.render_widget(Paragraph::new(lines), body);
-        return;
+            .map(|line| Line::from(Span::styled(line, style)))
+            .collect()
     };
-    let mut next = vec![logos::mark(id, theme, false), Span::raw(" ")];
-    match step.next {
-        Some(key) => {
-            next.push(Span::styled("sigue ", theme.muted()));
-            next.push(Span::styled(
-                fit(
-                    &format!("{} {}", key.number(), key.spec().title),
-                    width.saturating_sub(12),
-                ),
-                theme.strong(),
-            ));
-        }
-        None if step.done() => next.push(Span::styled("paso terminado", theme.success())),
-        None => next.push(Span::styled("sin lecciones todavía", theme.faint())),
-    }
-    if lines.len() + 2 <= height {
+    let width = body.width as usize;
+    let Some((id, route)) = step
+        .spec
+        .technology()
+        .and_then(|id| Some((id, app.route(id)?)))
+    else {
+        let mut lines = paragraph(step.spec.why, width, theme.text());
         lines.push(Line::from(""));
-    }
-    lines.truncate(height.saturating_sub(1));
-    lines.push(Line::from(next));
-
-    let Some(route) = app.route(id) else {
+        lines.extend(paragraph(
+            "BASIC todavía no tiene lecciones de este paso. Apréndelo por tu cuenta y guarda aquí tus notas con «n». No cuenta en el avance del mapa.",
+            width,
+            theme.muted(),
+        ));
         frame.render_widget(Paragraph::new(lines), body);
         return;
     };
+    let mut rest = identity(frame, body, theme, id, |width| {
+        paragraph(step.spec.why, width, theme.text())
+    });
+    if rest.height >= 4 {
+        rest = take_top(rest, 1).1;
+    }
+    let (action, rest) = take_top(rest, 1);
+    next_lesson(frame, action, step, theme);
+
     let modules: Vec<_> = step
         .spec
         .modules(route)
         .filter(|module| module.progress().1 > 0)
         .collect();
-    let room = height.saturating_sub(lines.len() + 2);
-    if room >= 2 {
-        lines.push(Line::from(""));
-        lines.push(Line::from(Span::styled("QUÉ INCLUYE", theme.section())));
-        let shown = if modules.len() > room {
-            room - 1
-        } else {
-            modules.len()
-        };
-        let name = width.saturating_sub(18).min(34);
-        for module in &modules[..shown] {
-            let (done, total) = module.progress();
-            let mut spans = vec![Span::styled(
-                pad(&fit(module.spec.title, name), name + 1),
-                if done == total {
-                    theme.text()
-                } else {
-                    theme.muted()
-                },
-            )];
-            spans.extend(progress(
-                done as f64 / total as f64,
-                width.saturating_sub(name + 8).min(12),
-                theme.green,
-                theme,
-            ));
-            spans.push(Span::styled(format!(" {done}/{total}"), theme.faint()));
-            lines.push(Line::from(spans));
-        }
-        if shown < modules.len() {
-            lines.push(Line::from(Span::styled(
-                format!("y {} módulos más", modules.len() - shown),
-                theme.faint(),
-            )));
-        }
+    if rest.height < 4 || modules.is_empty() {
+        return;
     }
-    frame.render_widget(Paragraph::new(lines), body);
+    let (_, rest) = take_top(rest, 1);
+    let (title, rest) = take_top(rest, 1);
+    frame.render_widget(
+        Paragraph::new(justify(
+            vec![Span::styled("QUÉ INCLUYE", theme.section())],
+            vec![Span::styled(
+                format!(
+                    "{}/{} lecciones · {}",
+                    step.lessons.0,
+                    step.lessons.1,
+                    percent(step.ratio())
+                ),
+                theme.faint(),
+            )],
+            width,
+        )),
+        title,
+    );
+    frame.render_widget(
+        Paragraph::new(module_lines(
+            &modules,
+            width,
+            rest.height as usize,
+            logos::tint(id, theme),
+            theme,
+        )),
+        rest,
+    );
+}
+
+/// Franja con la lección que toca y la tecla que la abre.
+fn next_lesson(frame: &mut Frame, area: Rect, step: &Step, theme: &Theme) {
+    let (left, right) = match step.next {
+        Some(key) => (
+            vec![
+                Span::styled(format!(" {} ", glyph::PLAY), theme.accent()),
+                Span::styled("sigue ", theme.muted()),
+                Span::styled(
+                    format!("{} {}", key.number(), key.spec().title),
+                    theme.strong(),
+                ),
+            ],
+            vec![pill("c", theme.bg, theme.primary)],
+        ),
+        None if step.done() => (
+            vec![Span::styled(
+                format!(" {} paso terminado", glyph::CHECK),
+                theme.success(),
+            )],
+            Vec::new(),
+        ),
+        None => (
+            vec![Span::styled(" sin lecciones todavía", theme.faint())],
+            Vec::new(),
+        ),
+    };
+    frame.render_widget(
+        Paragraph::new(justify(left, right, area.width as usize)).style(theme.elevated()),
+        area,
+    );
 }

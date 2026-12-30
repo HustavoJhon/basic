@@ -126,6 +126,17 @@ impl Map {
             })
     }
 
+    /// Parte de las lecciones de una etapa que ya está hecha, de 0 a 1.
+    pub fn stage_ratio(&self, stage: usize) -> f64 {
+        let (done, total) = self
+            .counted()
+            .filter(|step| step.stage == stage)
+            .fold((0, 0), |sum, step| {
+                (sum.0 + step.lessons.0, sum.1 + step.lessons.1)
+            });
+        done as f64 / total.max(1) as f64
+    }
+
     /// Paso por el que seguir: el primero que cuenta y no está terminado.
     pub fn current(&self) -> Option<usize> {
         self.steps
