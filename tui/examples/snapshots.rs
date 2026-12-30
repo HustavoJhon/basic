@@ -121,6 +121,22 @@ fn main() -> anyhow::Result<()> {
             app.open_study(lesson("js/dom")).unwrap();
             app.pick_document_for(lesson("js/dom"));
         }),
+        ("map-backend", |app, _| {
+            app.set_screen(Screen::Progress).unwrap();
+            while app.career_map().career.slug != "backend" {
+                app.move_career(1).unwrap();
+            }
+        }),
+        ("map-frontend", |app, _| {
+            app.set_screen(Screen::Progress).unwrap();
+            while app.career_map().career.slug != "frontend" {
+                app.move_career(1).unwrap();
+            }
+        }),
+        ("technologies", |app, ui| {
+            app.set_screen(Screen::Progress).unwrap();
+            ui.progress_view = basic::ui::ProgressView::Technologies;
+        }),
         ("activity", |app, ui| {
             app.set_screen(Screen::Progress).unwrap();
             ui.progress_view = basic::ui::ProgressView::Activity;
@@ -380,6 +396,21 @@ fn seed_demo(path: &std::path::Path) -> anyhow::Result<()> {
          FROM documents WHERE is_stub = 0 AND missing_at IS NULL
          ORDER BY word_count DESC LIMIT 6",
         [now],
+    )?;
+    // Rutas a medias: HTML entera y el principio de otras.
+    connection.execute_batch(
+        "INSERT OR REPLACE INTO learning_state
+         (document_id, status, last_opened_at, interval_days, updated_at)
+         SELECT id, 'learned', 0, 3, 0 FROM documents
+         WHERE is_stub = 0 AND missing_at IS NULL
+           AND (path LIKE '%html%' OR path LIKE '%linux%' OR path LIKE '%javascript%');
+         INSERT OR REPLACE INTO code_lab_lesson_progress (lesson_id, status, updated_at)
+         SELECT l.id, 'completed', 0
+         FROM code_lab_lessons l JOIN code_lab_paths p ON p.id = l.path_id
+         WHERE p.language IN ('linux', 'cpp') AND l.order_index < 7;
+         INSERT OR REPLACE INTO code_lab_exercise_progress (exercise_id, status, updated_at)
+         SELECT id, 'solved', 0 FROM code_lab_exercises
+         WHERE language IN ('html', 'web', 'html-css', 'css') OR (language IN ('linux', 'javascript') AND level = 1);",
     )?;
     for index in 0..6i64 {
         let started = now - 3600 * (index + 1);
