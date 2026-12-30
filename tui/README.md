@@ -5,7 +5,7 @@ Sistema personal de conocimiento y aprendizaje para la terminal.
 Markdown es la fuente de verdad; SQLite es índice y estado complementario.
 Las notas existentes nunca se reescriben automáticamente.
 
-> Estado: **F2–F34 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
+> Estado: **F2–F35 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
 > rutas de aprendizaje por tecnología, búsqueda, visor Markdown, creación de notas,
 > Pomodoro, progreso con heatmap y repaso tipo SM-2. Code Lab añade el editor TUI
 > reutilizable, los runners de JavaScript, TypeScript, Python, C#, C++, Rust, Java, HTML/CSS,
@@ -520,6 +520,7 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F32 | Inglés (85 lecciones), con vocabulario, lecturas, cuestionarios y frases para copiar y traducir |
 | F33 | Mapas de carrera en Roadmap: qué aprender para cada profesión |
 | F34 | Ratón: clic y rueda en toda la aplicación |
+| F35 | Aprender con ficha de la tecnología y 83 lecciones nuevas en ocho tecnologías |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).
