@@ -146,7 +146,7 @@ En los repasos y los cuestionarios los dígitos `1`–`4` califican o responden
 
 | Pantalla | Teclas propias |
 |---|---|
-| Inicio | `Enter` continúa una ruta, un ejercicio o una nota |
+| Inicio | `j` `k` elige qué continuar y la tarjeta principal lo cuenta; `Enter` lo abre |
 | Aprender | flechas mover, `Enter` entrar, `/` buscar, `o` orden, `f` favorita, `c` continuar, `x` practicar, `a` todos los documentos, `z` lección al azar |
 | Tecnología | `←` `→` ruta/material, `Enter` abrir, `Tab` módulo, `c` continuar, `x` practicar, `F` fijar |
 | Lección | `c` siguiente paso, `m` comprendida, `x` practicar, `r` repasar, `a` asociar documento, `[` `]` lección anterior/siguiente |
