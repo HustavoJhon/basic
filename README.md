@@ -13,6 +13,8 @@
 [![stars](https://img.shields.io/github/stars/hustavojhon/basic?style=for-the-badge&logo=github&label=Stars&color=F5C518)](https://github.com/hustavojhon/basic/stargazers)
 [![CI](https://img.shields.io/github/actions/workflow/status/hustavojhon/basic/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/hustavojhon/basic/actions/workflows/ci.yml)
 
+<img src="./assets/demo/inicio.gif" alt="Recorrido por las cinco pantallas de BASIC: Inicio, Aprender, Code Lab, Roadmap y Teclado" width="900" />
+
 </div>
 
 ---
@@ -20,6 +22,7 @@
 ## Tabla de contenidos
 
 - [Acerca del proyecto](#acerca-del-proyecto)
+- [Demostración](#demostración)
 - [Inicio rápido](#inicio-rápido)
 - [Qué incluye](#qué-incluye)
 - [Estructura](#estructura)
@@ -49,6 +52,36 @@ nota existente y la base de datos puede reconstruirse escaneando el vault.
 
 ---
 
+## Demostración
+
+Las grabaciones usan dos semanas de actividad de ejemplo, no datos reales.
+
+### Aprender
+
+Rutas ordenadas por tecnología. Cada lección enlaza su explicación y sus ejercicios.
+
+<img src="./assets/demo/aprender.gif" alt="Elegir una tecnología, buscar SQL, recorrer su ruta y abrir una lección" width="900" />
+
+### Code Lab
+
+Filtrar por lenguaje y dificultad, escribir la solución y ejecutar los casos de prueba.
+
+<img src="./assets/demo/codelab.gif" alt="Filtrar ejercicios de SQL, escribir una consulta con CASE y superar los casos de prueba" width="900" />
+
+### Roadmap
+
+Qué aprender para cada profesión, el dominio por tecnología y la actividad del año.
+
+<img src="./assets/demo/roadmap.gif" alt="Mapas de carrera, progreso por tecnología y mapa de actividad" width="900" />
+
+### Teclado
+
+Mecanografía con teclado en pantalla, ritmo por tramos y teclas débiles. La sesión está acelerada.
+
+<img src="./assets/demo/teclado.gif" alt="Sesión de mecanografía de 25 palabras y su resultado" width="900" />
+
+---
+
 ## Inicio rápido
 
 ```bash
@@ -67,7 +100,7 @@ interfaz: `basic doctor --strict`.
 
 ## Qué incluye
 
-### BASIC TUI (F2–F33)
+### BASIC TUI (F2–F36)
 
 - Interfaz Ratatui minimalista con tema Gruvbox Dark:
   barra de secciones, barra de estado contextual, búsqueda global, menú de acciones y
