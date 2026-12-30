@@ -22,6 +22,7 @@ use crate::ui::components::{
     text_width,
 };
 use crate::ui::logos::{self, Size};
+use crate::ui::mouse::{self, Click};
 use crate::ui::theme::{Theme, glyph};
 
 /// Medidas de una ficha según el tamaño del logotipo.
@@ -195,6 +196,7 @@ fn grid(
                     let width = width + u16::from((index as u16) < extra);
                     let cell = Rect::new(x, y, width, tile.height);
                     x = cell.right() + GAP;
+                    mouse::on(cell, Click::Technology(*id));
                     if let Some(shelf) = app.shelf(*id) {
                         card(
                             frame,

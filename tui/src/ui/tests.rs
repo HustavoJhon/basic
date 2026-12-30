@@ -1,8 +1,10 @@
 //! Pruebas de la interfaz: render en buffer y atajos.
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use ratatui::crossterm::event::{
+    KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
+};
 use tempfile::TempDir;
 
-use super::input::handle_key;
+use super::input::{handle_key, handle_mouse};
 use super::*;
 use crate::app::explorer::TechnologyView;
 use crate::app::{QuickTarget, Screen};
@@ -1394,4 +1396,261 @@ fn lessons_are_found_from_anywhere() {
     }
     press(&mut app, &mut ui, KeyCode::Enter);
     assert_eq!(app.screen, Screen::Study(lesson("js/arreglos")));
+}
+
+fn mouse_event(app: &mut App, ui: &mut UiState, kind: MouseEventKind, (column, row): (u16, u16)) {
+    let event = MouseEvent {
+        kind,
+        column,
+        row,
+        modifiers: KeyModifiers::NONE,
+    };
+    handle_mouse(app, ui, event).unwrap();
+}
+
+/// Celda donde empieza el primer `text` de la pantalla.
+fn cell_of(app: &App, ui: &mut UiState, size: (u16, u16), text: &str) -> (u16, u16) {
+    let rendered = render(size.0, size.1, app, ui);
+    rendered
+        .lines()
+        .enumerate()
+        .find_map(|(row, line)| {
+            let start = line.find(text)?;
+            Some((components::text_width(&line[..start]) as u16, row as u16))
+        })
+        .unwrap_or_else(|| panic!("«{text}» no está en pantalla:\n{rendered}"))
+}
+
+const SCREEN: (u16, u16) = (170, 48);
+
+fn click_on(app: &mut App, ui: &mut UiState, text: &str) {
+    let cell = cell_of(app, ui, SCREEN, text);
+    mouse_event(app, ui, MouseEventKind::Down(MouseButton::Left), cell);
+}
+
+#[test]
+fn sections_and_hints_can_be_clicked() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    for (label, screen) in [
+        ("4 Roadmap", Screen::Progress),
+        ("5 Teclado", Screen::Typing),
+        ("3 Code Lab", Screen::CodeLab),
+        ("2 Aprender", Screen::Learn),
+        ("basic", Screen::Dashboard),
+    ] {
+        click_on(&mut app, &mut ui, label);
+        assert_eq!(app.screen, screen, "{label}");
+    }
+    click_on(&mut app, &mut ui, "? ayuda");
+    assert!(app.help_visible);
+    // Fuera de una ventana, el clic la cierra y no llega a lo de debajo.
+    click_on(&mut app, &mut ui, "4 Roadmap");
+    assert!(!app.help_visible);
+    assert_eq!(app.screen, Screen::Dashboard);
+
+    click_on(&mut app, &mut ui, "Espacio acciones");
+    click_on(&mut app, &mut ui, "repasos pendientes");
+    assert_eq!(app.screen, Screen::Review);
+    let anywhere = (1, 1);
+    mouse_event(
+        &mut app,
+        &mut ui,
+        MouseEventKind::Down(MouseButton::Right),
+        anywhere,
+    );
+    assert_eq!(app.screen, Screen::Dashboard);
+
+    // Durante la mecanografía, salir por la barra cierra la sesión.
+    click_on(&mut app, &mut ui, "5 Teclado");
+    click_on(&mut app, &mut ui, "Enter empezar");
+    assert!(app.typing_active());
+    click_on(&mut app, &mut ui, "4 Roadmap");
+    assert_eq!(app.screen, Screen::Progress);
+}
+
+#[test]
+fn the_roadmap_can_be_clicked() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    app.set_screen(Screen::Progress).unwrap();
+    let step = |app: &App| {
+        let map = app.career_map();
+        map.steps[app.career_step(&map)].spec.title
+    };
+
+    click_on(&mut app, &mut ui, "DevOps");
+    assert_eq!(app.career_map().career.slug, "devops");
+    click_on(&mut app, &mut ui, "Frontend");
+    assert_eq!(app.career_map().career.slug, "frontend");
+
+    // Una estación del resumen lleva a su primer paso.
+    click_on(&mut app, &mut ui, "Nivel profesional");
+    assert_eq!(step(&app), "CSS avanzado");
+    // Los títulos de etapa no se eligen.
+    click_on(&mut app, &mut ui, "PROGRAMAR");
+    assert_eq!(step(&app), "CSS avanzado");
+    // El primer clic elige; el segundo, abre.
+    click_on(&mut app, &mut ui, "JavaScript moderno");
+    assert_eq!(step(&app), "JavaScript moderno");
+    assert_eq!(app.screen, Screen::Progress);
+    let lesson = app.career_map().steps[5].next;
+    click_on(&mut app, &mut ui, "JavaScript moderno");
+    assert!(matches!(app.screen, Screen::Technology(_)), "{lesson:?}");
+    press(&mut app, &mut ui, KeyCode::Esc);
+    click_on(&mut app, &mut ui, "sigue 0");
+    assert!(matches!(app.screen, Screen::Study(_)));
+    press(&mut app, &mut ui, KeyCode::Esc);
+
+    click_on(&mut app, &mut ui, "Actividad");
+    assert_eq!(ui.progress_view, ProgressView::Activity);
+    click_on(&mut app, &mut ui, "Mapas");
+    assert_eq!(ui.progress_view, ProgressView::Map);
+}
+
+#[test]
+fn lists_and_cards_open_with_a_second_click() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    app.set_screen(Screen::Learn).unwrap();
+    let js = technology("js");
+    app.hub.selected = app
+        .library
+        .shelves
+        .iter()
+        .map(|s| s.id)
+        .find(|id| *id != js);
+    click_on(&mut app, &mut ui, "JavaScript");
+    assert_eq!((app.screen, app.hub_selected()), (Screen::Learn, Some(js)));
+    click_on(&mut app, &mut ui, "JavaScript");
+    assert_eq!(app.screen, Screen::Technology(js));
+
+    // Un documento de la lista, aunque el foco esté en las categorías.
+    app.set_screen(Screen::Documents).unwrap();
+    ui.explore_sidebar = true;
+    let last = app.documents.last().unwrap().title.clone();
+    let row = cell_of(&app, &mut ui, SCREEN, "DOCUMENTOS ─");
+    let row = (row.0, row.1 + app.documents.len() as u16);
+    mouse_event(
+        &mut app,
+        &mut ui,
+        MouseEventKind::Down(MouseButton::Left),
+        row,
+    );
+    assert!(!ui.explore_sidebar);
+    assert_eq!(app.documents[app.selected].title, last);
+    render(SCREEN.0, SCREEN.1, &app, &mut ui);
+    mouse_event(
+        &mut app,
+        &mut ui,
+        MouseEventKind::Down(MouseButton::Left),
+        row,
+    );
+    assert_eq!(app.screen, Screen::Reader);
+    assert_eq!(app.reader.as_ref().unwrap().document.title, last);
+}
+
+#[test]
+fn a_clicked_row_stays_under_the_pointer() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    app.set_screen(Screen::Progress).unwrap();
+    let size = (80, 24);
+    let left = MouseEventKind::Down(MouseButton::Left);
+    let row = |app: &App, ui: &mut UiState, y: u16| {
+        let rendered = render(size.0, size.1, app, ui);
+        let line = rendered.lines().nth(y as usize).unwrap();
+        // Sin la marca de la fila elegida.
+        line.chars().skip(8).take(30).collect::<String>()
+    };
+    let start = cell_of(&app, &mut ui, size, "TU CAMINO");
+    let mut chosen = 0;
+    for y in start.1 + 1..size.1 - 2 {
+        super::mouse::unpin();
+        app.select_career_edge(false);
+        let before = row(&app, &mut ui, y);
+        mouse_event(&mut app, &mut ui, left, (start.0 + 4, y));
+        if app.career_step(&app.career_map()) == 0 {
+            // Un título, o la fila que ya estaba elegida y se abre.
+            if app.screen != Screen::Progress {
+                press(&mut app, &mut ui, KeyCode::Esc);
+            }
+            continue;
+        }
+        chosen += 1;
+        assert_eq!(row(&app, &mut ui, y), before);
+        mouse_event(&mut app, &mut ui, left, (start.0 + 4, y));
+        assert!(matches!(app.screen, Screen::Technology(_)), "{before}");
+        press(&mut app, &mut ui, KeyCode::Esc);
+    }
+    assert!(chosen >= 3, "{chosen}");
+}
+
+#[test]
+fn the_wheel_stops_at_both_ends() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    app.set_screen(Screen::Progress).unwrap();
+    let last = app.career_map().steps.len() - 1;
+    for (kind, end) in [
+        (MouseEventKind::ScrollDown, last),
+        (MouseEventKind::ScrollUp, 0),
+    ] {
+        for size in [SCREEN, (80, 24)] {
+            for _ in 0..=last + 2 {
+                let cell = cell_of(&app, &mut ui, size, "TU CAMINO");
+                mouse_event(&mut app, &mut ui, kind, (cell.0 + 4, cell.1 + 3));
+            }
+            assert_eq!(app.career_step(&app.career_map()), end, "{size:?}");
+        }
+    }
+}
+
+#[test]
+fn the_exercise_panes_follow_the_pointer() {
+    let (_temp, mut app) = fixture();
+    app.open_code_lab_screen().unwrap();
+    app.open_selected_exercise().unwrap();
+    let mut ui = UiState::default();
+    click_on(&mut app, &mut ui, "ENUNCIADO");
+    assert_eq!(
+        (ui.exercise_pane, ui.editing),
+        (ExercisePane::Problem, false)
+    );
+    // Bajo el título del editor empieza el código.
+    let (x, y) = cell_of(&app, &mut ui, SCREEN, "Ln ");
+    let cell = (x, y + 1);
+    mouse_event(
+        &mut app,
+        &mut ui,
+        MouseEventKind::Down(MouseButton::Left),
+        cell,
+    );
+    assert_eq!((ui.exercise_pane, ui.editing), (ExercisePane::Editor, true));
+    assert_eq!(ui.editor.as_ref().unwrap().cursor_position().0, 1);
+    let open = ui.output_expanded;
+    let code = ui.editor.as_ref().unwrap().code();
+    click_on(
+        &mut app,
+        &mut ui,
+        if open { "o contraer" } else { "o expandir" },
+    );
+    assert_ne!(ui.output_expanded, open);
+    assert_eq!(ui.editor.as_ref().unwrap().code(), code, "no escribe");
+}
+
+#[test]
+fn quiz_answers_can_be_clicked() {
+    let (_temp, mut app) = fixture();
+    app.refresh_code_lab().unwrap();
+    let id = crate::code_lab::app::CodeLabService::new(&mut app.database)
+        .lessons()
+        .unwrap()[0]
+        .id;
+    app.open_lesson(id).unwrap();
+    let mut ui = UiState::default();
+    click_on(&mut app, &mut ui, &format!("    2 {}", theme::glyph::RING));
+    assert_eq!(app.code_lab.lesson.as_ref().unwrap().answers[0], Some(1));
+    click_on(&mut app, &mut ui, " 2. ");
+    assert_eq!(app.code_lab.lesson.as_ref().unwrap().question, 1);
 }

@@ -2,6 +2,7 @@
 //! La cabecera resume el progreso del tema, los conceptos y el estado.
 
 use ratatui::Frame;
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -17,6 +18,7 @@ use crate::ui::components::{
     take_bottom, take_top, wrap,
 };
 use crate::ui::markdown;
+use crate::ui::mouse::{self, Click};
 use crate::ui::theme::{Theme, glyph};
 use crate::ui::{LessonPane, UiState};
 
@@ -100,6 +102,8 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     };
 
     // Contenido.
+    mouse::on(content_area, Click::LessonPane(LessonPane::Content));
+    mouse::on(quiz_area, Click::LessonPane(LessonPane::Quiz));
     let content_focused = ui.lesson_pane == LessonPane::Content;
     let content_body = card(
         frame,
@@ -153,6 +157,14 @@ fn quiz(
     let (body, footer) = take_bottom(body, footer_height);
     let width = body.width as usize;
     let mut lines: Vec<Line<'static>> = Vec::new();
+    let point = |row: usize, click: Click| {
+        let line = Rect {
+            y: body.y.saturating_add(row as u16),
+            height: 1,
+            ..body
+        };
+        mouse::on(line.intersection(body), click);
+    };
 
     if questions.is_empty() {
         lines.push(Line::from(Span::styled(
@@ -208,6 +220,7 @@ fn quiz(
                 ),
             ];
             spans.extend(inline_code(&text, &mut in_code, prompt_style, theme));
+            point(lines.len(), Click::Question(index));
             lines.push(Line::from(spans));
         }
         if !active {
@@ -258,6 +271,11 @@ fn quiz(
                     ),
                 ];
                 spans.extend(inline_code(&text, &mut in_code, text_style, theme));
+                let digit = KeyCode::Char((b'1' + option_index as u8) as char);
+                point(
+                    lines.len(),
+                    Click::Press(KeyEvent::new(digit, KeyModifiers::NONE), 1),
+                );
                 lines.push(Line::from(spans));
             }
         }

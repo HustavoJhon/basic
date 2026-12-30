@@ -3,6 +3,7 @@
 //! como pestañas y solo se ve el que tiene el foco.
 
 use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -18,6 +19,7 @@ use crate::ui::components::{
     take_top, text_width, wrap,
 };
 use crate::ui::markdown;
+use crate::ui::mouse::{self, Click};
 use crate::ui::theme::{Theme, glyph};
 use crate::ui::{ExercisePane, UiState};
 
@@ -161,13 +163,15 @@ fn draw_header(
     );
 }
 
+const PANES: [(ExercisePane, &str); 3] = [
+    (ExercisePane::Problem, "Enunciado"),
+    (ExercisePane::Editor, "Código"),
+    (ExercisePane::Output, "Salida"),
+];
+
 fn pane_tabs(frame: &mut Frame, area: Rect, ui: &UiState, theme: &Theme) {
     let mut spans = Vec::new();
-    for (pane, label) in [
-        (ExercisePane::Problem, "Enunciado"),
-        (ExercisePane::Editor, "Código"),
-        (ExercisePane::Output, "Salida"),
-    ] {
+    for (pane, label) in PANES {
         let active = ui.exercise_pane == pane;
         spans.push(Span::styled(
             format!(" {label} "),
@@ -190,6 +194,9 @@ fn pane_tabs(frame: &mut Frame, area: Rect, ui: &UiState, theme: &Theme) {
         )),
         area,
     );
+    for (pane, label) in PANES {
+        mouse::text(frame, area, &format!(" {label} "), Click::Pane(pane));
+    }
 }
 
 // ── Enunciado ───────────────────────────────────────────────────────────
@@ -203,6 +210,7 @@ fn problem(
     theme: &Theme,
 ) {
     let focused = ui.exercise_pane == ExercisePane::Problem && !ui.editing;
+    mouse::on(area, Click::Pane(ExercisePane::Problem));
     let area = card(frame, area, theme, "Enunciado", "", focused);
     let lines = problem_lines(app, &workspace.exercise, ui, theme, area.width, focused);
     let scrollable = lines.len() > area.height as usize;
@@ -443,6 +451,8 @@ fn editor(
         theme.faint(),
     )];
     let body = panel(frame, area, theme, left, right, focused);
+    mouse::on(area, Click::Pane(ExercisePane::Editor));
+    mouse::on(body, Click::Code);
     code_editor.render(frame, body, focused, ui.editing && focused);
 }
 
@@ -466,6 +476,11 @@ fn output(
         "o expandir"
     };
     let body = card(frame, area, theme, "Salida", toggle, focused);
+    mouse::on(area, Click::Pane(ExercisePane::Output));
+    // F6 vale también mientras se edita, cuando la «o» es texto.
+    if let Some(found) = mouse::find(frame, Rect { height: 1, ..area }, toggle) {
+        mouse::press(found, KeyCode::F(6));
+    }
     let width = body.width as usize;
 
     let mut lines: Vec<Line<'static>> = Vec::new();

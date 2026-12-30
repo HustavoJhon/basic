@@ -2,6 +2,7 @@
 //! la calificación siempre visible. Notas y conceptos comparten diseño.
 
 use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -18,6 +19,7 @@ use crate::ui::components::{
     self, Breakpoint, Row, card, card_height, empty_state, fit, list, split_columns, take_bottom,
     take_top, wrap,
 };
+use crate::ui::mouse;
 use crate::ui::theme::{Theme, glyph};
 
 pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &Theme) {
@@ -62,16 +64,11 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
     let on_concepts = app.screen == Screen::ConceptReview;
     let notes_label = format!("Notas {notes}");
     let concepts_label = format!("Conceptos {concepts}");
-    frame.render_widget(
-        Paragraph::new(tabs(
-            &[(&notes_label, !on_concepts), (&concepts_label, on_concepts)],
-            tab_area.width as usize,
-            theme,
-        )),
-        Rect {
-            height: 1,
-            ..tab_area
-        },
+    tabs(
+        frame,
+        tab_area,
+        &[(&notes_label, !on_concepts), (&concepts_label, on_concepts)],
+        theme,
     );
 
     let wide = Breakpoint::of(area.width).at_least(Breakpoint::Compact);
@@ -141,6 +138,14 @@ fn ratings(frame: &mut Frame, area: Rect, theme: &Theme) {
             components::pad(&format!(" {}", rating.label()), slot.saturating_sub(3)),
             Style::default().fg(*color).add_modifier(Modifier::BOLD),
         ));
+        mouse::press(
+            Rect {
+                x: rest.x + (slot * index) as u16,
+                width: slot as u16,
+                ..rest
+            },
+            KeyCode::Char((b'1' + index as u8) as char),
+        );
         bottom.push(Span::styled(
             components::pad(&format!("    {effect}"), slot),
             theme.faint(),

@@ -45,16 +45,11 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     )];
     let body = page_header(frame, area, theme, "Roadmap", subtitle, Vec::new());
     let (tab_area, body) = take_top(body, 2);
-    frame.render_widget(
-        Paragraph::new(tabs(
-            &ProgressView::ALL.map(|view| (view.label(), view == ui.progress_view)),
-            tab_area.width as usize,
-            theme,
-        )),
-        Rect {
-            height: 1,
-            ..tab_area
-        },
+    tabs(
+        frame,
+        tab_area,
+        &ProgressView::ALL.map(|view| (view.label(), view == ui.progress_view)),
+        theme,
     );
 
     if ui.progress_view == ProgressView::Map {

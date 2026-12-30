@@ -1,11 +1,13 @@
-//! Traducción de teclas a acciones. El orden de prioridad es:
+//! Traducción de teclas y clics a acciones. El orden de prioridad es:
 //! confirmaciones → búsqueda global → menú de acciones → ayuda → ventana de
 //! nota → selector de lección → filtro → texto de mecanografía → pantalla
 //! actual → atajos globales.
 
 use std::time::Instant;
 
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::crossterm::event::{
+    KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
+};
 
 use crate::app::explorer::TechnologyView;
 use crate::app::{App, ExploreFilter, Screen};
@@ -17,6 +19,7 @@ use crate::route::LessonKey;
 use crate::technology::TechnologyId;
 
 use super::keymap::{self, LeaderAction, SECTIONS};
+use super::mouse::{self, Click};
 use super::{
     ConfirmAction, ExercisePane, LessonPane, Overlay, PaletteState, ProgressView, UiState,
 };
@@ -186,6 +189,190 @@ pub fn handle_key(app: &mut App, ui: &mut UiState, key: KeyEvent) -> anyhow::Res
         return Ok(());
     }
     global(app, ui, key)
+}
+
+/// Clic izquierdo: lo que haya en la celda. Derecho: volver. Rueda: la lista
+/// o el texto bajo el puntero.
+pub fn handle_mouse(app: &mut App, ui: &mut UiState, event: MouseEvent) -> anyhow::Result<()> {
+    let (column, row) = (event.column, event.row);
+    match event.kind {
+        MouseEventKind::Down(MouseButton::Left) => match mouse::at(column, row) {
+            Some((area, target)) => {
+                app.track_lab_time();
+                if matches!(target, Click::Row { delta, .. } if delta != 0) {
+                    mouse::pin(column, row);
+                } else {
+                    mouse::unpin();
+                }
+                click(app, ui, target, (column - area.x, row - area.y))
+            }
+            None => Ok(()),
+        },
+        // Lo escrito en una ventana solo se descarta a propósito.
+        MouseEventKind::Down(MouseButton::Right) if app.prompt.is_none() => {
+            press(app, ui, KeyCode::Esc, 1)
+        }
+        MouseEventKind::ScrollDown => wheel(app, ui, (column, row), true),
+        MouseEventKind::ScrollUp => wheel(app, ui, (column, row), false),
+        _ => Ok(()),
+    }
+}
+
+fn press(app: &mut App, ui: &mut UiState, code: KeyCode, times: usize) -> anyhow::Result<()> {
+    for _ in 0..times {
+        handle_key(app, ui, KeyEvent::new(code, KeyModifiers::NONE))?;
+    }
+    Ok(())
+}
+
+fn click(app: &mut App, ui: &mut UiState, target: Click, cell: (u16, u16)) -> anyhow::Result<()> {
+    match target {
+        Click::Nothing => {}
+        Click::Press(key, times) => {
+            // Fuera de su lista, la búsqueda no debe tragarse la acción.
+            let overlay = !matches!(ui.overlay, Overlay::None);
+            if !overlay
+                && !matches!(
+                    key.code,
+                    KeyCode::Enter | KeyCode::Esc | KeyCode::Up | KeyCode::Down
+                )
+            {
+                app.search_mode = false;
+            }
+            for _ in 0..times {
+                handle_key(app, ui, key)?;
+            }
+        }
+        Click::Go(screen) => {
+            app.search_mode = false;
+            if app.typing_active() {
+                app.leave_typing()?;
+            }
+            go(app, screen)?;
+        }
+        Click::Technology(id) if app.hub_selected() == Some(id) => {
+            app.search_mode = false;
+            app.open_technology(id)?;
+        }
+        Click::Technology(id) => app.hub.selected = Some(id),
+        Click::Row { delta, focused } => {
+            let moved = focus_list(app, ui, focused);
+            match delta {
+                0 if moved => {}
+                0 => press(app, ui, KeyCode::Enter, 1)?,
+                _ => step(app, ui, delta)?,
+            }
+        }
+        Click::Pane(pane) => focus_pane(ui, pane),
+        Click::Code => {
+            focus_pane(ui, ExercisePane::Editor);
+            if let Some(editor) = ui.editor.as_mut() {
+                editor.click(cell.0, cell.1);
+            }
+        }
+        Click::LessonPane(pane) => ui.lesson_pane = pane,
+        Click::Question(index) => {
+            ui.lesson_pane = LessonPane::Quiz;
+            if let Some(lesson) = &mut app.code_lab.lesson {
+                lesson.question = index;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn step(app: &mut App, ui: &mut UiState, delta: isize) -> anyhow::Result<()> {
+    let code = if delta < 0 {
+        KeyCode::Up
+    } else {
+        KeyCode::Down
+    };
+    press(app, ui, code, delta.unsigned_abs())
+}
+
+/// En los documentos hay dos listas y las teclas van a la que tiene el foco.
+/// Devuelve si ha cambiado.
+fn focus_list(app: &App, ui: &mut UiState, focused: bool) -> bool {
+    let documents = app.screen == Screen::Documents
+        && matches!(ui.overlay, Overlay::None)
+        && app.link_picker.is_none();
+    if documents && !focused {
+        ui.explore_sidebar = !ui.explore_sidebar;
+    }
+    if documents && ui.explore_sidebar {
+        ui.category_index = explore_filters(app)
+            .iter()
+            .position(|filter| *filter == app.explore_filter)
+            .unwrap_or(0);
+    }
+    documents && !focused
+}
+
+fn focus_pane(ui: &mut UiState, pane: ExercisePane) {
+    ui.exercise_pane = pane;
+    ui.editing = pane == ExercisePane::Editor;
+    if pane == ExercisePane::Output {
+        ui.output_expanded = true;
+    }
+}
+
+/// Líneas de texto que avanza cada paso de la rueda.
+const WHEEL: usize = 3;
+
+fn wheel(app: &mut App, ui: &mut UiState, cell: (u16, u16), down: bool) -> anyhow::Result<()> {
+    mouse::unpin();
+    if app.typing_active() {
+        return Ok(());
+    }
+    // La lista de una ventana superpuesta va antes que la pantalla. Se
+    // detiene en los extremos: dar la vuelta con la rueda desorienta.
+    if let Some(list) = mouse::list_at(cell.0, cell.1) {
+        let left = if down { list.after } else { list.before };
+        let count = list.step.min(left) as isize;
+        if count > 0 {
+            focus_list(app, ui, list.focused);
+            step(app, ui, if down { count } else { -count })?;
+        }
+        return Ok(());
+    }
+    if !matches!(ui.overlay, Overlay::None) || app.help_visible || app.prompt.is_some() {
+        return Ok(());
+    }
+    let code = if down { KeyCode::Down } else { KeyCode::Up };
+    let target = mouse::at(cell.0, cell.1).map(|(_, click)| click);
+    match app.screen {
+        Screen::Reader => press(app, ui, code, WHEEL)?,
+        // En la cuadrícula cada paso es una fila entera.
+        Screen::Learn => press(app, ui, code, 1)?,
+        Screen::Exercise => {
+            let pane = match target {
+                Some(Click::Pane(pane)) => pane,
+                Some(Click::Code) => ExercisePane::Editor,
+                _ => return Ok(()),
+            };
+            // Desplaza el panel señalado sin quitarle el foco al actual.
+            let focus = std::mem::replace(&mut ui.exercise_pane, pane);
+            let delta = if down { WHEEL as i32 } else { -(WHEEL as i32) };
+            if pane == ExercisePane::Editor {
+                for _ in 0..WHEEL {
+                    scroll_exercise(ui, delta, KeyEvent::new(code, KeyModifiers::NONE));
+                }
+            } else {
+                scroll_exercise(ui, delta, KeyEvent::new(code, KeyModifiers::NONE));
+            }
+            ui.exercise_pane = focus;
+        }
+        Screen::Lesson => {
+            let lines = WHEEL as isize;
+            let delta = if down { lines } else { -lines };
+            app.scroll_lesson_content(delta);
+            if let Some(lesson) = &mut app.code_lab.lesson {
+                lesson.content_scroll = lesson.content_scroll.min(ui.lesson_max.get());
+            }
+        }
+        _ => {}
+    }
+    Ok(())
 }
 
 /// Atajos disponibles en todas las pantallas.

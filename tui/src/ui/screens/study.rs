@@ -4,6 +4,7 @@
 //! la derecha muestra el documento del vault que la explica.
 
 use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -24,6 +25,7 @@ use crate::ui::components::{
 };
 use crate::ui::logos;
 use crate::ui::markdown;
+use crate::ui::mouse;
 use crate::ui::theme::{Theme, glyph};
 
 pub fn draw(
@@ -204,13 +206,10 @@ fn path(
         };
         if title != section {
             if !rows.is_empty() && steps.height >= 14 {
-                rows.push(Row::new(Vec::new()));
+                rows.push(Row::new(Vec::new()).fixed());
             }
             section = title;
-            rows.push(Row::new(vec![Span::styled(
-                title.to_uppercase(),
-                theme.section(),
-            )]));
+            rows.push(Row::new(vec![Span::styled(title.to_uppercase(), theme.section())]).fixed());
         }
         if index == app.study.selected {
             selected = Some(rows.len());
@@ -237,6 +236,7 @@ fn path(
         };
         list(frame, steps, theme, rows, selected, true);
     }
+    mouse::press(footer, KeyCode::Char('c'));
     frame.render_widget(
         Paragraph::new(vec![
             Line::from(Span::styled(glyph::HRULE.repeat(width), theme.rule())),

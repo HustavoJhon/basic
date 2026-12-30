@@ -25,6 +25,7 @@ use crate::ui::components::{
     split_columns, stat_row, take_bottom, take_top, wrap,
 };
 use crate::ui::keymap::typing_next;
+use crate::ui::mouse;
 use crate::ui::theme::{Theme, glyph};
 
 /// Ancho cómodo para seguir una línea con la vista.
@@ -159,10 +160,13 @@ fn drills(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     for (index, drill) in drills.iter().enumerate() {
         if category != Some(drill.category) {
             category = Some(drill.category);
-            rows.push(Row::new(vec![Span::styled(
-                drill.category.label(),
-                theme.muted().add_modifier(Modifier::BOLD),
-            )]));
+            rows.push(
+                Row::new(vec![Span::styled(
+                    drill.category.label(),
+                    theme.muted().add_modifier(Modifier::BOLD),
+                )])
+                .fixed(),
+            );
         }
         let current = index == app.typing.selected;
         if current {
@@ -221,6 +225,11 @@ fn detail(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let (top, mut rest) = take_top(area, lines.len() as u16 + 2);
     let inner = card(frame, top, theme, drill.title, &meta, false);
     frame.render_widget(Paragraph::new(lines), inner);
+    mouse::hints(
+        frame,
+        inner,
+        &[Hint::new("Enter", "empezar"), Hint::new("t", "teclado")],
+    );
 
     let weak = &app.typing.stats.weak;
     if !weak.is_empty() && rest.height >= 4 {
@@ -764,6 +773,7 @@ fn summary(
         ))),
         hints_area,
     );
+    mouse::hints(frame, hints_area, &hints);
 
     // De memoria se falla la palabra, no la tecla.
     let missed = if recall {

@@ -5,6 +5,7 @@
 //! una cabecera y la lista usa todo el ancho.
 
 use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -26,6 +27,7 @@ use crate::ui::components::{
     take_bottom, take_top, text_width, wrap,
 };
 use crate::ui::logos::{self, Size};
+use crate::ui::mouse;
 use crate::ui::theme::{Theme, glyph};
 
 pub fn draw(
@@ -61,13 +63,11 @@ fn contents(frame: &mut Frame, area: Rect, app: &App, shelf: &Shelf, theme: &The
     let on_route = app.technology.view == TechnologyView::Route;
     let (bar, body) = take_top(area, if area.height >= 20 { 2 } else { 1 });
     let material = format!("Material {}", shelf.progress().1);
-    frame.render_widget(
-        Paragraph::new(tabs(
-            &[("Ruta", on_route), (&material, !on_route)],
-            bar.width as usize,
-            theme,
-        )),
-        Rect { height: 1, ..bar },
+    tabs(
+        frame,
+        bar,
+        &[("Ruta", on_route), (&material, !on_route)],
+        theme,
     );
     if on_route {
         route(frame, body, app, shelf, theme);
@@ -126,18 +126,21 @@ fn route(frame: &mut Frame, area: Rect, app: &App, shelf: &Shelf, theme: &Theme)
         }
         if stage != Some(module.spec.stage) {
             if stage.is_some() && roomy {
-                rows.push(Row::new(Vec::new()));
+                rows.push(Row::new(Vec::new()).fixed());
             }
             stage = Some(module.spec.stage);
             let title = module.spec.stage.label().to_uppercase();
             let rule = width.saturating_sub(text_width(&title) + 4);
-            rows.push(Row::new(vec![
-                Span::styled(title, theme.section()),
-                Span::raw(" "),
-                Span::styled(glyph::HRULE.repeat(rule), theme.rule()),
-            ]));
+            rows.push(
+                Row::new(vec![
+                    Span::styled(title, theme.section()),
+                    Span::raw(" "),
+                    Span::styled(glyph::HRULE.repeat(rule), theme.rule()),
+                ])
+                .fixed(),
+            );
         }
-        rows.push(module_row(index, module, theme));
+        rows.push(module_row(index, module, theme).fixed());
         for lesson in lessons {
             if current == Some(lesson.key) {
                 selected = Some(rows.len());
@@ -671,6 +674,15 @@ fn library(frame: &mut Frame, area: Rect, app: &App, shelf: &Shelf, theme: &Them
             ..filters
         },
     );
+    for (key, text) in [
+        ('s', format!("s estado {}", state.status.label())),
+        ('d', format!("d nivel {}", state.level.label())),
+        ('o', format!("o orden {}", state.order.label())),
+    ] {
+        if let Some(found) = mouse::find(frame, filters, &text) {
+            mouse::press(found, KeyCode::Char(key));
+        }
+    }
 
     if shown == 0 {
         let folder = format!(
@@ -702,9 +714,9 @@ fn library(frame: &mut Frame, area: Rect, app: &App, shelf: &Shelf, theme: &Them
     let width = body.width as usize - 3;
     for group in &state.groups {
         if !rows.is_empty() && body.height >= 16 {
-            rows.push(Row::new(Vec::new()));
+            rows.push(Row::new(Vec::new()).fixed());
         }
-        rows.push(heading(group.section, group.items.len(), width, theme));
+        rows.push(heading(group.section, group.items.len(), width, theme).fixed());
         for item in &group.items {
             if state.selected.as_ref() == Some(item) {
                 selected = Some(rows.len());

@@ -16,6 +16,7 @@ use crate::ui::UiState;
 use crate::ui::components::{
     Breakpoint, Hint, card, card_height, fit, hints_line, pad, pill, split_columns, take_top,
 };
+use crate::ui::mouse;
 use crate::ui::theme::{Theme, glyph};
 
 /// Dígitos de 3×5 píxeles; cada píxel se dibuja con dos columnas.
@@ -224,6 +225,7 @@ fn timer(frame: &mut Frame, area: Rect, app: &App, color: Color, theme: &Theme) 
         Paragraph::new(lines).alignment(Alignment::Center),
         Rect::new(area.x, top, area.width, height),
     );
+    mouse::hints(frame, area, &hints);
 }
 
 fn context(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {

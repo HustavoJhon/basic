@@ -20,6 +20,7 @@ mod input;
 pub mod keymap;
 pub mod logos;
 mod markdown;
+mod mouse;
 mod palette;
 mod screens;
 pub mod snapshot;
@@ -34,8 +35,9 @@ use anyhow::Context;
 use ratatui::backend::CrosstermBackend;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::cursor::{Hide, Show};
-use ratatui::crossterm::event::{self, Event, KeyEventKind};
+use ratatui::crossterm::event::{self, DisableMouseCapture, Event, KeyEventKind};
 use ratatui::crossterm::execute;
+use ratatui::crossterm::style::Print;
 use ratatui::crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
 };
@@ -364,7 +366,7 @@ pub fn run(config: Config, database: Database) -> anyhow::Result<()> {
     if let Some(warning) = warning {
         app.status = warning;
     }
-    setup_terminal()?;
+    setup_terminal(app.config.ui.mouse)?;
     let result = (|| -> anyhow::Result<()> {
         let backend = CrosstermBackend::new(io::stdout());
         let mut terminal = Terminal::new(backend)?;
@@ -377,15 +379,27 @@ pub fn run(config: Config, database: Database) -> anyhow::Result<()> {
     result
 }
 
-fn setup_terminal() -> anyhow::Result<()> {
+/// Pide solo pulsaciones y rueda. `EnableMouseCapture` añade cada movimiento
+/// del puntero, y cada evento redibuja la pantalla.
+const MOUSE_ON: Print<&str> = Print("\x1b[?1000h\x1b[?1006h");
+
+fn setup_terminal(mouse: bool) -> anyhow::Result<()> {
     enable_raw_mode()?;
     execute!(io::stdout(), EnterAlternateScreen, Hide)?;
+    if mouse {
+        execute!(io::stdout(), MOUSE_ON)?;
+    }
     Ok(())
 }
 
 fn restore_terminal() -> anyhow::Result<()> {
     disable_raw_mode()?;
-    execute!(io::stdout(), LeaveAlternateScreen, Show)?;
+    execute!(
+        io::stdout(),
+        DisableMouseCapture,
+        LeaveAlternateScreen,
+        Show
+    )?;
     Ok(())
 }
 
@@ -421,8 +435,10 @@ fn run_loop(
         if event::poll(Duration::from_millis(250))? {
             match event::read()? {
                 Event::Key(key) if key.kind == KeyEventKind::Press => {
+                    mouse::unpin();
                     input::handle_key(app, ui, key)?;
                 }
+                Event::Mouse(event) => input::handle_mouse(app, ui, event)?,
                 Event::Resize(_, _) => {}
                 _ => {}
             }
@@ -448,7 +464,7 @@ fn open_editor(
     let mut parts = editor.split_whitespace();
     let program = parts.next().unwrap_or("vi");
     let status = Command::new(program).args(parts).arg(&path).status();
-    setup_terminal()?;
+    setup_terminal(app.config.ui.mouse)?;
     terminal.clear()?;
     match status {
         Ok(status) if status.success() => app.reload_reader()?,
@@ -461,6 +477,7 @@ fn open_editor(
 fn draw(frame: &mut Frame, app: &App, ui: &UiState) {
     let theme = Theme::from_config(&app.config.ui.theme);
     let area = frame.area();
+    mouse::clear();
     components::fill(frame, area, theme.base());
 
     if area.width < 40 || area.height < 12 {

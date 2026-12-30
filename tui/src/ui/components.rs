@@ -12,6 +12,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
+use super::mouse::{self, Click};
 use super::theme::{Theme, glyph};
 
 // ── Puntos de corte ─────────────────────────────────────────────────────
@@ -689,6 +690,8 @@ pub fn hints_line(hints: &[Hint], width: usize, theme: &Theme) -> Vec<Span<'stat
 pub struct Row {
     pub left: Vec<Span<'static>>,
     pub right: Vec<Span<'static>>,
+    /// Título o separador: no se puede elegir.
+    fixed: bool,
 }
 
 impl Row {
@@ -696,7 +699,13 @@ impl Row {
         Self {
             left,
             right: Vec::new(),
+            fixed: false,
         }
+    }
+
+    pub fn fixed(mut self) -> Self {
+        self.fixed = true;
+        self
     }
 
     pub fn right(mut self, right: Vec<Span<'static>>) -> Self {
@@ -714,6 +723,33 @@ pub fn scroll_offset(selected: usize, len: usize, height: usize) -> usize {
     selected.saturating_sub(half).min(len - height)
 }
 
+/// Apunta las filas visibles para el ratón, contando solo las que se pueden
+/// elegir.
+fn pointable(area: Rect, rows: &[Row], selected: Option<usize>, offset: usize, focused: bool) {
+    let height = area.height as usize;
+    let place = |index: usize| rows[..index].iter().filter(|row| !row.fixed).count();
+    let current = selected.map_or(0, |index| place(index.min(rows.len())));
+    let mut next = place(offset);
+    for (y, row) in rows.iter().skip(offset).take(height).enumerate() {
+        let line = Rect::new(area.x, area.y + y as u16, area.width, 1);
+        if row.fixed {
+            continue;
+        }
+        let delta = next as isize - current as isize;
+        mouse::on(line, Click::Row { delta, focused });
+        next += 1;
+    }
+    mouse::scroll(mouse::Scroll {
+        area,
+        before: current,
+        after: place(rows.len()).saturating_sub(current + 1),
+        // Lo que cabe entero se recorre de uno en uno.
+        step: if rows.len() > height { 3 } else { 1 },
+        offset,
+        focused,
+    });
+}
+
 /// Lista sin bordes. La fila seleccionada se eleva y lleva una barra
 /// lateral: de acento si la lista tiene el foco, gris si no.
 pub fn list(
@@ -728,8 +764,23 @@ pub fn list(
         return;
     }
     let height = area.height as usize;
-    let offset = scroll_offset(selected.unwrap_or(0), rows.len(), height);
     let total = rows.len();
+    let current = selected.unwrap_or(0);
+    // Con el último elemento se enseña también lo que cierra la lista.
+    let closing = rows.iter().skip(current + 1).all(|row| row.fixed);
+    let (offset, end) = if closing {
+        let offset = total.saturating_sub(height).min(current);
+        (offset, (offset + height).min(total).saturating_sub(1))
+    } else {
+        (scroll_offset(current, total, height), current)
+    };
+    let offset = mouse::pinned(area)
+        .filter(|pinned| {
+            let visible = *pinned..pinned + height;
+            visible.end <= total && visible.contains(&current) && visible.contains(&end)
+        })
+        .unwrap_or(offset);
+    pointable(area, &rows, selected, offset, focused);
     // Se reserva la última columna para el indicador de desplazamiento.
     let width = area.width as usize - if total > height { 3 } else { 2 };
     for (index, row) in rows.into_iter().enumerate().skip(offset).take(height) {
@@ -811,6 +862,7 @@ pub fn modal(
     height: u16,
 ) -> Rect {
     let popup = centered(width, height, area);
+    mouse::cover(frame.area(), popup);
     frame.render_widget(Clear, popup);
     let block = Block::default()
         .borders(Borders::ALL)

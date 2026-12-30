@@ -3,6 +3,7 @@
 //! mapa entero de un vistazo.
 
 use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -13,10 +14,11 @@ use crate::app::App;
 use crate::career::catalog::CAREERS;
 use crate::career::{Map, Need, Step};
 use crate::ui::components::{
-    self, Row, card, fit, gauge, inset, justify, list, pad, pill, spans_width, take_bottom,
+    self, Hint, Row, card, fit, gauge, inset, justify, list, pad, pill, spans_width, take_bottom,
     take_top, text_width, wrap,
 };
 use crate::ui::logos;
+use crate::ui::mouse;
 use crate::ui::theme::{Theme, glyph};
 
 /// Columnas a partir de las que el detalle va al lado y no debajo.
@@ -30,7 +32,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let (names, summary) = take_top(head, if roomy { 2 } else { 1 });
     careers(frame, names, app, &map, theme);
     if roomy {
-        overview(frame, take_bottom(summary, 1).0, &map, theme);
+        overview(frame, take_bottom(summary, 1).0, &map, selected, theme);
     } else {
         brief(frame, summary, &map, theme);
     }
@@ -71,6 +73,18 @@ fn careers(frame: &mut Frame, area: Rect, app: &App, map: &Map, theme: &Theme) {
         ];
     }
     frame.render_widget(Paragraph::new(justify(names, hint, width)), area);
+    let line = Rect { height: 1, ..area };
+    for (index, career) in CAREERS.iter().enumerate() {
+        if let Some(name) = mouse::find(frame, line, &format!(" {} ", career.name)) {
+            mouse::steps(
+                name,
+                KeyCode::Char('['),
+                KeyCode::Char(']'),
+                index as isize - app.career_index() as isize,
+            );
+        }
+    }
+    mouse::hints(frame, line, &[Hint::new("[ ]", "profesión")]);
 }
 
 fn percent(ratio: f64) -> String {
@@ -110,7 +124,7 @@ fn brief(frame: &mut Frame, area: Rect, map: &Map, theme: &Theme) {
 
 /// El mapa entero de un vistazo: una estación por etapa, unidas por su
 /// avance, y la meta al final.
-fn overview(frame: &mut Frame, area: Rect, map: &Map, theme: &Theme) {
+fn overview(frame: &mut Frame, area: Rect, map: &Map, selected: usize, theme: &Theme) {
     components::fill(frame, area, theme.surface());
     let inner = inset(area, 2, 1);
     let width = inner.width as usize;
@@ -138,8 +152,20 @@ fn overview(frame: &mut Frame, area: Rect, map: &Map, theme: &Theme) {
     // La última columna es la de la meta.
     let usable = width.saturating_sub(1);
     let (mut track, mut names, mut steps) = (Vec::new(), Vec::new(), Vec::new());
+    let mut x = inner.x;
     for (stage, spec) in map.career.stages.iter().enumerate() {
         let segment = usable / count + usize::from(stage < usable % count);
+        // Pulsar una estación lleva a su primer paso.
+        let place = Rect::new(x, inner.y + 2, segment as u16, 3).intersection(inner);
+        x += segment as u16;
+        if let Some(first) = map.steps.iter().position(|step| step.stage == stage) {
+            mouse::steps(
+                place,
+                KeyCode::Up,
+                KeyCode::Down,
+                first as isize - selected as isize,
+            );
+        }
         let (done, total) = map.stage(stage);
         let complete = total > 0 && done == total;
         let here = current == Some(stage);
@@ -200,11 +226,9 @@ fn path(frame: &mut Frame, area: Rect, map: &Map, selected: usize, theme: &Theme
     if airy.rows.len() <= height {
         plan = airy;
     }
-    // En el último paso se enseña también la meta.
-    if selected + 1 == map.steps.len() && plan.rows.len() > height {
-        let skip = plan.rows.len() - height;
-        plan.rows.drain(..skip);
-        plan.selected = plan.selected.saturating_sub(skip);
+    // Con dos o tres filas, la meta importa más que el hueco.
+    if height < 4 {
+        plan.rows.remove(plan.gap);
     }
     list(frame, body, theme, plan.rows, Some(plan.selected), true);
 }
@@ -213,6 +237,8 @@ fn path(frame: &mut Frame, area: Rect, map: &Map, selected: usize, theme: &Theme
 struct Plan {
     rows: Vec<Row>,
     selected: usize,
+    /// Tramo que separa el último paso de la meta.
+    gap: usize,
 }
 
 impl Plan {
@@ -236,11 +262,12 @@ impl Plan {
         let mut plan = Self {
             rows: Vec::new(),
             selected: 0,
+            gap: 0,
         };
         let mut index = 0;
         for (stage, spec) in map.career.stages.iter().enumerate() {
             if stage > 0 {
-                plan.rows.push(Row::new(vec![rail("┃", index)]));
+                plan.rows.push(Row::new(vec![rail("┃", index)]).fixed());
             }
             plan.rows
                 .push(stage_row(map, stage, spec.title, width, theme));
@@ -250,10 +277,13 @@ impl Plan {
                 let choice = is_choice(step);
                 let after = steps.get(place + 1).is_some_and(is_choice);
                 if choice && (place == 0 || !is_choice(&steps[place - 1])) {
-                    plan.rows.push(Row::new(vec![
-                        rail("┣━┓ ", index),
-                        Span::styled("elige uno", theme.fg(theme.aqua)),
-                    ]));
+                    plan.rows.push(
+                        Row::new(vec![
+                            rail("┣━┓ ", index),
+                            Span::styled("elige uno", theme.fg(theme.aqua)),
+                        ])
+                        .fixed(),
+                    );
                 }
                 if index == selected {
                     plan.selected = plan.rows.len();
@@ -273,12 +303,13 @@ impl Plan {
                 ));
                 if airy && place + 1 < steps.len() {
                     let gap = if choice && after { "┃ ┃" } else { "┃" };
-                    plan.rows.push(Row::new(vec![rail(gap, index + 1)]));
+                    plan.rows.push(Row::new(vec![rail(gap, index + 1)]).fixed());
                 }
                 index += 1;
             }
         }
-        plan.rows.push(Row::new(vec![rail("┃", index)]));
+        plan.gap = plan.rows.len();
+        plan.rows.push(Row::new(vec![rail("┃", index)]).fixed());
         let (done, total) = map.lessons();
         let goal = if total > 0 && done == total {
             theme.success()
@@ -289,10 +320,13 @@ impl Plan {
             .into_iter()
             .enumerate()
         {
-            plan.rows.push(Row::new(vec![
-                Span::styled(if index == 0 { glyph::STAR } else { " " }, goal),
-                Span::styled(format!(" {line}"), theme.strong()),
-            ]));
+            plan.rows.push(
+                Row::new(vec![
+                    Span::styled(if index == 0 { glyph::STAR } else { " " }, goal),
+                    Span::styled(format!(" {line}"), theme.strong()),
+                ])
+                .fixed(),
+            );
         }
         plan
     }
@@ -324,6 +358,7 @@ fn stage_row(map: &Map, stage: usize, title: &str, width: usize, theme: &Theme) 
         Span::styled("╌".repeat(rule), theme.rule()),
     ])
     .right(vec![Span::styled(count, theme.faint())])
+    .fixed()
 }
 
 fn step_row(step: &Step, rail: Span<'static>, current: bool, width: usize, theme: &Theme) -> Row {
@@ -485,6 +520,9 @@ fn detail(frame: &mut Frame, area: Rect, app: &App, step: &Step, theme: &Theme) 
 
 /// Franja con la lección que toca y la tecla que la abre.
 fn next_lesson(frame: &mut Frame, area: Rect, step: &Step, theme: &Theme) {
+    if step.next.is_some() {
+        mouse::press(area, KeyCode::Char('c'));
+    }
     let (left, right) = match step.next {
         Some(key) => (
             vec![

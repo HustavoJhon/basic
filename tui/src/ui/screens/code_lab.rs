@@ -1,6 +1,7 @@
 //! Code Lab: catálogo de ejercicios por dificultad con su ficha.
 
 use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -14,11 +15,12 @@ use crate::route::Lesson;
 use super::widgets::{page_header, relative_day};
 use crate::ui::UiState;
 use crate::ui::components::{
-    self, Breakpoint, Row, card, empty_state, fit, list, pad, pad_left, progress, split_columns,
-    take_top, wrap,
+    self, Breakpoint, Hint, Row, card, empty_state, fit, list, pad, pad_left, progress,
+    split_columns, take_top, wrap,
 };
 use crate::ui::logos;
 use crate::ui::markdown;
+use crate::ui::mouse;
 use crate::ui::theme::{Theme, glyph};
 
 pub fn status_glyph(status: ExerciseStatus) -> &'static str {
@@ -173,6 +175,26 @@ fn difficulty_tabs(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         )),
         area,
     );
+    let current = Difficulty::ALL
+        .iter()
+        .position(|difficulty| *difficulty == app.code_lab.difficulty)
+        .unwrap_or(0);
+    for (index, difficulty) in Difficulty::ALL.iter().enumerate() {
+        let label = format!(" {} {} ", glyph::DOT, difficulty.label());
+        if let Some(found) = mouse::find(frame, area, &label) {
+            mouse::steps(
+                found,
+                KeyCode::Left,
+                KeyCode::Right,
+                index as isize - current as isize,
+            );
+        }
+    }
+    mouse::hints(
+        frame,
+        area,
+        &[Hint::new("←→", "dificultad"), Hint::new("Tab", "lenguaje")],
+    );
 }
 
 /// Al practicar una lección, qué conceptos se trabajan.
@@ -196,6 +218,7 @@ fn concepts_line(frame: &mut Frame, area: Rect, lesson: &Lesson, theme: &Theme) 
         )),
         area,
     );
+    mouse::hints(frame, area, &[Hint::new("←→", "todos los ejercicios")]);
 }
 
 fn exercise_list(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
@@ -389,4 +412,5 @@ fn detail(frame: &mut Frame, area: Rect, app: &App, exercise: &Exercise, theme: 
         Span::styled(" abre el editor", theme.faint()),
     ]));
     frame.render_widget(Paragraph::new(lines), body);
+    mouse::hints(frame, body, &[Hint::new("Enter", "abre el editor")]);
 }

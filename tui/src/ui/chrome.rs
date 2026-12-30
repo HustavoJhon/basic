@@ -3,6 +3,7 @@
 
 use chrono::{Datelike, Local};
 use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Alignment, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -16,6 +17,7 @@ use super::components::{
 };
 use super::keymap::{self, LEADER, SECTIONS};
 use super::logos;
+use super::mouse::{self, Click};
 use super::theme::{Theme, glyph};
 use super::{ConfirmAction, PaletteState, Severity, UiState};
 
@@ -104,6 +106,21 @@ pub fn top_bar(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         Paragraph::new(justify(left, right, width)).style(theme.bar()),
         area,
     );
+
+    mouse::text(frame, area, "basic", Click::Go(Screen::Dashboard));
+    for (index, (screen, label)) in SECTIONS.iter().enumerate() {
+        let number = (index + 1).to_string();
+        let text = if index == active || area.width >= 80 {
+            format!(" {number} {label} ")
+        } else {
+            format!(" {number} ")
+        };
+        mouse::text(frame, area, &text, Click::Go(*screen));
+    }
+    let clock = format_clock(app.pomodoro.remaining_seconds);
+    mouse::text(frame, area, &clock, Click::Go(Screen::Pomodoro));
+    let due = format!("{} {due}", glyph::REVIEW);
+    mouse::text(frame, area, &due, Click::Go(Screen::Review));
 }
 
 /// Barra de estado: modo, aviso y acciones contextuales.
@@ -169,6 +186,10 @@ pub fn status_bar(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme:
         Paragraph::new(justify(left, right, width)).style(theme.bar()),
         area,
     );
+    mouse::hints(frame, area, &hints);
+    if !app.typing_active() {
+        mouse::hints(frame, area, &[help]);
+    }
 }
 
 /// Contexto discreto para la barra de estado cuando no hay avisos.
@@ -341,6 +362,7 @@ pub fn leader(frame: &mut Frame, body: Rect, theme: &Theme) {
         2,
         0,
     );
+    mouse::cover(frame.area(), area);
     let (header, list) = components::take_top(inner, 1);
     frame.render_widget(
         Paragraph::new(Line::from(vec![
@@ -364,14 +386,20 @@ pub fn leader(frame: &mut Frame, body: Rect, theme: &Theme) {
                 ])
             })
             .collect();
-        frame.render_widget(
-            Paragraph::new(lines),
-            Rect {
-                x: list.x + column_width * column as u16,
-                width: column_width,
-                ..list
-            },
-        );
+        let place = Rect {
+            x: list.x + column_width * column as u16,
+            width: column_width,
+            ..list
+        };
+        for (row, (key, _, _)) in chunk.iter().enumerate() {
+            let line = Rect {
+                y: place.y + row as u16,
+                height: 1,
+                ..place
+            };
+            mouse::press(line.intersection(list), KeyCode::Char(*key));
+        }
+        frame.render_widget(Paragraph::new(lines), place);
     }
 }
 
@@ -445,6 +473,14 @@ pub fn palette(frame: &mut Frame, area: Rect, palette: &PaletteState, theme: &Th
         )))
         .alignment(Alignment::Right),
         footer,
+    );
+    mouse::hints(
+        frame,
+        footer,
+        &[
+            components::Hint::new("Enter", "abrir"),
+            components::Hint::new("Esc", "cerrar"),
+        ],
     );
 }
 
@@ -526,6 +562,14 @@ pub fn confirm(
         Span::styled(" cancelar", theme.muted()),
     ]));
     frame.render_widget(Paragraph::new(lines), inner);
+    mouse::hints(
+        frame,
+        inner,
+        &[
+            components::Hint::new("Enter", "confirmar"),
+            components::Hint::new("Esc", "cancelar"),
+        ],
+    );
 }
 
 /// Ventana para escribir la ruta de una nota nueva.
@@ -561,4 +605,14 @@ pub fn prompt(frame: &mut Frame, area: Rect, prompt: &Prompt, theme: &Theme) {
         ]),
     ];
     frame.render_widget(Paragraph::new(lines), inner);
+    // Un clic fuera no debe perder lo escrito.
+    mouse::on(area, Click::Nothing);
+    mouse::hints(
+        frame,
+        inner,
+        &[
+            components::Hint::new("Enter", "crear"),
+            components::Hint::new("Esc", "cancelar"),
+        ],
+    );
 }

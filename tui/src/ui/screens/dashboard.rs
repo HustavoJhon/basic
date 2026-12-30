@@ -22,6 +22,7 @@ use crate::ui::components::{
     self, Breakpoint, Hint, Row, STAT_HEIGHT, Stat, card, card_height, fit, list, pad, progress,
     sparkline, split_columns, stat_row, take_bottom, take_top,
 };
+use crate::ui::mouse;
 use crate::ui::theme::{Theme, glyph};
 
 /// Elementos de «continuar», en orden: siguiente lección de cada ruta
@@ -460,4 +461,5 @@ fn draw_shortcuts(frame: &mut Frame, area: Rect, theme: &Theme) {
         })
         .collect::<Vec<_>>();
     frame.render_widget(Paragraph::new(lines), body);
+    mouse::hints(frame, body, &hints);
 }

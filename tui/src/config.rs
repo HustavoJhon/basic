@@ -329,6 +329,8 @@ pub struct UiConfig {
     /// Tema de color; uno desconocido se sustituye por el predeterminado.
     pub theme: String,
     pub icons: IconSet,
+    /// Clic y rueda. Con el ratón activo, la terminal selecciona texto con
+    /// Mayús pulsada.
     pub mouse: bool,
     pub week_starts_on: WeekStart,
 }
@@ -338,7 +340,7 @@ impl Default for UiConfig {
         Self {
             theme: THEMES[0].to_string(),
             icons: IconSet::Ascii,
-            mouse: false,
+            mouse: true,
             week_starts_on: WeekStart::Monday,
         }
     }

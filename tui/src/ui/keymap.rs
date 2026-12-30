@@ -435,6 +435,17 @@ pub fn help_groups(app: &App, ui: &UiState) -> Vec<(&'static str, Vec<Hint>)> {
             Hint::new("Esc", "volver o cerrar"),
         ],
     ));
+    if app.config.ui.mouse {
+        groups.push((
+            "Ratón",
+            vec![
+                Hint::new("clic", "elegir; otra vez, abrir"),
+                Hint::new("derecho", "volver"),
+                Hint::new("rueda", "desplazar"),
+                Hint::new("Mayús", "con ella se selecciona texto"),
+            ],
+        ));
+    }
     groups.push((
         "Global",
         vec![

@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 use chrono::{Datelike, Duration, Local, NaiveDate, Timelike};
 use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -14,8 +15,9 @@ use crate::domain::{ActivityDay, LearningStatus, activity_level};
 use crate::route::{LessonState, Module};
 use crate::technology::TechnologyId;
 
-use crate::ui::components::{self, fit, fit_spans, justify, take_top};
+use crate::ui::components::{self, Hint, fit, fit_spans, justify, take_top};
 use crate::ui::logos;
+use crate::ui::mouse;
 use crate::ui::theme::{Theme, glyph};
 
 pub const WEEKDAYS: [&str; 7] = [
@@ -127,6 +129,9 @@ pub fn search_bar(
         theme.surface
     };
     components::fill(frame, area, Style::default().bg(background));
+    if !active {
+        mouse::press(area, KeyCode::Char('/'));
+    }
     let mut spans = vec![Span::styled(
         " / ",
         Style::default()
@@ -157,9 +162,27 @@ pub fn search_bar(
 }
 
 /// Fila de pestañas: la activa se eleva, el resto queda apagado.
-pub fn tabs(labels: &[(&str, bool)], width: usize, theme: &Theme) -> Line<'static> {
+pub fn tabs(frame: &mut Frame, area: Rect, labels: &[(&str, bool)], theme: &Theme) {
+    let area = Rect {
+        height: area.height.min(1),
+        ..area
+    };
+    let current = labels.iter().position(|(_, active)| *active).unwrap_or(0);
+    let mut x = area.x;
     let mut spans = Vec::new();
-    for (label, active) in labels {
+    for (index, (label, active)) in labels.iter().enumerate() {
+        let tab = Rect {
+            x,
+            width: components::text_width(label) as u16 + 2,
+            ..area
+        };
+        x = tab.right() + 1;
+        mouse::steps(
+            tab.intersection(area),
+            KeyCode::Left,
+            KeyCode::Right,
+            index as isize - current as isize,
+        );
         if *active {
             spans.push(Span::styled(
                 format!(" {label} "),
@@ -173,14 +196,16 @@ pub fn tabs(labels: &[(&str, bool)], width: usize, theme: &Theme) -> Line<'stati
         }
         spans.push(Span::raw(" "));
     }
-    justify(
+    let line = justify(
         spans,
         vec![
             Span::styled("←→ ", theme.key()),
             Span::styled("cambiar", theme.faint()),
         ],
-        width,
-    )
+        area.width as usize,
+    );
+    frame.render_widget(Paragraph::new(line), area);
+    mouse::hints(frame, area, &[Hint::new("←→", "cambiar")]);
 }
 
 /// Logotipo de una tecnología con texto al lado. Sin sitio para el dibujo
