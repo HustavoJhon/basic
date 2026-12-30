@@ -82,7 +82,7 @@ pub const LEADER: [(char, &str, LeaderAction); 14] = [
     ('h', "inicio", LeaderAction::Go(Screen::Dashboard)),
     ('a', "aprender", LeaderAction::Go(Screen::Learn)),
     ('c', "code lab", LeaderAction::Go(Screen::CodeLab)),
-    ('s', "progreso", LeaderAction::Go(Screen::Progress)),
+    ('s', "roadmap", LeaderAction::Go(Screen::Progress)),
     ('m', "mecanografía", LeaderAction::Go(Screen::Typing)),
     (
         'd',
