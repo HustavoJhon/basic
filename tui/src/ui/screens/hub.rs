@@ -1,25 +1,28 @@
 //! Aprender: el catálogo de tecnologías.
 //!
-//! Con espacio es una cuadrícula de logotipos; en terminales medianas usa
-//! marcas compactas y en las pequeñas se convierte en una lista. Un logotipo
-//! nunca se recorta: cambia de tamaño.
+//! Con espacio, todas las tecnologías a la izquierda y la ficha de la elegida
+//! a la derecha: su logotipo, el avance por módulos y qué toca ahora. En
+//! terminales medianas la ficha se reduce a un pie, y en las pequeñas la
+//! cuadrícula se convierte en una lista. Un logotipo nunca se recorta: cambia
+//! de tamaño.
 
 use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Alignment, Rect};
-use ratatui::style::{Modifier, Style};
+use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use crate::app::App;
-use crate::route::Route;
+use crate::route::{Module, Route};
 use crate::technology::TechnologyId;
 use crate::technology::library::Shelf;
 
-use super::widgets::{page_header, relative_day, search_bar};
+use super::widgets::{page_header, relative_day, search_bar, state_badge};
 use crate::ui::UiState;
 use crate::ui::components::{
-    self, Row, empty_state, fit, fit_spans, justify, list, progress, take_bottom, take_top,
-    text_width,
+    self, Row, empty_state, fit, fit_spans, gauge, inset, justify, list, pill, progress,
+    take_bottom, take_left, take_top, text_width, wrap,
 };
 use crate::ui::logos::{self, Size};
 use crate::ui::mouse::{self, Click};
@@ -43,6 +46,8 @@ const COMPACT: Tile = Tile {
     height: logos::COMPACT.1 + 3,
 };
 const GAP: u16 = 1;
+/// Ancho de la pantalla y alto libre a partir de los que cabe la ficha.
+const PANEL_FROM: (u16, u16) = (114, 24);
 
 pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Theme) {
     let (filled, empty) = app.hub_groups();
@@ -51,7 +56,11 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         .iter()
         .filter(|document| app.library.technology_of(document.id).is_some())
         .count();
-    let lessons: usize = app.routes.iter().map(|route| route.progress().1).sum();
+    let (done, lessons) = app
+        .routes
+        .iter()
+        .map(Route::progress)
+        .fold((0, 0), |sum, (done, total)| (sum.0 + done, sum.1 + total));
     let separator = || Span::styled(format!(" {} ", glyph::SEP), theme.faint());
     let subtitle = vec![
         Span::styled(
@@ -59,7 +68,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
             theme.muted(),
         ),
         separator(),
-        Span::styled(format!("{lessons} lecciones"), theme.muted()),
+        Span::styled(format!("{done}/{lessons} lecciones"), theme.muted()),
         separator(),
         Span::styled(format!("{documents} documentos"), theme.muted()),
         separator(),
@@ -96,6 +105,23 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         return;
     }
 
+    if area.width >= PANEL_FROM.0 && body.height >= PANEL_FROM.1 {
+        let width = (body.width / 3).clamp(44, 54);
+        let (left, panel) = take_left(body, body.width - width);
+        let left = Rect {
+            width: left.width - 2,
+            ..left
+        };
+        let hidden = grid(frame, left, app, ui, theme, &COMPACT, &filled, &empty);
+        if hidden > 0 {
+            more_below(frame, left, hidden, theme);
+        }
+        if let Some(id) = app.hub_selected() {
+            profile(frame, panel, app, theme, id);
+        }
+        return;
+    }
+
     // En 80×24 pesa más ver la cuadrícula que el pie.
     let two_rows = COMPACT.height * 2 + GAP;
     let grid_only = area.width >= 72 && (two_rows..two_rows + 3).contains(&body.height);
@@ -122,16 +148,21 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         }
     };
     if grid_only && hidden > 0 && body.height > two_rows {
-        let more = Rect::new(body.x, body.bottom() - 1, body.width, 1);
-        frame.render_widget(
-            Paragraph::new(Span::styled(format!("↓ {hidden} más"), theme.muted()))
-                .alignment(Alignment::Right),
-            more,
-        );
+        more_below(frame, body, hidden, theme);
     }
     if let Some(id) = selected {
         detail(frame, detail_area, app, theme, id, hidden);
     }
+}
+
+/// Avisa, en la última fila, de las tecnologías que no caben.
+fn more_below(frame: &mut Frame, area: Rect, hidden: usize, theme: &Theme) {
+    let line = Rect::new(area.x, area.bottom() - 1, area.width, 1);
+    frame.render_widget(
+        Paragraph::new(Span::styled(format!("↓ {hidden} más"), theme.muted()))
+            .alignment(Alignment::Right),
+        line,
+    );
 }
 
 enum Block<'a> {
@@ -161,9 +192,21 @@ fn grid(
         blocks.push(Block::Heading("Sin contenido todavía"));
         blocks.extend(empty.chunks(columns as usize).map(Block::Tiles));
     }
+    // Si sobra alto, las fichas respiran en vez de dejar un hueco abajo.
+    let rows = blocks
+        .iter()
+        .filter(|block| matches!(block, Block::Tiles(_)))
+        .count() as u16;
+    let used = rows * (tile.height + GAP) + 2 * (blocks.len() as u16 - rows);
+    let spare = (area.height + GAP).saturating_sub(used) / rows.max(1);
+    // Si no caben todas, se quita el margen de arriba cuando así entra una
+    // fila más.
+    let fits = |height: u16| (area.height + GAP) / (height + GAP);
+    let tight = used > area.height + GAP && fits(tile.height - 1) > fits(tile.height);
+    let tile_height = tile.height + spare.min(2) - u16::from(tight);
     let height = |block: &Block| match block {
         Block::Heading(_) => 2,
-        Block::Tiles(_) => tile.height + GAP,
+        Block::Tiles(_) => tile_height + GAP,
     };
     let selected = app.hub_selected();
     let current = blocks
@@ -185,16 +228,16 @@ fn grid(
         match block {
             Block::Heading(title) => {
                 // Un título sin fichas debajo no dice nada.
-                if left > tile.height + 1 {
+                if left > tile_height + 1 {
                     let line = Rect::new(area.x, y, area.width, 1);
                     components::section(frame, line, theme, title, "", false);
                 }
             }
-            Block::Tiles(ids) if left >= tile.height && hidden == 0 => {
+            Block::Tiles(ids) if left >= tile_height && hidden == 0 => {
                 let mut x = area.x;
                 for (index, id) in ids.iter().enumerate() {
                     let width = width + u16::from((index as u16) < extra);
-                    let cell = Rect::new(x, y, width, tile.height);
+                    let cell = Rect::new(x, y, width, tile_height);
                     x = cell.right() + GAP;
                     mouse::on(cell, Click::Technology(*id));
                     if let Some(shelf) = app.shelf(*id) {
@@ -235,11 +278,12 @@ fn card(
     } else {
         theme.surface
     };
+    let tint = logos::tint(shelf.id, theme);
     components::fill(frame, area, Style::default().bg(background));
     if selected {
         for y in area.y..area.bottom() {
             if let Some(cell) = frame.buffer_mut().cell_mut((area.x, y)) {
-                cell.set_symbol(glyph::BAR).set_fg(theme.primary);
+                cell.set_symbol(glyph::BAR).set_fg(tint);
             }
         }
     }
@@ -248,14 +292,25 @@ fn card(
         width: area.width.saturating_sub(3),
         ..area
     };
-    let (_, inner) = take_top(inner, 1);
+    let margin = u16::from(area.height > logos::measure(shelf.id, size).1 + 2);
+    let (_, inner) = take_top(inner, margin);
     let (art, text) = take_bottom(inner, 2);
-    // El logotipo se apoya en el nombre: todos comparten línea de base.
-    let (_, height) = logos::measure(shelf.id, size);
+    let (width, height) = logos::measure(shelf.id, size);
+    // El más ancho puede ocupar los márgenes, salvo la barra de selección.
+    let art = if width > art.width {
+        Rect {
+            x: area.x + 1,
+            width: area.width - 1,
+            ..art
+        }
+    } else {
+        art
+    };
     let art = Rect {
+        x: art.x + art.width.saturating_sub(width) / 2,
         y: art.y + art.height.saturating_sub(height).div_ceil(2),
+        width: width.min(art.width),
         height: height.min(art.height),
-        ..art
     };
     logos::draw(
         frame,
@@ -288,48 +343,33 @@ fn card(
             Line::from(Span::styled(fit("sin documentos", width), theme.faint())),
         ]
     } else {
-        let ratio = app.route(shelf.id).map_or(0.0, Route::ratio);
-        let percent = format!(" {:>3.0}%", ratio * 100.0);
-        let mut bar = progress(
+        let route = app.route(shelf.id);
+        let ratio = route.map_or(0.0, Route::ratio);
+        let (done, total) = route.map_or((0, 0), Route::progress);
+        let (percent, style) = if ratio >= 1.0 {
+            (format!("    {}", glyph::CHECK), theme.success())
+        } else if ratio > 0.0 {
+            (format!(" {:>3.0}%", ratio * 100.0), theme.text())
+        } else {
+            ("    —".to_string(), theme.faint())
+        };
+        let mut bar = gauge(
             ratio,
             width.saturating_sub(text_width(&percent)),
-            theme.green,
+            tint,
             theme,
         );
-        bar.push(Span::styled(percent, theme.muted()));
+        bar.push(Span::styled(percent, style));
         vec![
-            justify(name, amount(app, shelf, width, theme), width),
+            justify(
+                name,
+                vec![Span::styled(format!("{done}/{total}"), theme.muted())],
+                width,
+            ),
             Line::from(bar),
         ]
     };
     frame.render_widget(Paragraph::new(lines), text);
-}
-
-/// Lecciones con contenido e indicador de práctica en Code Lab.
-fn amount(app: &App, shelf: &Shelf, width: usize, theme: &Theme) -> Vec<Span<'static>> {
-    let mut spans = Vec::new();
-    let room =
-        width.saturating_sub(text_width(shelf.id.name()) + if shelf.favorite { 3 } else { 1 });
-    if shelf.has_lab() {
-        spans.push(Span::styled(
-            format!("{}{} ", glyph::POINTER, shelf.exercises.len()),
-            Style::default().fg(theme.aqua),
-        ));
-    }
-    let lessons = app.route(shelf.id).map_or(0, |route| route.progress().1);
-    if lessons == 0 {
-        return spans;
-    }
-    let plural = if lessons == 1 { "ón" } else { "ones" };
-    let long = format!("{lessons} lecci{plural}");
-    let used = components::spans_width(&spans);
-    let text = if used + text_width(&long) <= room {
-        long
-    } else {
-        lessons.to_string()
-    };
-    spans.push(Span::styled(text, theme.faint()));
-    spans
 }
 
 /// Lista para terminales estrechas, con la marca de cada tecnología.
@@ -393,6 +433,211 @@ fn technology_row(app: &App, shelf: &Shelf, theme: &Theme) -> Row {
         right
     };
     Row::new(left).right(right)
+}
+
+/// Ficha de la tecnología elegida: qué es, cuánto llevas, por dónde va cada
+/// módulo y las acciones, que quedan siempre abajo.
+fn profile(frame: &mut Frame, area: Rect, app: &App, theme: &Theme, id: TechnologyId) {
+    let (Some(route), Some(shelf)) = (app.route(id), app.shelf(id)) else {
+        return;
+    };
+    let tint = logos::tint(id, theme);
+    components::fill(frame, area, theme.surface());
+    for y in area.top()..area.bottom() {
+        if let Some(cell) = frame.buffer_mut().cell_mut((area.x, y)) {
+            cell.set_symbol(glyph::BAR).set_fg(tint);
+        }
+    }
+    mouse::press(area, KeyCode::Enter);
+    let mut inner = inset(area, 3, 1);
+
+    let step = app.next_step(id);
+    let mut actions: Vec<(KeyCode, Line)> = Vec::new();
+    let mut action = |key: char, verb: &str, what: String, main: bool| {
+        let key = if key == '\n' {
+            KeyCode::Enter
+        } else {
+            KeyCode::Char(key)
+        };
+        let name = match key {
+            KeyCode::Char(key) => key.to_string(),
+            _ => "Enter".to_string(),
+        };
+        let color = if main { theme.primary } else { theme.muted };
+        let room = (inner.width as usize).saturating_sub(text_width(&name) + text_width(verb) + 5);
+        actions.push((
+            key,
+            Line::from(vec![
+                pill(&name, theme.bg, color),
+                Span::styled(format!(" {verb} "), theme.muted()),
+                Span::styled(fit(&what, room), theme.text()),
+            ]),
+        ));
+    };
+    if let Some(step) = &step {
+        let verb = if step.started { "continuar" } else { "empezar" };
+        action('c', verb, step.title.clone(), true);
+    }
+    if !shelf.exercises.is_empty() {
+        let count = format!("{}/{}", shelf.exercises_done(), shelf.exercises.len());
+        action('x', "practicar", count, false);
+    }
+    if shelf.is_empty() {
+        action('n', "crear", "la primera nota".to_string(), true);
+    }
+    action('\n', "ver", "la ruta completa".to_string(), false);
+
+    let (top, bottom) = take_bottom(inner, actions.len() as u16 + 1);
+    inner = top;
+    for (index, (key, line)) in actions.into_iter().enumerate() {
+        let row = Rect::new(bottom.x, bottom.y + 1 + index as u16, bottom.width, 1);
+        frame.render_widget(Paragraph::new(line), row);
+        mouse::press(row, key);
+    }
+
+    let modules = route.modules.len();
+    // El logotipo solo si no quita sitio a los módulos.
+    if inner.height as usize >= logos::FULL.1 as usize + 8 + modules.min(10) {
+        let (art, rest) = take_top(inner, logos::FULL.1 + 1);
+        let (width, height) = logos::measure(id, Size::Full);
+        let art = Rect {
+            x: art.x + art.width.saturating_sub(width) / 2,
+            y: art.y + (logos::FULL.1 - height) / 2,
+            width,
+            height,
+        };
+        logos::draw(
+            frame,
+            art,
+            theme,
+            id,
+            Size::Full,
+            theme.surface,
+            shelf.is_empty(),
+        );
+        inner = rest;
+    }
+
+    let width = inner.width as usize;
+    let technology = id.get();
+    let (done, available) = route.progress();
+    let mut name = vec![Span::styled(technology.name, theme.title())];
+    if shelf.favorite {
+        name.push(Span::styled(
+            format!(" {}", glyph::STAR),
+            theme.fg(theme.warning),
+        ));
+    }
+    let mastery = vec![Span::styled(route.mastery().label(), theme.fg(tint))];
+    let mut lines = vec![justify(name, mastery, width)];
+    for line in wrap(technology.description, width).into_iter().take(2) {
+        lines.push(Line::from(Span::styled(line, theme.muted())));
+    }
+    lines.push(Line::from(""));
+    let count = format!("  {done}/{available} lecciones");
+    let mut bar = gauge(
+        route.ratio(),
+        width.saturating_sub(text_width(&count)),
+        tint,
+        theme,
+    );
+    bar.push(Span::styled(count, theme.muted()));
+    lines.push(Line::from(bar));
+    if let Some(at) = shelf.last_activity {
+        lines.push(Line::from(Span::styled(
+            format!("última actividad {}", relative_day(at)),
+            theme.faint(),
+        )));
+    }
+    lines.push(Line::from(""));
+
+    let current = app
+        .route(id)
+        .and_then(Route::next)
+        .map(|lesson| lesson.key.module_index());
+    let room = (inner.height as usize).saturating_sub(lines.len());
+    // Con más módulos que filas, se ven los que rodean al actual.
+    let shown = if modules > room {
+        room.saturating_sub(1)
+    } else {
+        modules
+    };
+    let start = current
+        .unwrap_or(0)
+        .saturating_sub(shown / 2)
+        .min(modules - shown);
+    for (index, module) in route.modules.iter().enumerate().skip(start).take(shown) {
+        lines.push(module_line(
+            module,
+            current == Some(index),
+            width,
+            tint,
+            theme,
+        ));
+    }
+    if shown < modules && room > 0 {
+        lines.push(Line::from(Span::styled(
+            format!("  y {} módulos más", modules - shown),
+            theme.faint(),
+        )));
+    }
+    // Lo que sobre enseña qué hay dentro del módulo por el que vas.
+    let room = (inner.height as usize).saturating_sub(lines.len());
+    if let Some(module) = current.map(|index| &route.modules[index])
+        && room >= 5
+    {
+        let next = route.next().map(|lesson| lesson.key);
+        lines.push(Line::from(""));
+        lines.push(Line::from(Span::styled(module.spec.title, theme.fg(tint))));
+        for lesson in module.lessons.iter().take(room - 2) {
+            let style = if next == Some(lesson.key) {
+                theme.strong()
+            } else {
+                theme.muted()
+            };
+            lines.push(Line::from(vec![
+                state_badge(lesson.state, theme),
+                Span::raw(" "),
+                Span::styled(fit(lesson.key.spec().title, width.saturating_sub(2)), style),
+            ]));
+        }
+    }
+    frame.render_widget(Paragraph::new(lines), inner);
+}
+
+/// Estado, nombre y lecciones completadas de un módulo.
+fn module_line(
+    module: &Module,
+    current: bool,
+    width: usize,
+    tint: Color,
+    theme: &Theme,
+) -> Line<'static> {
+    let (done, total) = module.progress();
+    let (symbol, mark, style) = if total > 0 && done == total {
+        (glyph::CHECK, theme.success(), theme.muted())
+    } else if current {
+        (glyph::POINTER, theme.fg(tint), theme.strong())
+    } else if module.locked() || total == 0 {
+        (glyph::LOCK, theme.faint(), theme.faint())
+    } else if done > 0 {
+        (glyph::HALF, theme.fg(tint), theme.text())
+    } else {
+        (glyph::RING, theme.faint(), theme.text())
+    };
+    let count = if total == 0 {
+        "—".to_string()
+    } else {
+        format!("{done}/{total}")
+    };
+    justify(
+        vec![
+            Span::styled(format!("{symbol} "), mark),
+            Span::styled(fit(module.spec.title, width.saturating_sub(10)), style),
+        ],
+        vec![Span::styled(count, theme.faint())],
+        width,
+    )
 }
 
 /// Pie con la descripción y el siguiente paso de la selección.

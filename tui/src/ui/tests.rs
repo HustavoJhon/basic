@@ -1511,6 +1511,40 @@ fn the_roadmap_can_be_clicked() {
 }
 
 #[test]
+fn the_catalog_shows_the_profile_of_the_selected_technology() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    app.set_screen(Screen::Learn).unwrap();
+    let js = technology("js");
+    app.hub.selected = Some(js);
+    let route = app.route(js).unwrap();
+    let modules: Vec<&str> = route.modules.iter().map(|m| m.spec.title).collect();
+
+    // Con espacio, la ficha enseña los módulos y las acciones.
+    let wide = render(170, 48, &app, &mut ui);
+    for title in &modules {
+        assert!(wide.contains(title), "falta {title}:\n{wide}");
+    }
+    assert!(wide.contains("ver la ruta completa"), "{wide}");
+    assert!(wide.contains("practicar"), "{wide}");
+    // Sin él queda el pie de siempre.
+    let narrow = render(100, 30, &app, &mut ui);
+    assert!(!narrow.contains("ver la ruta completa"), "{narrow}");
+
+    // Cambia con la selección y no estorba al moverse por la cuadrícula.
+    press(&mut app, &mut ui, KeyCode::Right);
+    let other = app.hub_selected().unwrap();
+    assert_ne!(other, js);
+    let title = app.route(other).unwrap().modules[0].spec.title;
+    assert!(render(170, 48, &app, &mut ui).contains(title));
+
+    // Sus acciones se pueden pulsar.
+    app.hub.selected = Some(js);
+    click_on(&mut app, &mut ui, "ver la ruta completa");
+    assert_eq!(app.screen, Screen::Technology(js));
+}
+
+#[test]
 fn lists_and_cards_open_with_a_second_click() {
     let (_temp, mut app) = arrays_fixture();
     let mut ui = UiState::default();
