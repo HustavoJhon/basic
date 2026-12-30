@@ -15,7 +15,7 @@ pub const SECTIONS: [(Screen, &str); 5] = [
     (Screen::Dashboard, "Inicio"),
     (Screen::Learn, "Aprender"),
     (Screen::CodeLab, "Code Lab"),
-    (Screen::Progress, "Progreso"),
+    (Screen::Progress, "Roadmap"),
     (Screen::Typing, "Teclado"),
 ];
 
@@ -52,7 +52,7 @@ pub fn mode_label(screen: Screen) -> &'static str {
         Screen::Exercise => "EJERCICIO",
         Screen::Lesson => "CUESTIONARIO",
         Screen::Pomodoro => "POMODORO",
-        Screen::Progress => "PROGRESO",
+        Screen::Progress => "ROADMAP",
         Screen::Typing => "TECLADO",
     }
 }

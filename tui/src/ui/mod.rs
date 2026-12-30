@@ -197,7 +197,7 @@ impl Notice {
     }
 }
 
-/// Vista de la sección Progreso.
+/// Vista de la sección Roadmap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProgressView {
     /// Qué aprender para trabajar de algo.

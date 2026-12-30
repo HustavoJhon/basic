@@ -29,4 +29,4 @@ La carpeta [`design/`](design/) contiene auditorías y notas por fase:
 - [F30-sql.md](design/F30-sql.md): ruta de SQL, conceptos y ejercicios.
 - [F31-cpp-linux.md](design/F31-cpp-linux.md): rutas de C++ y Linux, conceptos y ejercicios.
 - [F32-english.md](design/F32-english.md): ruta de inglés y práctica escribiendo frases.
-- [F33-career-maps.md](design/F33-career-maps.md): mapas de carrera en Progreso.
+- [F33-career-maps.md](design/F33-career-maps.md): mapas de carrera en Roadmap.

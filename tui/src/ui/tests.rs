@@ -369,7 +369,7 @@ fn five_sections_answer_to_digits_and_h_l() {
     let rendered = render(120, 35, &app, &mut ui);
     let bar = rendered.lines().next().unwrap();
     assert!(!bar.contains("Explorar") && !bar.contains("Repasar"));
-    assert!(bar.contains("Aprender") && bar.contains("Progreso"));
+    assert!(bar.contains("Aprender") && bar.contains("Roadmap"));
     let rendered = render(80, 24, &app, &mut ui);
     assert!(rendered.lines().next().unwrap().contains("5 Teclado"));
 

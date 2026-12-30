@@ -127,7 +127,7 @@ el modo actual, los avisos y las acciones de la pantalla. Detalles en
 
 | Tecla | Acción |
 |---|---|
-| `1`–`5` | Inicio, Aprender, Code Lab, Progreso, Teclado |
+| `1`–`5` | Inicio, Aprender, Code Lab, Roadmap, Teclado |
 | `H` / `L` | sección anterior / siguiente |
 | `Espacio` | menú de acciones: repasos pendientes, documentos, Pomodoro, lección al azar… |
 | `/` o `Ctrl+K` | búsqueda global de notas, lecciones, ejercicios y pantallas; en Aprender, filtra la pantalla |
@@ -157,7 +157,7 @@ En los repasos y los cuestionarios los dígitos `1`–`4` califican o responden
 | Code Lab | `←` `→` dificultad, `Tab` lenguaje, `Enter` abrir, `e` su lección, `t` su tecnología |
 | Ejercicio | ver abajo |
 | Cuestionario | `1`–`4` responder, `Enter` enviar, `Tab` contenido ↔ cuestionario, `c` su lección |
-| Progreso | `←` `→` mapas/tecnologías/actividad, `Enter` abrir su ruta, `t` Pomodoro; en Mapas: `[` `]` profesión, `c` continuar el paso |
+| Roadmap | `←` `→` mapas/tecnologías/actividad, `Enter` abrir su ruta, `t` Pomodoro; en Mapas: `[` `]` profesión, `c` continuar el paso |
 | Pomodoro | `Espacio` iniciar/pausar, `s` saltar fase, `x` reiniciar (con confirmación) |
 | Teclado | `Enter` empezar, `t` cambiar de teclado; escribiendo: `Tab` reiniciar, `Ctrl+W` borrar palabra, `Esc` terminar |
 
@@ -271,7 +271,7 @@ empiezan a trabajar. `Espacio` `r` abre los repasos pendientes; `←` `→` camb
 notas y conceptos, y `1`–`4` califican con la misma curva SM-2. El tiempo de repaso
 no se añade al Pomodoro.
 
-Progreso se abre en **Mapas**: qué aprender, y en qué orden, para trabajar de frontend,
+Roadmap se abre en **Mapas**: qué aprender, y en qué orden, para trabajar de frontend,
 backend, full stack, DevOps, datos, sistemas o blockchain. Cada paso enlaza con
 módulos de las rutas y muestra tu avance; `c` abre la lección que toca. Lo que la
 profesión pide y BASIC todavía no enseña aparece como «fuera de BASIC». Detalles en
@@ -503,7 +503,7 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F30 | SQL: ruta de 38 lecciones, conceptos y ejercicios |
 | F31 | C++ (41 lecciones) y Linux (45), con conceptos y ejercicios |
 | F32 | Inglés (85 lecciones), con vocabulario, lecturas, cuestionarios y frases para copiar y traducir |
-| F33 | Mapas de carrera en Progreso: qué aprender para cada profesión |
+| F33 | Mapas de carrera en Roadmap: qué aprender para cada profesión |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).

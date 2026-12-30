@@ -14,7 +14,7 @@ Aprender → Tecnología → Lección → Comprender → Practicar → Completar
 | `1` Inicio | continuar cada ruta, práctica y notas recientes |
 | `2` Aprender | tecnologías, rutas, lecciones, material, documentos y repaso |
 | `3` Code Lab | ejercicios por dificultad y lenguaje, o los de una lección |
-| `4` Progreso | dominio por tecnología, actividad, heatmap y Pomodoro |
+| `4` Roadmap | dominio por tecnología, actividad, heatmap y Pomodoro |
 
 Explorar se integra en Aprender. Repasar deja de ser una sección, pero la
 repetición espaciada sigue igual: `r` repasa una lección y `Espacio` `r` abre todos

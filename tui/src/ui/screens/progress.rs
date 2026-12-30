@@ -1,4 +1,4 @@
-//! Progreso, en tres pestañas: los mapas de carrera ([`super::career`]), qué
+//! Roadmap, en tres pestañas: los mapas de carrera ([`super::career`]), qué
 //! se domina de cada tecnología y la actividad: heatmap anual, evolución
 //! semanal, categorías y Code Lab.
 
@@ -43,7 +43,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         },
         theme.muted(),
     )];
-    let body = page_header(frame, area, theme, "Progreso", subtitle, Vec::new());
+    let body = page_header(frame, area, theme, "Roadmap", subtitle, Vec::new());
     let (tab_area, body) = take_top(body, 2);
     frame.render_widget(
         Paragraph::new(tabs(
