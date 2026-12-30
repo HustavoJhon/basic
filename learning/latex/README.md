@@ -163,3 +163,28 @@ Las figuras son flotantes: LaTeX decide su posición. Cítalas con
 - Los caracteres `% $ & # _ { }` son especiales: escríbelos con `\` delante.
 - `Undefined control sequence`: comando mal escrito o falta su paquete.
 - Aparece `??` en lugar de un número: compila otra vez o revisa la etiqueta.
+
+## Orden de lectura
+
+### Escribir contenido
+
+1. [Texto y formato](formato.md): énfasis, caracteres reservados y espacios.
+2. [Matemáticas](matematicas.md): fórmulas en línea y destacadas.
+3. [Tablas](tablas.md): filas, columnas y líneas que ayudan a leer.
+4. [Imágenes y figuras](figuras.md): elementos flotantes con título y referencia.
+
+### Documentos largos
+
+5. [Varias ecuaciones, matrices y teoremas](ecuaciones.md): alinear pasos y numerar resultados.
+6. [Referencias cruzadas y enlaces](referencias.md): Que LaTeX escriba los números.
+7. [Bibliografía y citas](bibliografia.md): referencias consistentes y automáticas.
+
+### Más allá del texto
+
+8. [Órdenes propias y paquetes](comandos.md): escribir una vez lo que se repite.
+9. [Diagramas con TikZ](tikz.md): dibujos y gráficas escritos con código.
+10. [Presentaciones con Beamer](beamer.md): diapositivas con las mismas herramientas.
+
+### Proyectos integradores
+
+11. [Un informe completo](informe.md): portada, índice, figuras y bibliografía en un mismo documento.
