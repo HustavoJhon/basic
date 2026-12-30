@@ -15,11 +15,12 @@ use crate::code_lab::domain::DailyGoal;
 use crate::domain::format_duration;
 
 use super::widgets::{
-    heat_legend, heatmap, longest_streak, page_header, relative_day, tabs, weekly_seconds,
+    WEEKDAYS, heat_legend, heatmap, identity, longest_streak, module_lines, page_header,
+    relative_day, tabs, weekday_average, weekly_seconds,
 };
 use crate::ui::components::{
-    self, Breakpoint, Row, STAT_HEIGHT, Stat, bar_chart, card, card_height, empty_state, fit, list,
-    meter, pad, pad_left, progress, stat_row, take_top,
+    self, Breakpoint, Row, STAT_HEIGHT, Stat, bar_chart, card, card_height, empty_state, gauge,
+    list, pad, pad_left, stat_row, take_top,
 };
 use crate::ui::logos;
 use crate::ui::theme::{Theme, glyph};
@@ -32,11 +33,16 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
         .iter()
         .filter(|day| day.study_seconds > 0)
         .count();
-    let subtitle = vec![
-        Span::styled("Último año", theme.muted()),
-        Span::styled(format!(" {} ", glyph::SEP), theme.faint()),
-        Span::styled(format!("{active_days} días con estudio"), theme.muted()),
-    ];
+    let subtitle = vec![Span::styled(
+        match ui.progress_view {
+            ProgressView::Map => "Qué aprender, y en qué orden, para cada profesión".to_string(),
+            ProgressView::Technologies => "Cuánto dominas de cada tecnología".to_string(),
+            ProgressView::Activity => {
+                format!("Último año {} {active_days} días con estudio", glyph::SEP)
+            }
+        },
+        theme.muted(),
+    )];
     let body = page_header(frame, area, theme, "Progreso", subtitle, Vec::new());
     let (tab_area, body) = take_top(body, 2);
     frame.render_widget(
@@ -78,7 +84,15 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &Them
     // Marco + meses + 7 días + leyenda; sin meses si falta altura.
     let heat_height = card_height(if body.height >= 20 { 9 } else { 8 });
     let (heat_area, rest) = take_top(body, heat_height.min(body.height));
-    activity(frame, heat_area, app, theme);
+    // El año completo ocupa 109 columnas; lo que sobra enseña el ritmo.
+    if heat_area.width >= 109 + 3 + 28 {
+        let (left, _) = components::take_left(heat_area, 109);
+        let (_, right) = components::take_left(heat_area, 109 + 3);
+        activity(frame, left, app, theme);
+        rhythm(frame, right, app, theme);
+    } else {
+        activity(frame, heat_area, app, theme);
+    }
 
     if rest.height < 5 {
         return;
@@ -131,52 +145,132 @@ fn technologies(frame: &mut Frame, area: Rect, app: &App, ui: &UiState, theme: &
     let total: usize = items.iter().map(|item| item.lessons.1).sum();
     let meta = format!("{done}/{total} lecciones");
     let body = card(frame, left, theme, "Por tecnología", &meta, true);
-    let wide = body.width >= 74;
-    let rows = items
+    let wide = body.width >= 80;
+    let bar = if wide {
+        (body.width as usize).saturating_sub(68).clamp(8, 24)
+    } else {
+        8
+    };
+    let rows: Vec<Row> = items
         .iter()
-        .map(|item| {
-            let (done, total) = item.lessons;
-            let ratio = done as f64 / total.max(1) as f64;
-            let mut right = components::progress(ratio, 8, theme.green, theme);
-            right.push(Span::styled(format!(" {done:>2}/{total:<3}"), theme.text()));
-            right.push(Span::styled(
-                match item.exercises {
-                    (_, 0) => " ".repeat(8),
-                    (solved, all) => pad(&format!(" {}{solved}/{all}", glyph::POINTER), 8),
-                },
-                Style::default().fg(theme.aqua),
-            ));
-            if wide {
-                right.push(Span::styled(
-                    format!(" {}", pad(item.mastery.label(), 12)),
-                    theme.muted(),
-                ));
-                let studied = item.focus_seconds + item.lab_seconds;
-                right.push(Span::styled(
-                    pad_left(
-                        &if studied > 0 {
-                            format_duration(studied)
-                        } else {
-                            "—".to_string()
-                        },
-                        7,
-                    ),
-                    theme.faint(),
-                ));
-            }
-            right.push(Span::raw(" "));
-            Row::new(vec![
-                logos::mark(item.id, theme, false),
-                Span::raw(" "),
-                Span::styled(item.id.name(), theme.text()),
-            ])
-            .right(right)
-        })
+        .map(|item| technology_row(item, wide, bar, theme))
         .collect();
+    let body = if wide && body.height as usize > 4 {
+        let (head, body) = take_top(body, 1);
+        // La lista reserva una columna más cuando se desplaza.
+        let scroll = usize::from(rows.len() > body.height as usize);
+        let columns = format!(
+            "{}{}{}{}{} ",
+            pad("avance", bar + 6),
+            pad("lecciones", 10),
+            pad("ejercicios", 11),
+            pad("dominio", 12),
+            pad_left("tiempo", 7),
+        );
+        frame.render_widget(
+            Paragraph::new(components::justify(
+                vec![Span::styled("  tecnología", theme.faint())],
+                vec![Span::styled(columns, theme.faint())],
+                head.width as usize - scroll,
+            )),
+            head,
+        );
+        body
+    } else {
+        body
+    };
     list(frame, body, theme, rows, Some(index), true);
     if let Some(right) = right {
         technology_detail(frame, right, app, &items[index], theme);
     }
+}
+
+fn technology_row(item: &TechnologyProgress, wide: bool, bar: usize, theme: &Theme) -> Row {
+    let (done, total) = item.lessons;
+    let ratio = done as f64 / total.max(1) as f64;
+    let complete = total > 0 && done == total;
+    let studied = item.focus_seconds + item.lab_seconds;
+    let touched = item.last_activity.is_some() || studied > 0 || done > 0;
+    let mut right = gauge(
+        ratio,
+        bar,
+        if complete {
+            theme.green
+        } else {
+            logos::tint(item.id, theme)
+        },
+        theme,
+    );
+    let figure = if complete {
+        theme.success()
+    } else if done > 0 {
+        theme.text()
+    } else {
+        theme.muted()
+    };
+    if wide {
+        right.push(Span::styled(
+            format!("{:>4}% ", (ratio * 100.0).floor()),
+            figure,
+        ));
+    }
+    let lessons = format!("{done:>2}/{total:<3}");
+    right.push(Span::styled(
+        if wide {
+            pad(&lessons, 10)
+        } else {
+            format!(" {lessons}")
+        },
+        figure,
+    ));
+    let (solved, all) = item.exercises;
+    right.push(Span::styled(
+        pad(
+            &if all == 0 {
+                String::new()
+            } else {
+                format!("{}{solved}/{all}", glyph::POINTER)
+            },
+            if wide { 11 } else { 8 },
+        ),
+        if solved > 0 {
+            theme.fg(theme.aqua)
+        } else {
+            theme.faint()
+        },
+    ));
+    if wide {
+        right.push(Span::styled(pad(item.mastery.label(), 12), theme.muted()));
+        right.push(Span::styled(
+            pad_left(
+                &if studied > 0 {
+                    format_duration(studied)
+                } else {
+                    "—".to_string()
+                },
+                7,
+            ),
+            theme.faint(),
+        ));
+    }
+    right.push(Span::raw(" "));
+    Row::new(vec![
+        if touched {
+            logos::mark(item.id, theme, false)
+        } else {
+            logos::mark_soft(item.id, theme)
+        },
+        Span::raw(" "),
+        Span::styled(
+            item.id.name(),
+            if touched {
+                theme.strong()
+            } else {
+                theme.text()
+            },
+        ),
+    ])
+    .right(right)
 }
 
 /// Módulos de la tecnología elegida, tiempo y repasos.
@@ -193,8 +287,8 @@ fn technology_detail(
     let meta = format!("{}/{} módulos", item.modules.0, item.modules.1);
     let body = card(frame, area, theme, item.id.name(), &meta, false);
     let width = body.width as usize;
-    let label = 14;
-    let mut lines = vec![
+    let label = 13;
+    let facts = vec![
         components::field(
             "dominio",
             vec![Span::styled(item.mastery.label(), theme.strong())],
@@ -203,14 +297,18 @@ fn technology_detail(
         ),
         components::field(
             "tiempo",
-            vec![Span::styled(
-                format!(
-                    "{} pomodoro · {} Code Lab",
-                    format_duration(item.focus_seconds),
-                    format_duration(item.lab_seconds)
-                ),
-                theme.text(),
-            )],
+            vec![if item.focus_seconds + item.lab_seconds == 0 {
+                Span::styled("todavía ninguno", theme.faint())
+            } else {
+                Span::styled(
+                    format!(
+                        "{} pomodoro · {} Code Lab",
+                        format_duration(item.focus_seconds),
+                        format_duration(item.lab_seconds)
+                    ),
+                    theme.text(),
+                )
+            }],
             label,
             theme,
         ),
@@ -239,50 +337,40 @@ fn technology_detail(
             label,
             theme,
         ),
-        Line::from(""),
     ];
-    let name = width.saturating_sub(18).min(34);
-    let room = (body.height as usize).saturating_sub(lines.len());
+    let mut rest = identity(frame, body, theme, item.id, |_| facts.clone());
+    if rest.height >= 6 {
+        rest = take_top(rest, 1).1;
+    }
+    let (done, total) = item.lessons;
+    let ratio = done as f64 / total.max(1) as f64;
+    let (head, rest) = take_top(rest, 1);
+    frame.render_widget(
+        Paragraph::new(components::justify(
+            vec![Span::styled("SU RUTA", theme.section())],
+            vec![Span::styled(
+                format!("{done}/{total} lecciones · {}%", (ratio * 100.0).floor()),
+                theme.faint(),
+            )],
+            width,
+        )),
+        head,
+    );
     let modules: Vec<_> = route
         .modules
         .iter()
-        .enumerate()
-        .filter(|(_, module)| module.progress().1 > 0)
+        .filter(|module| module.progress().1 > 0)
         .collect();
-    let shown = if modules.len() > room {
-        room.saturating_sub(1)
-    } else {
-        modules.len()
-    };
-    for (index, module) in modules.iter().take(shown) {
-        let (done, total) = module.progress();
-        let mut spans = vec![Span::styled(
-            pad(
-                &fit(&format!("{:02} {}", index + 1, module.spec.title), name),
-                name + 1,
-            ),
-            if done == total {
-                theme.text()
-            } else {
-                theme.muted()
-            },
-        )];
-        spans.extend(progress(
-            done as f64 / total as f64,
-            width.saturating_sub(name + 8).min(16),
-            theme.green,
+    frame.render_widget(
+        Paragraph::new(module_lines(
+            &modules,
+            width,
+            rest.height as usize,
+            logos::tint(item.id, theme),
             theme,
-        ));
-        spans.push(Span::styled(format!(" {done}/{total}"), theme.faint()));
-        lines.push(Line::from(spans));
-    }
-    if shown < modules.len() {
-        lines.push(Line::from(Span::styled(
-            format!("y {} módulos más en su ruta", modules.len() - shown),
-            theme.faint(),
-        )));
-    }
-    frame.render_widget(Paragraph::new(lines), body);
+        )),
+        rest,
+    );
 }
 
 fn kpis(frame: &mut Frame, area: Rect, app: &App, theme: &Theme, breakpoint: Breakpoint) {
@@ -306,6 +394,23 @@ fn kpis(frame: &mut Frame, area: Rect, app: &App, theme: &Theme, breakpoint: Bre
         detail: vec![Span::styled(detail, theme.faint())],
         color,
     };
+    // Con sitio, la parte hecha se ve además de leerse.
+    let part = |label, done: i32, total: i32, color| {
+        let mut stat = stat(
+            label,
+            format!("{done}/{total}"),
+            percent(done, total),
+            color,
+        );
+        if breakpoint.at_least(Breakpoint::Wide) && total > 0 {
+            stat.detail = gauge(done as f64 / total as f64, 10, color, theme);
+            stat.detail.push(Span::styled(
+                format!(" {}%", done * 100 / total),
+                theme.faint(),
+            ));
+        }
+        stat
+    };
     let items = [
         stat(
             "Estudio",
@@ -319,18 +424,13 @@ fn kpis(frame: &mut Frame, area: Rect, app: &App, theme: &Theme, breakpoint: Bre
             format!("{} esta semana", app.pomodoro_totals.0),
             theme.fg,
         ),
-        stat(
+        part(
             "Ejercicios",
-            format!("{}/{}", lab.exercises_solved, lab.exercises),
-            percent(lab.exercises_solved, lab.exercises),
+            lab.exercises_solved,
+            lab.exercises,
             theme.aqua,
         ),
-        stat(
-            "Lecciones",
-            format!("{done}/{available}"),
-            percent(done as i32, available as i32),
-            theme.blue,
-        ),
+        part("Lecciones", done as i32, available as i32, theme.blue),
         stat(
             "Racha",
             format!("{} días", app.stats.streak_days),
@@ -372,6 +472,49 @@ fn activity(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     );
 }
 
+/// Estudio medio de cada día de la semana, a la altura de su fila del mapa.
+fn rhythm(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
+    let averages = weekday_average(&app.activity);
+    let best = (0..7)
+        .max_by_key(|day| averages[*day])
+        .filter(|day| averages[*day] > 0);
+    let meta = best.map_or(String::new(), |day| format!("mejor día: {}", WEEKDAYS[day]));
+    let body = card(frame, area, theme, "Tu semana", &meta, false);
+    let max = averages.iter().copied().max().unwrap_or(0).max(1);
+    let width = (body.width as usize).saturating_sub(11 + 8);
+    let mut lines = vec![Line::from(Span::styled("media por día", theme.faint()))];
+    if body.height < 9 {
+        lines.clear();
+    }
+    for (day, seconds) in averages.iter().enumerate() {
+        let top = best == Some(day);
+        let mut spans = vec![Span::styled(
+            pad(WEEKDAYS[day], 11),
+            if top { theme.strong() } else { theme.muted() },
+        )];
+        spans.extend(gauge(
+            // La barra llena es el mejor día.
+            *seconds as f64 / max as f64,
+            width,
+            if top { theme.green } else { theme.heat(2) },
+            theme,
+        ));
+        spans.push(Span::styled(
+            pad_left(
+                &if *seconds > 0 {
+                    format_duration(*seconds)
+                } else {
+                    "—".to_string()
+                },
+                8,
+            ),
+            if top { theme.text() } else { theme.faint() },
+        ));
+        lines.push(Line::from(spans));
+    }
+    frame.render_widget(Paragraph::new(lines), body);
+}
+
 fn weekly(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let weeks = if area.width >= 48 { 12 } else { 8 };
     let values = weekly_seconds(&app.activity, weeks);
@@ -408,7 +551,7 @@ fn weekly(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         theme,
         &minutes,
         &labels,
-        theme.green,
+        theme.heat(3),
         Some(weeks - 1),
         bar_width,
     );
@@ -435,10 +578,10 @@ fn categories(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         .map(|(category, count)| {
             let mut spans = vec![Span::styled(pad(category, name_width), theme.muted())];
             spans.push(Span::raw(" "));
-            spans.extend(meter(
+            spans.extend(gauge(
                 *count as f64 / max as f64,
                 bar_width,
-                theme.faint,
+                theme.blue,
                 theme,
             ));
             spans.push(Span::styled(pad_left(&count.to_string(), 4), theme.text()));
@@ -484,7 +627,7 @@ fn code_lab(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         ),
     ] {
         let mut spans = vec![Span::styled(pad(name, label), theme.muted())];
-        spans.extend(progress(ratio(done, total), bar, color, theme));
+        spans.extend(gauge(ratio(done, total), bar, color, theme));
         spans.push(Span::styled(format!(" {done}/{total}"), theme.text()));
         lines.push(Line::from(spans));
     }
@@ -521,7 +664,7 @@ fn goal_line(goal: &DailyGoal, label: usize, bar: usize, theme: &Theme) -> Line<
     } else {
         0.0
     };
-    spans.extend(progress(
+    spans.extend(gauge(
         ratio,
         bar,
         if done { theme.green } else { theme.blue },
