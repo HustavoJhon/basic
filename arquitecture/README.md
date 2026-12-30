@@ -54,13 +54,44 @@ complícalo cuando aparezca un problema concreto, no por si acaso.
 
 ## Orden de estudio recomendado
 
-1. [Principios SOLID](solid.md): la base de todo lo demás.
-2. [Patrones de diseño](patrones_diseno.md): soluciones a escala de clases.
-3. [Cliente-servidor](cliente_servidor.md) y [capas](capas.md).
-4. [MVC](mvc.md) y [monolito](monolito.md).
-5. [Hexagonal](hexagonal.md) y después [Clean y Onion](clean.md).
-6. [Eventos](eventos.md), [microservicios](microservicios.md),
-   [serverless](serverless.md) y [CQRS](cqrs.md).
+### Principios
+
+1. [Acoplamiento y cohesión](acoplamiento.md): las dos medidas que explican casi todos los demás consejos.
+2. [Principios SOLID](solid.md): cinco criterios para que el código admita cambios.
+3. [Cliente-servidor](cliente_servidor.md): quién pide y quién responde.
+4. [Dibujar la arquitectura con C4](diagramas_c4.md): un mapa del sistema en cuatro niveles.
+
+### Organizar una aplicación
+
+5. [Arquitectura por capas](capas.md): separar presentación, negocio y datos.
+6. [MVC](mvc.md): modelo, vista y controlador.
+7. [Inyección de dependencias](inyeccion_dependencias.md): recibir lo que se necesita en lugar de crearlo dentro.
+8. [Patrones de diseño](patrones_diseno.md): soluciones con nombre a problemas repetidos.
+
+### Proteger el dominio
+
+9. [Diseño guiado por el dominio](ddd.md): que el código hable el idioma del negocio.
+10. [Repositorio y unidad de trabajo](repositorio.md): guardar objetos sin que las reglas conozcan la base de datos.
+11. [Arquitectura hexagonal](hexagonal.md): el dominio en el centro, con puertos y adaptadores.
+12. [Clean Architecture y Onion](clean.md): las dependencias apuntan hacia dentro.
+13. [Monolito y monolito modular](monolito.md): un solo despliegue bien dividido.
+
+### Sistemas distribuidos
+
+14. [Tolerar fallos en la red](tolerancia_fallos.md): qué hacer cuando no se sabe si la llamada llegó.
+15. [Microservicios](microservicios.md): servicios independientes y su coste real.
+16. [Serverless](serverless.md): funciones bajo demanda.
+17. [Arquitectura orientada a eventos](eventos.md): reaccionar a lo que ocurre sin conocerse.
+18. [CQRS](cqrs.md): separar escritura y lectura.
+19. [Escalar y usar caché](escalado_y_cache.md): atender más carga sin rehacer el sistema.
+
+### Decidir y documentar
+
+20. [Registrar decisiones con ADR](decisiones_adr.md): dejar escrito qué se decidió y por qué.
+
+### Proyectos integradores
+
+21. [Diseñar una tienda en línea](proyecto_tienda.md): del encargo a los diagramas, con sus casos difíciles.
 
 ## Tres palabras que se confunden
 
