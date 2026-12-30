@@ -1,9 +1,11 @@
 //! Mecanografía: lista de ejercicios, texto en curso y resultado.
 
+use std::collections::HashMap;
 use std::ops::Range;
 use std::time::{Duration, Instant};
 
 use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Alignment, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -17,11 +19,12 @@ use crate::route::LessonKey;
 use crate::typing::catalog::DRILLS;
 use crate::typing::keyboard::Stroke;
 use crate::typing::{
-    Category, KeyCount, Layout, Mark, PASS_ACCURACY, Score, Session, Task, WeakKey, Writing,
+    Category, Drill, KeyCount, Layout, Mark, PASS_ACCURACY, Score, Session, Task, TypingStats,
+    WeakKey, Writing,
 };
 use crate::ui::UiState;
 use crate::ui::components::{
-    self, Breakpoint, Hint, Row, STAT_HEIGHT, Stat, card, hints_line, inset, progress, sparkline,
+    self, Breakpoint, Row, STAT_HEIGHT, Stat, card, fit, fit_spans, inset, justify, pill, progress,
     split_columns, stat_row, take_bottom, take_top, wrap,
 };
 use crate::ui::keymap::typing_next;
@@ -30,6 +33,8 @@ use crate::ui::theme::{Theme, glyph};
 
 /// Ancho cómodo para seguir una línea con la vista.
 const TEXT_WIDTH: u16 = 76;
+/// Cuatro filas, una de aire y la leyenda.
+const HEAT_HEIGHT: u16 = 6;
 /// Cuatro filas, la barra espaciadora, una de aire y el dedo.
 const KEYBOARD_HEIGHT: u16 = 7;
 const KEY_WIDTH: u16 = 4;
@@ -84,11 +89,22 @@ fn menu(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         body = rest;
     }
     if wide {
-        let (left, side) = split_columns(body, 55, 3);
+        let left = if area.width >= 140 { 38 } else { 48 };
+        let (left, side) = split_columns(body, left, 3);
         drills(frame, left, app, theme);
         detail(frame, side, app, theme);
     } else {
         drills(frame, body, app, theme);
+    }
+}
+
+fn category_color(category: Category, theme: &Theme) -> Color {
+    match category {
+        Category::Keys => theme.blue,
+        Category::Timed => theme.warning,
+        Category::English => theme.aqua,
+        Category::Words | Category::Texts => theme.green,
+        Category::Code => theme.purple,
     }
 }
 
@@ -137,9 +153,10 @@ fn stats(app: &App, theme: &Theme) -> Vec<Stat> {
         Stat {
             label: "Práctica",
             value: format_duration(stats.seconds),
-            detail: faint(match stats.sessions {
-                1 => "1 sesión".into(),
-                sessions => format!("{sessions} sesiones"),
+            detail: faint(match (stats.today, stats.sessions) {
+                (0, 1) => "1 sesión".into(),
+                (0, sessions) => format!("{sessions} sesiones"),
+                (today, _) => format!("hoy {}", format_duration(today)),
             }),
             color: theme.aqua,
         },
@@ -156,15 +173,26 @@ fn drills(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let area = card(frame, area, theme, "Ejercicios", &meta, true);
     let mut rows = Vec::new();
     let mut selected = 0;
+    let suggested = app.suggested_drill().map(|drill| drill.slug);
     let mut category: Option<Category> = None;
     for (index, drill) in drills.iter().enumerate() {
         if category != Some(drill.category) {
             category = Some(drill.category);
+            let of_group = drills
+                .iter()
+                .filter(|other| other.category == drill.category);
+            let total = of_group.clone().count();
+            let done = of_group
+                .filter(|other| app.typing.stats.drill(other.slug).best.is_some())
+                .count();
             rows.push(
                 Row::new(vec![Span::styled(
                     drill.category.label(),
-                    theme.muted().add_modifier(Modifier::BOLD),
+                    theme
+                        .fg(category_color(drill.category, theme))
+                        .add_modifier(Modifier::BOLD),
                 )])
+                .right(vec![Span::styled(format!("{done}/{total}"), theme.faint())])
                 .fixed(),
             );
         }
@@ -187,7 +215,9 @@ fn drills(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             Span::styled(format!(" {mark} "), theme.fg(color)),
             Span::styled(drill.title, title),
         ]);
-        if let Some(best) = stats.best {
+        if suggested == Some(drill.slug) {
+            row = row.right(vec![Span::styled("siguiente", theme.fg(theme.primary))]);
+        } else if let Some(best) = stats.best {
             row = row.right(vec![Span::styled(wpm(best), theme.muted())]);
         }
         rows.push(row);
@@ -199,56 +229,228 @@ fn detail(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let Some(drill) = app.selected_drill() else {
         return;
     };
-    let stats = app.typing.stats.drill(drill.slug);
-    let meta = match stats.sessions {
-        0 => "sin empezar".to_string(),
-        1 => "1 sesión".to_string(),
-        sessions => format!("{sessions} sesiones"),
+    let rest = profile(frame, area, app, drill, theme);
+    let stats = &app.typing.stats;
+    let layout = app.typing.layout;
+
+    // El teclado con los fallos y, al lado o en su lugar, la lista.
+    let width = keyboard_width(layout);
+    let map = rest.width >= width && rest.height >= HEAT_HEIGHT + 2;
+    let height = if map {
+        HEAT_HEIGHT
+    } else {
+        stats.weak.len() as u16
     };
-    let text = if drill.needs_history() && app.typing.stats.weak.is_empty() {
+    let mut rest = rest;
+    if height > 0 && rest.height >= height.min(3) + 2 {
+        let (top, below) = take_top(rest, height + 2);
+        let inner = card(frame, top, theme, "Teclas débiles", "fallos", false);
+        let mut list = inner;
+        if map {
+            heat_map(frame, inner, layout, stats, theme);
+            list = Rect {
+                x: inner.x + width + 3,
+                width: inner.width.saturating_sub(width + 3),
+                ..inner
+            };
+        }
+        if list.width >= 24 {
+            weak_keys(frame, list, &stats.weak, theme);
+        }
+        rest = below;
+    }
+    if !stats.recent.is_empty() && rest.height >= 5 {
+        let speeds: Vec<f64> = stats.recent.iter().map(|(speed, _)| *speed).collect();
+        let (top, _) = take_top(rest, 14);
+        let meta = "ppm por sesión";
+        let inner = card(frame, top, theme, "Evolución", meta, false);
+        speed_chart(frame, inner, &speeds, stats.best().map(|it| it.0), theme);
+    }
+}
+
+/// Ficha del ejercicio elegido: qué se escribe, cómo va y cómo empezar.
+/// Devuelve lo que queda libre debajo.
+fn profile(frame: &mut Frame, area: Rect, app: &App, drill: &'static Drill, theme: &Theme) -> Rect {
+    let stats = app.typing.stats.drill(drill.slug);
+    let color = category_color(drill.category, theme);
+    let width = (area.width as usize).saturating_sub(6);
+    let sample = drill.sample(app.typing.layout, &app.typing.stats.weak, width * 2);
+    let text = if sample.is_none() {
         "Todavía no hay teclas débiles. Practica otros ejercicios y aparecerán aquí."
     } else {
         drill.detail
     };
-    let lines: Vec<Line> = wrap(text, area.width as usize)
-        .into_iter()
-        .map(|line| Line::from(Span::styled(line, theme.text())))
-        .chain([
-            Line::from(""),
-            Line::from(hints_line(
-                &[Hint::new("Enter", "empezar"), Hint::new("t", "teclado")],
-                area.width as usize,
-                theme,
-            )),
-        ])
-        .collect();
-    let (top, mut rest) = take_top(area, lines.len() as u16 + 2);
-    let inner = card(frame, top, theme, drill.title, &meta, false);
-    frame.render_widget(Paragraph::new(lines), inner);
-    mouse::hints(
-        frame,
-        inner,
-        &[Hint::new("Enter", "empezar"), Hint::new("t", "teclado")],
-    );
+    let mut lines = vec![justify(
+        vec![Span::styled(drill.title, theme.title())],
+        vec![Span::styled(drill.category.label(), theme.fg(color))],
+        width,
+    )];
+    for line in wrap(text, width) {
+        lines.push(Line::from(Span::styled(line, theme.text())));
+    }
+    if area.height >= 16
+        && let Some(sample) = sample
+    {
+        lines.push(Line::from(""));
+        // El código, tal cual; el texto corrido, en dos líneas.
+        let shown: Vec<String> = if drill.category == Category::Code {
+            sample.lines().take(3).map(str::to_string).collect()
+        } else {
+            wrap(&sample, width).into_iter().take(2).collect()
+        };
+        for line in shown {
+            lines.push(Line::from(Span::styled(fit(&line, width), theme.muted())));
+        }
+    }
+    lines.push(Line::from(""));
+    let sessions = match stats.sessions {
+        0 => "sin empezar".to_string(),
+        1 => "1 sesión".to_string(),
+        sessions => format!("{sessions} sesiones"),
+    };
+    let mut progress = match stats.best {
+        Some(best) => vec![
+            Span::styled(format!("{} superado", glyph::CHECK), theme.success()),
+            Span::styled(format!("   mejor marca {}", wpm(best)), theme.strong()),
+        ],
+        None => vec![Span::styled(
+            format!("se supera con un {}", percent(PASS_ACCURACY)),
+            theme.muted(),
+        )],
+    };
+    progress.push(Span::styled(format!("   {sessions}"), theme.faint()));
+    lines.push(Line::from(fit_spans(progress, width)));
+    lines.push(Line::from(""));
 
-    let weak = &app.typing.stats.weak;
-    if !weak.is_empty() && rest.height >= 4 {
-        let (top, below) = take_top(rest, weak.len() as u16 + 2);
-        let inner = card(frame, top, theme, "Teclas débiles", "fallos", false);
-        weak_keys(frame, inner, weak, theme);
-        rest = below;
+    let suggested = app
+        .suggested_drill()
+        .filter(|other| other.slug != drill.slug);
+    let mut actions = vec![(KeyCode::Enter, "Enter", "empezar".to_string())];
+    if let Some(next) = suggested {
+        let name = format!("continuar: {}", next.title);
+        actions.push((KeyCode::Char('c'), "c", name));
     }
-    let recent = &app.typing.stats.recent;
-    if recent.len() > 1 && rest.height >= 3 {
-        let meta = format!("últimas {}", recent.len());
-        let (top, _) = take_top(rest, 3);
-        let inner = card(frame, top, theme, "Evolución", &meta, false);
-        let speeds: Vec<i64> = recent.iter().map(|(speed, _)| *speed as i64).collect();
-        frame.render_widget(
-            Paragraph::new(Line::from(sparkline(&speeds, theme.blue, theme))),
-            inner,
-        );
+    actions.push((KeyCode::Char('t'), "t", "teclado".to_string()));
+
+    let (panel, rest) = take_top(area, lines.len() as u16 + 3);
+    components::fill(frame, panel, theme.surface());
+    side_bar(frame, panel, color);
+    let inner = inset(panel, 3, 1);
+    let row = inner.y + lines.len() as u16;
+    frame.render_widget(Paragraph::new(lines), inner);
+    buttons(
+        frame,
+        Rect {
+            y: row,
+            height: 1,
+            ..inner
+        },
+        &actions,
+        theme,
+    );
+    take_top(rest, 1).1
+}
+
+fn side_bar(frame: &mut Frame, area: Rect, color: Color) {
+    for y in area.top()..area.bottom() {
+        if let Some(cell) = frame.buffer_mut().cell_mut((area.x, y)) {
+            cell.set_symbol(glyph::BAR).set_fg(color);
+        }
     }
+}
+
+/// Acciones en una fila, que también se pueden pulsar. La primera destaca.
+fn buttons(frame: &mut Frame, area: Rect, actions: &[(KeyCode, &str, String)], theme: &Theme) {
+    let mut x = area.x;
+    for (index, (key, name, verb)) in actions.iter().enumerate() {
+        let color = if index == 0 {
+            theme.primary
+        } else {
+            theme.muted
+        };
+        let spans = vec![
+            pill(name, theme.bg, color),
+            Span::styled(format!(" {verb}"), theme.text()),
+        ];
+        let width = components::spans_width(&spans) as u16;
+        if x + width > area.right() {
+            break;
+        }
+        let place = Rect { x, width, ..area };
+        frame.render_widget(Paragraph::new(Line::from(spans)), place);
+        mouse::press(place, *key);
+        x += width + 3;
+    }
+}
+
+/// Barras con la velocidad debajo. Destaca la mejor marca, si está.
+fn speed_chart(frame: &mut Frame, area: Rect, speeds: &[f64], best: Option<f64>, theme: &Theme) {
+    const SLOT: u16 = 5;
+    let room = (area.width / SLOT) as usize;
+    let speeds = &speeds[speeds.len().saturating_sub(room)..];
+    let values: Vec<i64> = speeds.iter().map(|speed| speed.round() as i64).collect();
+    let labels: Vec<String> = values.iter().map(|value| format!("{value:>3}")).collect();
+    let highlight = speeds.iter().rposition(|speed| Some(*speed) == best);
+    let area = Rect {
+        width: SLOT * speeds.len() as u16,
+        ..area
+    };
+    components::bar_chart(
+        frame, area, theme, &values, &labels, theme.blue, highlight, 3,
+    );
+}
+
+/// Teclado coloreado por la proporción de fallos de cada tecla.
+fn heat_map(frame: &mut Frame, area: Rect, layout: Layout, stats: &TypingStats, theme: &Theme) {
+    let mut counts: HashMap<(usize, usize), KeyCount> = HashMap::new();
+    for (character, count) in &stats.keys {
+        // Una vocal con tilde también usa la tecla de la tilde.
+        for stroke in layout.strokes(*character) {
+            let total = counts.entry((stroke.row, stroke.column)).or_default();
+            total.hits += count.hits;
+            total.misses += count.misses;
+        }
+    }
+    let paint = |color: Color| {
+        Style::default()
+            .fg(theme.bg)
+            .bg(color)
+            .add_modifier(Modifier::BOLD)
+    };
+    keys(frame, area, layout, 1, theme, |row, column, _| {
+        let Some(count) = counts.get(&(row, column)) else {
+            return theme.surface().fg(theme.faint);
+        };
+        let total = count.hits + count.misses;
+        let rate = f64::from(count.misses) / f64::from(total.max(1));
+        match rate {
+            _ if total < 5 => theme.surface().fg(theme.muted),
+            rate if rate < 0.04 => paint(theme.green),
+            rate if rate < 0.10 => paint(theme.warning),
+            _ => paint(theme.red),
+        }
+    });
+    let legend = [
+        (theme.green, "bien"),
+        (theme.warning, "desde 4 %"),
+        (theme.red, "desde 10 %"),
+        (theme.border, "sin datos"),
+    ];
+    let spans: Vec<Span> = legend
+        .into_iter()
+        .flat_map(|(color, name)| {
+            [
+                Span::styled("■ ", theme.fg(color)),
+                Span::styled(format!("{name}  "), theme.muted()),
+            ]
+        })
+        .collect();
+    let line = Rect {
+        y: area.y + HEAT_HEIGHT - 1,
+        height: 1,
+        ..area
+    };
+    frame.render_widget(Paragraph::new(Line::from(spans)), line);
 }
 
 fn weak_keys(frame: &mut Frame, area: Rect, weak: &[WeakKey], theme: &Theme) {
@@ -277,15 +479,24 @@ fn weak_keys(frame: &mut Frame, area: Rect, weak: &[WeakKey], theme: &Theme) {
 fn practice(frame: &mut Frame, area: Rect, app: &App, session: &Session, theme: &Theme) {
     let now = Instant::now();
     let score = session.score(now);
-    let right = if session.started() {
-        live(&score, session.remaining(now), theme)
-    } else {
-        vec![Span::styled("el reloj empieza al escribir", theme.muted())]
+    let layout = app.typing.layout;
+    let guided = !session.task.recall();
+    // Con altura de sobra las medidas van en grande y el teclado, con aire.
+    let roomy = area.height >= 38;
+    let right = match (roomy, session.started()) {
+        (true, true) => Vec::new(),
+        (false, true) => live(&score, session.remaining(now), theme),
+        _ => vec![Span::styled("el reloj empieza al escribir", theme.muted())],
     };
     let subtitle = vec![Span::styled(session.task.detail(), theme.muted())];
-    let body = page_header(frame, area, theme, session.task.title(), subtitle, right);
+    let mut body = page_header(frame, area, theme, session.task.title(), subtitle, right);
+    if roomy {
+        let (tiles, rest) = take_top(body, STAT_HEIGHT);
+        stat_row(frame, tiles, theme, &live_stats(app, session, now, theme));
+        body = rest;
+    }
 
-    let (bar, body) = take_top(body, 2);
+    let (bar, mut body) = take_top(body, 2);
     let done = match session.limit() {
         Some(limit) => score.duration.as_secs_f64() / limit.as_secs_f64(),
         None => session.position() as f64 / session.text().len().max(1) as f64,
@@ -300,23 +511,95 @@ fn practice(frame: &mut Frame, area: Rect, app: &App, session: &Session, theme: 
         bar,
     );
 
-    // El teclado ayuda, pero el texto tiene prioridad.
-    let layout = app.typing.layout;
+    // El teclado ayuda, pero el texto tiene prioridad. De memoria no se
+    // señala la tecla: sería dar la respuesta.
     let width = keyboard_width(layout);
-    let mut text_area = body;
-    // De memoria no se señala la tecla: sería dar la respuesta.
-    let guided = !session.task.recall();
-    if guided && body.height >= KEYBOARD_HEIGHT + 6 && body.width >= width {
-        let (rest, keys) = take_bottom(body, KEYBOARD_HEIGHT);
+    let step = if roomy { 2 } else { 1 };
+    let height = KEYBOARD_HEIGHT + 4 * (step - 1);
+    if guided && body.height >= height + 6 && body.width >= width {
+        let (rest, keys) = take_bottom(body, height);
         let keys = Rect {
             x: keys.x + (keys.width - width) / 2,
             width,
             ..keys
         };
-        keyboard(frame, keys, layout, session.expected(), theme);
-        text_area = take_bottom(rest, 1).0;
+        keyboard(frame, keys, layout, session.expected(), step, theme);
+        body = take_bottom(rest, 1).0;
     }
-    text(frame, text_area, session, theme);
+    if body.height < 9 || body.width < TEXT_WIDTH + 8 {
+        text(frame, body, session, theme);
+        return;
+    }
+    // Una hoja con el texto, a la altura de los ojos.
+    let sheet = Rect {
+        x: body.x + (body.width - TEXT_WIDTH - 8) / 2,
+        width: TEXT_WIDTH + 8,
+        ..body
+    };
+    components::fill(frame, sheet, theme.surface());
+    text(frame, inset(sheet, 3, 1), session, theme);
+}
+
+/// Las mismas medidas, en grande y comparadas con lo anterior.
+fn live_stats(app: &App, session: &Session, now: Instant, theme: &Theme) -> Vec<Stat> {
+    let score = session.score(now);
+    let faint = |text: String| vec![Span::styled(text, theme.faint())];
+    let started = score.duration.as_secs() >= 2;
+    let best = app.typing.stats.drill(&session.task.slug()).best;
+    let speed = Stat {
+        label: "Velocidad",
+        value: if started {
+            wpm(score.wpm)
+        } else {
+            "—".into()
+        },
+        detail: faint(best.map_or("sin marca todavía".into(), |best| {
+            format!("tu mejor marca: {best:.0}")
+        })),
+        color: match best {
+            Some(best) if started && score.wpm > best => theme.green,
+            _ => theme.blue,
+        },
+    };
+    let accuracy = Stat {
+        label: "Precisión",
+        value: percent(score.accuracy),
+        detail: faint(format!("objetivo {}", percent(score.goal))),
+        color: if score.passed() {
+            theme.green
+        } else {
+            accuracy_color(score.accuracy, theme)
+        },
+    };
+    let errors = Stat {
+        label: "Errores",
+        value: score.errors.to_string(),
+        detail: faint(format!("en {} caracteres", session.position())),
+        color: if score.errors == 0 {
+            theme.green
+        } else {
+            theme.red
+        },
+    };
+    let time = match session.remaining(now) {
+        Some(left) => Stat {
+            label: "Quedan",
+            value: format_clock(left.as_secs_f64().ceil() as i64),
+            detail: faint(format!("{} palabras", session.words())),
+            color: if left.as_secs() < 10 {
+                theme.warning
+            } else {
+                theme.primary
+            },
+        },
+        None => Stat {
+            label: "Tiempo",
+            value: format_clock(score.duration.as_secs() as i64),
+            detail: faint(format!("{} palabras", session.words())),
+            color: theme.primary,
+        },
+    };
+    vec![speed, accuracy, errors, time]
 }
 
 /// Medidas en curso. Contrarreloj el reloj va hacia atrás.
@@ -562,40 +845,75 @@ fn keyboard_width(layout: Layout) -> u16 {
         .unwrap_or(0)
 }
 
+/// Cada dedo, de su color; las dos manos comparten colores.
+fn finger_color(finger: &str, theme: &Theme) -> Color {
+    match finger.split(' ').next() {
+        Some("índice") => theme.green,
+        Some("corazón") => theme.warning,
+        Some("anular") => theme.blue,
+        _ => theme.purple,
+    }
+}
+
+/// Las cuatro filas de teclas, cada una con el estilo que diga `paint`.
+/// `step` es la distancia entre filas.
+fn keys(
+    frame: &mut Frame,
+    area: Rect,
+    layout: Layout,
+    step: u16,
+    theme: &Theme,
+    paint: impl Fn(usize, usize, char) -> Style,
+) {
+    for (row, keys) in layout.rows().iter().enumerate() {
+        let mut x = area.x + row_indent(layout, row);
+        for (column, key) in keys.chars().enumerate() {
+            let mut style = paint(row, column, key);
+            if row == 2 && matches!(key, 'f' | 'j') {
+                // Las dos teclas con relieve.
+                style = style.add_modifier(Modifier::UNDERLINED);
+            }
+            frame.buffer_mut().set_stringn(
+                x,
+                area.y + row as u16 * step,
+                format!(" {key} "),
+                area.right().saturating_sub(x) as usize,
+                theme.text().patch(style),
+            );
+            x += KEY_WIDTH;
+        }
+    }
+}
+
 /// Teclado con la siguiente tecla resaltada y el dedo que la pulsa.
-fn keyboard(frame: &mut Frame, area: Rect, layout: Layout, next: Option<char>, theme: &Theme) {
+fn keyboard(
+    frame: &mut Frame,
+    area: Rect,
+    layout: Layout,
+    next: Option<char>,
+    step: u16,
+    theme: &Theme,
+) {
     let strokes = next.map(|next| layout.strokes(next)).unwrap_or_default();
     let active = Style::default()
         .fg(theme.bg)
         .bg(theme.primary)
         .add_modifier(Modifier::BOLD);
-    for (row, keys) in layout.rows().iter().enumerate() {
-        let mut spans = vec![Span::raw(" ".repeat(row_indent(layout, row) as usize))];
-        for (column, key) in keys.chars().enumerate() {
-            let pressed = strokes
-                .iter()
-                .any(|stroke| (stroke.row, stroke.column) == (row, column));
-            let style = if pressed {
-                active
-            } else if row == 2 && matches!(key, 'f' | 'j') {
-                // Las dos teclas con relieve.
-                theme.elevated().add_modifier(Modifier::UNDERLINED)
-            } else {
-                theme.surface().fg(theme.muted)
-            };
-            spans.push(Span::styled(format!(" {key} "), style));
-            spans.push(Span::raw(" "));
+    keys(frame, area, layout, step, theme, |row, column, _| {
+        let pressed = strokes
+            .iter()
+            .any(|stroke| (stroke.row, stroke.column) == (row, column));
+        if pressed {
+            active
+        } else {
+            theme
+                .surface()
+                .fg(finger_color(layout.finger(row, column), theme))
         }
-        let line = Rect {
-            y: area.y + row as u16,
-            height: 1,
-            ..area
-        };
-        frame.render_widget(Paragraph::new(Line::from(spans)), line);
-    }
+    });
     let space = Rect {
         x: area.x + KEY_WIDTH * 4,
-        y: area.y + 4,
+        y: area.y + 4 * step,
         width: KEY_WIDTH * 6,
         height: 1,
     };
@@ -605,12 +923,15 @@ fn keyboard(frame: &mut Frame, area: Rect, layout: Layout, next: Option<char>, t
         theme.surface()
     };
     components::fill(frame, space, style);
+    let color = strokes.last().map_or(theme.fg, |stroke| {
+        finger_color(layout.finger(stroke.row, stroke.column), theme)
+    });
     frame.render_widget(
         Paragraph::new(guide(layout, next, &strokes))
-            .style(theme.muted())
+            .style(theme.fg(color).add_modifier(Modifier::BOLD))
             .alignment(Alignment::Center),
         Rect {
-            y: area.y + 6,
+            y: space.y + 2,
             height: 1,
             ..area
         },
@@ -725,6 +1046,9 @@ fn summary(
                     label: "Velocidad",
                     value: wpm(score.wpm),
                     detail: faint(match result.previous_best {
+                        Some(best) if score.wpm > best => {
+                            format!("{:+.0} sobre tu mejor", score.wpm - best)
+                        }
                         Some(best) => format!("mejor: {best:.0}"),
                         None => "primera marca".into(),
                     }),
@@ -755,43 +1079,63 @@ fn summary(
         ],
     );
 
-    let (hints_area, body) = take_top(body, 2);
-    let mut hints = vec![
-        Hint::new("Enter", typing_next(app)),
-        Hint::new("r", "repetir este"),
+    let (actions_area, body) = take_top(body, 2);
+    let mut actions = vec![
+        (KeyCode::Enter, "Enter", typing_next(app).to_string()),
+        (KeyCode::Char('r'), "r", "repetir este".to_string()),
     ];
-    if app.next_drill().is_some() {
-        hints.push(Hint::new("s", "siguiente ejercicio"));
+    if let Some(next) = app.next_drill() {
+        actions.push((
+            KeyCode::Char('s'),
+            "s",
+            format!("siguiente: {}", next.title),
+        ));
     }
     let lesson = session.task.drill().is_none();
-    hints.push(Hint::new("Esc", if lesson { "lección" } else { "lista" }));
-    frame.render_widget(
-        Paragraph::new(Line::from(hints_line(
-            &hints,
-            hints_area.width as usize,
-            theme,
-        ))),
-        hints_area,
-    );
-    mouse::hints(frame, hints_area, &hints);
+    let back = if lesson { "lección" } else { "lista" };
+    actions.push((KeyCode::Esc, "Esc", back.to_string()));
+    let row = Rect {
+        height: actions_area.height.min(1),
+        ..actions_area
+    };
+    buttons(frame, row, &actions, theme);
 
+    // Con ancho, el análisis a la izquierda y el texto a la derecha.
+    let (mut side, text_area) = if body.width >= 120 && body.height >= 14 {
+        let (left, right) = split_columns(body, 42, 3);
+        (left, Some(right))
+    } else {
+        (body, None)
+    };
+
+    // De memoria se piensa entre palabras: el ritmo no dice nada.
+    let parts = (side.width / 5)
+        .min(16)
+        .min(score.duration.as_secs() as u16 / 3);
+    // Apilado, que quede sitio para el texto.
+    let needed = if text_area.is_some() { 17 } else { 24 };
+    if !recall && parts >= 3 && side.height >= needed {
+        let (top, rest) = take_top(side, 10);
+        let inner = card(frame, top, theme, "Tu ritmo", "ppm por tramo", false);
+        speed_chart(frame, inner, &session.pace(parts as usize), None, theme);
+        side = rest;
+    }
     // De memoria se falla la palabra, no la tecla.
     let missed = if recall {
         Vec::new()
     } else {
         missed_keys(session)
     };
-    let rest = if missed.is_empty() || body.height < 4 {
-        body
-    } else {
-        let (top, rest) = take_top(body, missed.len() as u16 + 2);
+    if !missed.is_empty() && side.height >= 4 {
+        let (top, rest) = take_top(side, missed.len() as u16 + 2);
         let inner = card(frame, top, theme, "Dónde has fallado", "fallos", false);
         weak_keys(frame, inner, &missed, theme);
-        rest
-    };
+        side = rest;
+    }
+    let rest = text_area.unwrap_or(side);
     if rest.height >= 5 {
         let inner = card(frame, rest, theme, "Tu texto", "", false);
-        text(frame, inset(inner, 0, 0), session, theme);
+        text(frame, inner, session, theme);
     }
 }
 

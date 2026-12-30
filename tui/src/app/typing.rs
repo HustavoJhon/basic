@@ -70,6 +70,32 @@ impl App {
         self.typing_drills().get(self.typing.selected).copied()
     }
 
+    /// Lo que conviene practicar ahora: el primer ejercicio sin superar y,
+    /// con todos superados, las teclas en las que más se falla.
+    pub fn suggested_drill(&self) -> Option<&'static Drill> {
+        let stats = &self.typing.stats;
+        let drills = self.typing_drills();
+        drills
+            .iter()
+            .find(|drill| !drill.needs_history() && stats.drill(drill.slug).best.is_none())
+            .or_else(|| {
+                drills
+                    .iter()
+                    .find(|drill| drill.needs_history() && !stats.weak.is_empty())
+            })
+            .copied()
+    }
+
+    pub fn start_suggested_drill(&mut self) {
+        match self.suggested_drill() {
+            Some(drill) => {
+                self.select_drill(Some(drill.slug));
+                self.start_typing();
+            }
+            None => self.status = "Todos los ejercicios están superados.".into(),
+        }
+    }
+
     pub fn move_typing(&mut self, delta: isize) {
         let last = self.typing_drills().len().saturating_sub(1);
         self.typing.selected = self.typing.selected.saturating_add_signed(delta).min(last);

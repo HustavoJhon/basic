@@ -593,6 +593,34 @@ fn finished_typing_is_saved_and_leads_to_the_next_drill() {
 }
 
 #[test]
+fn the_typing_screen_suggests_a_drill_and_shows_progress() {
+    let (_temp, mut app) = fixture();
+    let mut ui = UiState::default();
+    press(&mut app, &mut ui, KeyCode::Char('5'));
+    // El primero sin superar; al superarlo, el siguiente.
+    app.move_typing(5);
+    let rendered = render(170, 48, &app, &mut ui);
+    assert!(rendered.contains("continuar: Teclas guía"), "{rendered}");
+    assert!(!rendered.contains("EVOLUCIÓN"));
+    press(&mut app, &mut ui, KeyCode::Char('c'));
+    assert!(app.typing_active());
+    assert_eq!(app.selected_drill().unwrap().slug, "teclas-guia");
+    let rendered = render(170, 48, &app, &mut ui);
+    assert!(rendered.contains("sin marca todavía") && rendered.contains("índice"));
+    type_everything(&mut app);
+    let rendered = render(170, 48, &app, &mut ui);
+    assert!(rendered.contains("TU RITMO"), "{rendered}");
+    assert!(rendered.contains("siguiente: Fila central"), "{rendered}");
+
+    app.close_typing();
+    assert_eq!(app.suggested_drill().unwrap().slug, "fila-central");
+    let rendered = render(170, 48, &app, &mut ui);
+    for text in ["EVOLUCIÓN", "superado", "1/8", "siguiente", "desde 10 %"] {
+        assert!(rendered.contains(text), "falta {text}:\n{rendered}");
+    }
+}
+
+#[test]
 fn a_timed_english_test_counts_words_and_ends_by_itself() {
     use std::time::{Duration, Instant};
     let (_temp, mut app) = fixture();

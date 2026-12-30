@@ -391,6 +391,7 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
         Screen::Typing => vec![
             Hint::new("Enter", "empezar"),
             Hint::new("j/k", "mover"),
+            Hint::new("c", "continuar"),
             Hint::new("t", "cambiar de teclado"),
         ],
     }

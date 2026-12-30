@@ -728,6 +728,7 @@ fn typing(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
         KeyCode::Char('g') | KeyCode::Home => app.move_typing(isize::MIN),
         KeyCode::Char('G') | KeyCode::End => app.move_typing(isize::MAX),
         KeyCode::Enter => app.start_typing(),
+        KeyCode::Char('c') => app.start_suggested_drill(),
         KeyCode::Char('t') => app.cycle_typing_layout()?,
         _ => return Ok(false),
     }

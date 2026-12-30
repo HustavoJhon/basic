@@ -410,6 +410,12 @@ impl Drill {
             .filter(|next| next.category == Category::Keys && !next.needs_history())
     }
 
+    /// Principio de un texto cualquiera, para enseñarlo antes de empezar.
+    pub fn sample(&self, layout: Layout, weak: &[WeakKey], length: usize) -> Option<String> {
+        let text = self.compose(layout, weak, None, &mut Random::new(1))?;
+        Some(text.chars().take(length).collect())
+    }
+
     /// Texto nuevo, distinto de `previous` si hay donde elegir. Devuelve
     /// `None` si depende de un historial que aún no existe.
     pub fn compose(

@@ -51,10 +51,14 @@ pub struct DrillStats {
 pub struct TypingStats {
     pub sessions: i64,
     pub seconds: i64,
+    /// De ellos, los de hoy.
+    pub today: i64,
     /// Velocidad y precisión de las últimas sesiones, de antigua a reciente.
     pub recent: Vec<(f64, f64)>,
     pub drills: HashMap<String, DrillStats>,
     pub weak: Vec<WeakKey>,
+    /// Aciertos y fallos recientes de cada carácter.
+    pub keys: BTreeMap<char, KeyCount>,
 }
 
 impl TypingStats {
@@ -124,10 +128,13 @@ pub fn record(
 
 pub fn stats(database: &Database) -> Result<TypingStats, BasicError> {
     let connection = database.connection();
-    let (sessions, milliseconds): (i64, i64) = connection.query_row(
-        "SELECT count(*), coalesce(sum(duration_ms), 0) FROM typing_sessions",
+    let (sessions, milliseconds, today): (i64, i64, i64) = connection.query_row(
+        "SELECT count(*), coalesce(sum(duration_ms), 0),
+             coalesce(sum(CASE WHEN date(finished_at, 'unixepoch', 'localtime')
+                 = date('now', 'localtime') THEN duration_ms END), 0)
+         FROM typing_sessions",
         [],
-        |row| Ok((row.get(0)?, row.get(1)?)),
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
     )?;
     let mut recent = connection
         .prepare(
@@ -158,18 +165,24 @@ pub fn stats(database: &Database) -> Result<TypingStats, BasicError> {
             },
         )?
         .collect::<Result<HashMap<String, DrillStats>, _>>()?;
-    let mut weak = connection
-        .prepare("SELECT key, hits, misses FROM typing_keys WHERE misses >= ?1")?
-        .query_map([WEAK_MISSES], |row| {
+    let keys = connection
+        .prepare("SELECT key, hits, misses FROM typing_keys")?
+        .query_map([], |row| {
             let key: String = row.get(0)?;
-            Ok(WeakKey {
-                key: key.chars().next().unwrap_or(' '),
-                hits: row.get(1)?,
-                misses: row.get(2)?,
-            })
+            Ok((
+                key.chars().next().unwrap_or(' '),
+                KeyCount {
+                    hits: row.get(1)?,
+                    misses: row.get(2)?,
+                },
+            ))
         })?
-        .collect::<Result<Vec<_>, _>>()?;
-    weak.retain(|key| key.error_rate() >= WEAK_RATE);
+        .collect::<Result<BTreeMap<_, _>, _>>()?;
+    let mut weak: Vec<WeakKey> = keys
+        .iter()
+        .map(|(&key, &KeyCount { hits, misses })| WeakKey { key, hits, misses })
+        .filter(|key| key.misses >= WEAK_MISSES && key.error_rate() >= WEAK_RATE)
+        .collect();
     weak.sort_by(|a, b| {
         b.error_rate()
             .total_cmp(&a.error_rate())
@@ -179,9 +192,11 @@ pub fn stats(database: &Database) -> Result<TypingStats, BasicError> {
     Ok(TypingStats {
         sessions,
         seconds: milliseconds / 1000,
+        today: today / 1000,
         recent,
         drills,
         weak,
+        keys,
     })
 }
 
@@ -247,7 +262,7 @@ mod tests {
             record(&database, drill, &score(wpm, accuracy), &BTreeMap::new()).unwrap();
         }
         let stats = stats(&database).unwrap();
-        assert_eq!((stats.sessions, stats.seconds), (3, 91));
+        assert_eq!((stats.sessions, stats.seconds, stats.today), (3, 91, 91));
         assert_eq!(stats.best(), Some((30.0, "frases")));
         assert_eq!(stats.drill("frases").sessions, 2);
         assert_eq!(stats.drill("terminal").best, None);

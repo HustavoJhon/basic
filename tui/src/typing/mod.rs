@@ -148,6 +148,8 @@ pub struct Session {
     layout: Layout,
     text: Vec<char>,
     marks: Vec<Mark>,
+    /// Tiempo de escritura al dejar cada marca.
+    times: Vec<Duration>,
     keystrokes: u32,
     errors: u32,
     keys: BTreeMap<char, KeyCount>,
@@ -168,6 +170,7 @@ impl Session {
             layout,
             text: text.chars().collect(),
             marks: Vec::new(),
+            times: Vec::new(),
             keystrokes: 0,
             errors: 0,
             keys: BTreeMap::new(),
@@ -264,6 +267,11 @@ impl Session {
             return;
         };
         self.advance_clock(now);
+        self.mark(expected, character);
+        self.times.resize(self.marks.len(), self.active);
+    }
+
+    fn mark(&mut self, expected: char, character: char) {
         if self.task.recall() {
             self.press_recalling(expected, character);
             return;
@@ -335,6 +343,7 @@ impl Session {
             self.marks.pop();
         }
         self.marks.pop();
+        self.times.truncate(self.marks.len());
     }
 
     /// Borra hasta el inicio de la palabra.
@@ -349,6 +358,26 @@ impl Session {
         while !self.task.recall() && self.position() > 0 && !self.finished() && !blank(self) {
             self.delete(now);
         }
+    }
+
+    /// Velocidad en cada uno de los `parts` tramos iguales de la sesión, para
+    /// ver dónde se acelera o se afloja.
+    pub fn pace(&self, parts: usize) -> Vec<f64> {
+        let total = self.active.as_secs_f64();
+        if parts == 0 || total <= 0.0 {
+            return Vec::new();
+        }
+        let mut hits = vec![0u32; parts];
+        for (mark, time) in self.marks.iter().zip(&self.times) {
+            if *mark == Mark::Hit {
+                let part = (time.as_secs_f64() / total * parts as f64) as usize;
+                hits[part.min(parts - 1)] += 1;
+            }
+        }
+        let minutes = total / parts as f64 / 60.0;
+        hits.into_iter()
+            .map(|hits| f64::from(hits) / WORD_CHARS / minutes)
+            .collect()
     }
 
     fn advance_clock(&mut self, now: Instant) {
@@ -558,6 +587,28 @@ mod tests {
         assert_eq!(session.score(now).errors, 0);
         assert_eq!(session.keys()[&'n'].hits, 1);
         assert_eq!(session.keys()[&'?'].hits, 2);
+    }
+
+    #[test]
+    fn the_pace_shows_where_the_session_slows_down() {
+        let mut session = session("aaaaaaaaaaaaaaa");
+        let start = Instant::now();
+        assert!(session.pace(2).is_empty());
+        // Diez letras en el primer segundo y cinco en el siguiente; una de
+        // ellas se borra y se repite.
+        for index in 0..=10 {
+            session.press('a', start + Duration::from_millis(100 * index));
+        }
+        session.delete(start + Duration::from_millis(1000));
+        for index in 1..=5 {
+            session.press('a', start + Duration::from_millis(1000 + 200 * index));
+        }
+        assert!(session.finished());
+        assert_eq!(session.pace(2), [120.0, 60.0]);
+        let mean = session.pace(4).iter().sum::<f64>() / 4.0;
+        assert!((mean - session.score(start).wpm).abs() < 0.001);
+        session.restart();
+        assert!(session.pace(2).is_empty());
     }
 
     #[test]
