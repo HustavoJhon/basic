@@ -276,6 +276,7 @@ pub fn context_hints(app: &App, ui: &UiState) -> Vec<Hint> {
             Hint::new("Enter", "abrir"),
             Hint::new("←→", "dificultad"),
             Hint::new("Tab", "lenguaje"),
+            Hint::new("x", "quitar filtros"),
             Hint::new("e", "su lección"),
             Hint::new("t", "su tecnología"),
             Hint::new("j/k", "mover"),

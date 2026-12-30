@@ -1,9 +1,8 @@
 //! Code Lab: catálogo de ejercicios por dificultad con su ficha.
 
 use ratatui::Frame;
-use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
@@ -16,11 +15,11 @@ use super::widgets::{page_header, relative_day};
 use crate::ui::UiState;
 use crate::ui::components::{
     self, Breakpoint, Hint, Row, card, empty_state, fit, list, pad, pad_left, progress,
-    split_columns, take_top, wrap,
+    split_columns, take_top, text_width, wrap,
 };
 use crate::ui::logos;
 use crate::ui::markdown;
-use crate::ui::mouse;
+use crate::ui::mouse::{self, Click};
 use crate::ui::theme::{Theme, glyph};
 
 pub fn status_glyph(status: ExerciseStatus) -> &'static str {
@@ -56,13 +55,6 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
         ]
     } else {
         vec![
-            Span::styled(
-                app.code_lab
-                    .language
-                    .map_or("Todos los lenguajes", |id| id.name()),
-                Style::default().fg(theme.aqua),
-            ),
-            Span::styled(format!(" {} ", glyph::SEP), theme.faint()),
             Span::styled(
                 format!(
                     "{}/{} ejercicios resueltos",
@@ -104,14 +96,10 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
         Vec::new()
     };
     let body = page_header(frame, area, theme, "Code Lab", subtitle, right);
-    let (tab_area, body) = take_top(body, 2);
-    let tab_area = Rect {
-        height: 1,
-        ..tab_area
-    };
+    let (tab_area, body) = take_top(body, if focus.is_some() { 2 } else { 3 });
     match focus {
-        Some(lesson) => concepts_line(frame, tab_area, lesson, theme),
-        None => difficulty_tabs(frame, tab_area, app, theme),
+        Some(lesson) => concepts_line(frame, take_top(tab_area, 1).0, lesson, theme),
+        None => filters(frame, tab_area, app, theme),
     }
 
     if app.code_lab.exercises.is_empty() {
@@ -119,8 +107,8 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
             frame,
             body,
             theme,
-            "No hay ejercicios en esta dificultad",
-            "Ejecuta `basic code-lab seed` o cambia de dificultad con ←→.",
+            "No hay ejercicios con estos filtros",
+            "Pulsa x para quitarlos. Si no aparece ninguno, ejecuta `basic code-lab seed`.",
         );
         return;
     }
@@ -139,62 +127,169 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, _ui: &UiState, theme: &The
     }
 }
 
-fn difficulty_tabs(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    let mut spans = Vec::new();
-    for difficulty in Difficulty::ALL {
-        let active = difficulty == app.code_lab.difficulty;
-        let color = theme.difficulty(difficulty);
-        let background = if active { theme.elevated } else { theme.bg };
-        spans.push(Span::styled(
-            format!(" {} ", glyph::DOT),
-            Style::default().fg(color).bg(background),
-        ));
-        spans.push(Span::styled(
-            format!("{} ", difficulty.label()),
+/// Opción de un filtro: lo que muestra, si está elegida y qué deja al pulsarla.
+struct Choice {
+    /// De más a menos detalle; se usa el primero que quepa.
+    labels: [Vec<Span<'static>>; 2],
+    active: bool,
+    click: Click,
+}
+
+/// Dificultad y lenguaje, una fila cada uno. La cifra de cada opción cuenta
+/// lo que quedaría al elegirla sin tocar el otro filtro.
+fn filters(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
+    let (language, difficulty) = (app.code_lab.language, app.code_lab.difficulty);
+    let name = |text: &str, active: bool| {
+        Span::styled(
+            text.to_string(),
             if active {
-                Style::default()
-                    .fg(theme.fg)
-                    .bg(background)
-                    .add_modifier(Modifier::BOLD)
+                theme.strong()
             } else {
                 theme.muted()
             },
-        ));
-        spans.push(Span::raw("  "));
+        )
+    };
+    let count = |language, difficulty| {
+        Span::styled(
+            format!(" {}", app.count_exercises(language, difficulty)),
+            theme.faint(),
+        )
+    };
+
+    let levels = std::iter::once(None)
+        .chain(Difficulty::ALL.map(Some))
+        .map(|option| {
+            let active = option == difficulty;
+            let short = match option {
+                Some(level) => vec![
+                    Span::styled(
+                        format!("{} ", glyph::DOT),
+                        theme.fg(theme.difficulty(level)),
+                    ),
+                    name(level.label(), active),
+                ],
+                None => vec![name("todas", active)],
+            };
+            let mut full = short.clone();
+            full.push(count(language, option));
+            Choice {
+                labels: [full, short],
+                active,
+                click: Click::Exercises(language, option),
+            }
+        })
+        .collect();
+    let languages = std::iter::once(None)
+        .chain(app.lab_languages().into_iter().map(Some))
+        .map(|option| {
+            let active = option == language;
+            let short = match option {
+                Some(id) if active => vec![
+                    logos::mark(id, theme, false),
+                    name(&format!(" {}", id.name()), true),
+                ],
+                Some(id) => vec![logos::mark_soft(id, theme)],
+                None => vec![name("todos", active)],
+            };
+            let mut full = short.clone();
+            full.push(count(option, difficulty));
+            Choice {
+                labels: [full, short],
+                active,
+                click: Click::Exercises(option, difficulty),
+            }
+        })
+        .collect();
+
+    let (first, second) = take_top(area, 1);
+    let (second, _) = take_top(second, 1);
+    choices(frame, first, "dificultad", "←→", levels, theme);
+    choices(frame, second, "lenguaje", "Tab", languages, theme);
+}
+
+fn choices(
+    frame: &mut Frame,
+    area: Rect,
+    title: &'static str,
+    key: &'static str,
+    choices: Vec<Choice>,
+    theme: &Theme,
+) {
+    if area.height == 0 {
+        return;
     }
+    // La tecla va junto al nombre del filtro que mueve.
+    let mut x = area.x + 16;
     frame.render_widget(
-        Paragraph::new(components::justify(
-            spans,
-            vec![
-                Span::styled("←→ ", theme.key()),
-                Span::styled("dificultad  ", theme.faint()),
-                Span::styled("Tab ", theme.key()),
-                Span::styled("lenguaje", theme.faint()),
-            ],
-            area.width as usize,
-        )),
+        Paragraph::new(Line::from(vec![
+            Span::styled(pad(key, 4), theme.key()),
+            Span::styled(title, theme.faint()),
+        ])),
         area,
     );
-    let current = Difficulty::ALL
-        .iter()
-        .position(|difficulty| *difficulty == app.code_lab.difficulty)
-        .unwrap_or(0);
-    for (index, difficulty) in Difficulty::ALL.iter().enumerate() {
-        let label = format!(" {} {} ", glyph::DOT, difficulty.label());
-        if let Some(found) = mouse::find(frame, area, &label) {
-            mouse::steps(
-                found,
-                KeyCode::Left,
-                KeyCode::Right,
-                index as isize - current as isize,
-            );
-        }
+    mouse::hints(frame, area, &[Hint::new(key, title)]);
+
+    let room = area.right().saturating_sub(x);
+    let width = |label: &[Span]| {
+        label
+            .iter()
+            .map(|span| text_width(&span.content) as u16)
+            .sum::<u16>()
+            + 2
+    };
+    let total = |detail: usize| -> u16 {
+        choices
+            .iter()
+            .map(|choice| width(&choice.labels[detail]))
+            .sum()
+    };
+    let detail = usize::from(total(0) > room);
+    // Si ni así caben, se esconden las primeras hasta que se vea la elegida.
+    let active = choices.iter().position(|choice| choice.active).unwrap_or(0);
+    let mut first = 0;
+    while first < active
+        && choices[first..=active]
+            .iter()
+            .map(|choice| width(&choice.labels[detail]))
+            .sum::<u16>()
+            > room
+    {
+        first += 1;
     }
-    mouse::hints(
-        frame,
-        area,
-        &[Hint::new("←→", "dificultad"), Hint::new("Tab", "lenguaje")],
-    );
+    let more = |frame: &mut Frame, x: u16, symbol: &'static str| {
+        let cell = Rect {
+            x,
+            width: 1,
+            height: 1,
+            ..area
+        };
+        frame.render_widget(Paragraph::new(Span::styled(symbol, theme.muted())), cell);
+    };
+    if first > 0 {
+        more(frame, x - 1, "‹");
+    }
+    for choice in choices.into_iter().skip(first) {
+        let [full, short] = choice.labels;
+        let label = if detail == 0 { full } else { short };
+        let chip = Rect {
+            x,
+            width: width(&label),
+            height: 1,
+            ..area
+        };
+        if chip.right() > area.right() {
+            more(frame, x.min(area.right() - 1), "›");
+            break;
+        }
+        if choice.active {
+            components::fill(frame, chip, Style::default().bg(theme.elevated));
+        }
+        let mut spans = vec![Span::raw(" ")];
+        spans.extend(label);
+        frame.render_widget(Paragraph::new(Line::from(spans)), chip);
+        mouse::on(chip, choice.click);
+        x = chip.right();
+    }
 }
 
 /// Al practicar una lección, qué conceptos se trabajan.
@@ -253,13 +348,16 @@ fn exercise_list(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
                     theme.faint(),
                 ));
             }
-            if app.code_lab.focus.is_some() {
-                right.push(Span::styled(
-                    exercise.difficulty.label(),
-                    Style::default().fg(theme.difficulty(exercise.difficulty)),
-                ));
-            } else if wide {
+            if app.code_lab.focus.is_none() && wide {
                 right.push(Span::styled(fit(&exercise.topic, 18), theme.faint()));
+                right.push(Span::raw("  "));
+            }
+            // Con la dificultad filtrada, repetirla en cada fila sobra.
+            if app.code_lab.focus.is_some() || app.code_lab.difficulty.is_none() {
+                right.push(Span::styled(
+                    pad(exercise.difficulty.label(), 7),
+                    theme.fg(theme.difficulty(exercise.difficulty)),
+                ));
             }
             let attempts = progress.map(|progress| progress.attempts).unwrap_or(0);
             let best = progress.map(|progress| progress.best_score).unwrap_or(0.0);

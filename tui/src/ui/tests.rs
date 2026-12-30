@@ -68,7 +68,9 @@ fn difficulty_and_language_keys_filter_the_exercise_list() {
         key(KeyCode::Right, KeyModifiers::empty()),
     )
     .unwrap();
-    assert_eq!(app.code_lab.difficulty, Difficulty::Medium);
+    assert_eq!(app.code_lab.difficulty, Some(Difficulty::Easy));
+    press(&mut app, &mut ui, KeyCode::Right);
+    assert_eq!(app.code_lab.difficulty, Some(Difficulty::Medium));
     let rendered = render(110, 32, &app, &mut ui);
     assert!(rendered.contains("medio"));
     assert!(rendered.contains("Máximo de tres números"));
@@ -79,7 +81,7 @@ fn difficulty_and_language_keys_filter_the_exercise_list() {
         key(KeyCode::Char('l'), KeyModifiers::empty()),
     )
     .unwrap();
-    assert_eq!(app.code_lab.difficulty, Difficulty::Hard);
+    assert_eq!(app.code_lab.difficulty, Some(Difficulty::Hard));
     let all = app.code_lab.exercises.len();
     assert!(all > 1);
     while app.code_lab.language != Some(technology("c#")) {
@@ -1690,5 +1692,51 @@ fn the_home_card_follows_the_chosen_item() {
     assert_eq!(
         (app.screen, ui.progress_view),
         (Screen::Progress, ProgressView::Map)
+    );
+}
+
+#[test]
+fn code_lab_filters_combine_by_click_and_by_key() {
+    let (_temp, mut app) = fixture();
+    let mut ui = UiState::default();
+    app.open_code_lab_screen().unwrap();
+    let all = app.code_lab.exercises.len();
+    assert_eq!(app.count_exercises(None, None), all);
+
+    // Cada cifra anuncia lo que quedará al pulsar, con el otro filtro puesto.
+    click_on(&mut app, &mut ui, " C# ");
+    let sharp = Some(technology("c#"));
+    assert_eq!(app.code_lab.language, sharp);
+    let expected = app.count_exercises(sharp, Some(Difficulty::Medium));
+    click_on(&mut app, &mut ui, &format!("medio {expected}"));
+    assert_eq!(app.code_lab.language, sharp);
+    assert_eq!(app.code_lab.exercises.len(), expected);
+    assert!(
+        expected > 0
+            && app.code_lab.exercises.iter().all(|exercise| {
+                exercise.language == "csharp" && exercise.difficulty == Difficulty::Medium
+            })
+    );
+
+    // Quitar los filtros no pierde el ejercicio elegido.
+    app.code_lab.selected = expected - 1;
+    let chosen = app.code_lab.exercises[expected - 1].id;
+    press(&mut app, &mut ui, KeyCode::Char('x'));
+    assert_eq!(app.code_lab.exercises.len(), all);
+    assert_eq!(app.code_lab.exercises[app.code_lab.selected].id, chosen);
+
+    // «Todas» y «todos» son una parada más, también hacia atrás.
+    press(&mut app, &mut ui, KeyCode::Left);
+    assert_eq!(app.code_lab.difficulty, Some(Difficulty::Hard));
+    press(&mut app, &mut ui, KeyCode::BackTab);
+    assert_eq!(app.code_lab.language, app.lab_languages().last().copied());
+    // Aunque no quepan todos, el elegido siempre se ve.
+    let last = app.code_lab.language.unwrap();
+    assert!(render(60, 24, &app, &mut ui).contains(last.name()));
+    press(&mut app, &mut ui, KeyCode::Tab);
+    press(&mut app, &mut ui, KeyCode::Right);
+    assert_eq!(
+        (app.code_lab.language, app.code_lab.difficulty),
+        (None, None)
     );
 }

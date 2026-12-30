@@ -142,7 +142,7 @@ pub struct LessonWorkspace {
 }
 
 /// Estado de la práctica. El editor vive en la UI; aquí solo está su texto.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct CodeLabState {
     pub exercises: Vec<Exercise>,
     pub progress: HashMap<i64, ExerciseProgress>,
@@ -150,35 +150,19 @@ pub struct CodeLabState {
     pub daily: DailyProgress,
     pub concepts: Vec<ConceptReview>,
     pub concept_index: usize,
-    pub difficulty: Difficulty,
+    /// Dificultad visible; `None` muestra todas.
+    pub difficulty: Option<Difficulty>,
     /// Lenguaje visible; `None` muestra todos.
     pub language: Option<TechnologyId>,
+    /// Lenguaje y dificultad de cada ejercicio del catálogo, para contar lo
+    /// que hay detrás de cada filtro.
+    pub facets: Vec<(Option<TechnologyId>, Difficulty)>,
     /// Lección que se está practicando: solo sus ejercicios, en orden.
     pub focus: Option<LessonKey>,
     pub selected: usize,
     pub workspace: Option<ExerciseWorkspace>,
     pub lesson: Option<LessonWorkspace>,
     pub pending_run: bool,
-}
-
-impl Default for CodeLabState {
-    fn default() -> Self {
-        Self {
-            exercises: Vec::new(),
-            progress: HashMap::new(),
-            stats: CodeLabStats::default(),
-            daily: DailyProgress::default(),
-            concepts: Vec::new(),
-            concept_index: 0,
-            difficulty: Difficulty::Easy,
-            language: None,
-            focus: None,
-            selected: 0,
-            workspace: None,
-            lesson: None,
-            pending_run: false,
-        }
-    }
 }
 
 #[derive(Debug)]
@@ -1039,6 +1023,10 @@ impl App {
         for exercise in &all {
             progress.insert(exercise.id, service.exercise_progress(exercise.id)?);
         }
+        self.code_lab.facets = all
+            .iter()
+            .map(|exercise| (TechnologyId::parse(&exercise.language), exercise.difficulty))
+            .collect();
         let focused = self.code_lab.focus.and_then(|key| self.lesson(key));
         self.code_lab.exercises = if let Some(lesson) = focused {
             lesson
@@ -1050,7 +1038,9 @@ impl App {
         } else {
             all.into_iter()
                 .filter(|exercise| {
-                    exercise.difficulty == self.code_lab.difficulty
+                    self.code_lab
+                        .difficulty
+                        .is_none_or(|difficulty| difficulty == exercise.difficulty)
                         && self
                             .code_lab
                             .language
@@ -1094,16 +1084,68 @@ impl App {
         self.set_screen(Screen::CodeLab)
     }
 
-    pub fn set_difficulty(&mut self, difficulty: Difficulty) -> Result<(), BasicError> {
-        if self.code_lab.difficulty == difficulty && self.code_lab.focus.is_none() {
-            return Ok(());
-        }
-        self.code_lab.focus = None;
-        self.code_lab.difficulty = difficulty;
-        self.code_lab.selected = 0;
+    /// Elige qué ejercicios se ven; `None` no filtra. Sale de la práctica de
+    /// una lección y conserva el ejercicio elegido si sigue a la vista.
+    pub fn filter_exercises(
+        &mut self,
+        language: Option<TechnologyId>,
+        difficulty: Option<Difficulty>,
+    ) -> Result<(), BasicError> {
+        let lab = &mut self.code_lab;
+        let selected = lab.exercises.get(lab.selected).map(|exercise| exercise.id);
+        lab.focus = None;
+        lab.language = language;
+        lab.difficulty = difficulty;
         self.refresh_code_lab()?;
-        self.status = format!("Dificultad: {}.", difficulty.label());
+        let lab = &mut self.code_lab;
+        lab.selected = lab
+            .exercises
+            .iter()
+            .position(|exercise| Some(exercise.id) == selected)
+            .unwrap_or(0);
+        self.status = format!(
+            "{} {} {}.",
+            lab.exercises.len(),
+            match (lab.exercises.len(), difficulty) {
+                (1, None) => "ejercicio".to_string(),
+                (_, None) => "ejercicios".to_string(),
+                (1, Some(difficulty)) => format!("ejercicio {}", difficulty.label()),
+                (_, Some(difficulty)) => format!("ejercicios de nivel {}", difficulty.label()),
+            },
+            language.map_or("en todos los lenguajes".to_string(), |id| format!(
+                "de {id}"
+            )),
+        );
         Ok(())
+    }
+
+    pub fn set_difficulty(
+        &mut self,
+        difficulty: impl Into<Option<Difficulty>>,
+    ) -> Result<(), BasicError> {
+        self.filter_exercises(self.code_lab.language, difficulty.into())
+    }
+
+    /// Pasa a la dificultad siguiente o anterior; «todas» es una más.
+    pub fn cycle_difficulty(&mut self, delta: isize) -> Result<(), BasicError> {
+        let next = cycle(&Difficulty::ALL, self.code_lab.difficulty, delta);
+        self.set_difficulty(next)
+    }
+
+    /// Ejercicios que se verían con estos filtros.
+    pub fn count_exercises(
+        &self,
+        language: Option<TechnologyId>,
+        difficulty: Option<Difficulty>,
+    ) -> usize {
+        self.code_lab
+            .facets
+            .iter()
+            .filter(|(id, level)| {
+                (language.is_none() || language == *id)
+                    && difficulty.is_none_or(|difficulty| difficulty == *level)
+            })
+            .count()
     }
 
     /// Lenguajes que tienen ejercicios, en el orden del registro.
@@ -1116,25 +1158,10 @@ impl App {
             .collect()
     }
 
-    /// Pasa al siguiente lenguaje; después del último, a todos.
-    pub fn cycle_lab_language(&mut self) -> Result<(), BasicError> {
-        let languages = self.lab_languages();
-        self.code_lab.focus = None;
-        self.code_lab.language = match self.code_lab.language {
-            None => languages.first().copied(),
-            Some(current) => languages
-                .iter()
-                .skip_while(|id| **id != current)
-                .nth(1)
-                .copied(),
-        };
-        self.code_lab.selected = 0;
-        self.refresh_code_lab()?;
-        self.status = match self.code_lab.language {
-            Some(id) => format!("Ejercicios de {id}."),
-            None => "Ejercicios de todos los lenguajes.".to_string(),
-        };
-        Ok(())
+    /// Pasa al lenguaje siguiente o anterior; «todos» es uno más.
+    pub fn cycle_lab_language(&mut self, delta: isize) -> Result<(), BasicError> {
+        let next = cycle(&self.lab_languages(), self.code_lab.language, delta);
+        self.filter_exercises(next, self.code_lab.difficulty)
     }
 
     pub fn move_exercise_selection(&mut self, delta: isize) {
@@ -1833,6 +1860,15 @@ pub fn format_clock(seconds: i64) -> String {
     format!("{:02}:{:02}", seconds / 60, seconds % 60)
 }
 
+/// Vecino de `current` en una rueda formada por «todos» y las opciones.
+fn cycle<T: Copy + PartialEq>(options: &[T], current: Option<T>, delta: isize) -> Option<T> {
+    let index = current
+        .and_then(|current| options.iter().position(|option| *option == current))
+        .map_or(0, |index| index + 1);
+    let next = (index as isize + delta).rem_euclid(options.len() as isize + 1) as usize;
+    next.checked_sub(1).map(|index| options[index])
+}
+
 #[cfg(test)]
 mod tests {
     use std::fs;
@@ -1913,6 +1949,9 @@ mod tests {
         let mut app = App::new(config, Database::open_in_memory().unwrap()).unwrap();
         app.code_lab.language = TechnologyId::parse("csharp");
         app.open_code_lab_screen().unwrap();
+        // De entrada no se esconde ninguna dificultad.
+        assert_eq!(app.code_lab.exercises.len(), 6);
+        app.set_difficulty(Difficulty::Easy).unwrap();
         assert_eq!(app.code_lab.exercises.len(), 3);
         assert!(
             app.code_lab
@@ -1935,6 +1974,9 @@ mod tests {
         let mut app = App::new(config, Database::open_in_memory().unwrap()).unwrap();
         app.code_lab.language = TechnologyId::parse("csharp");
         app.open_code_lab_screen().unwrap();
+        // De entrada no se esconde ninguna dificultad.
+        assert_eq!(app.code_lab.exercises.len(), 6);
+        app.set_difficulty(Difficulty::Easy).unwrap();
         assert_eq!(app.code_lab.exercises.len(), 3);
 
         app.set_difficulty(Difficulty::Medium).unwrap();
@@ -1952,13 +1994,13 @@ mod tests {
 
         // Siguen los demás lenguajes; sin ninguno elegido se ven todos.
         for language in ["cpp", "rust", "python", "java", "html-css", "sql", "linux"] {
-            app.cycle_lab_language().unwrap();
+            app.cycle_lab_language(1).unwrap();
             assert_eq!(app.code_lab.language, TechnologyId::parse(language));
         }
-        app.cycle_lab_language().unwrap();
+        app.cycle_lab_language(1).unwrap();
         assert_eq!(app.code_lab.language, None);
         assert!(app.code_lab.exercises.len() > 1);
-        app.cycle_lab_language().unwrap();
+        app.cycle_lab_language(1).unwrap();
         assert_eq!(app.code_lab.language, TechnologyId::parse("js"));
         assert!(
             app.code_lab
@@ -2036,13 +2078,13 @@ mod tests {
 
         // Siguen los demás lenguajes; sin ninguno elegido se ven todos.
         for language in ["cpp", "rust", "python", "java", "html-css", "sql", "linux"] {
-            app.cycle_lab_language().unwrap();
+            app.cycle_lab_language(1).unwrap();
             assert_eq!(app.code_lab.language, TechnologyId::parse(language));
         }
-        app.cycle_lab_language().unwrap();
+        app.cycle_lab_language(1).unwrap();
         assert_eq!(app.code_lab.language, None);
         assert!(app.code_lab.exercises.len() > 1);
-        app.cycle_lab_language().unwrap();
+        app.cycle_lab_language(1).unwrap();
         assert_eq!(app.code_lab.language, TechnologyId::parse("js"));
         assert!(
             app.code_lab

@@ -458,7 +458,7 @@ impl App {
             };
             return Ok(());
         };
-        self.code_lab.difficulty = difficulty;
+        self.code_lab.difficulty = Some(difficulty);
         self.code_lab.language = Some(id);
         self.code_lab.focus = None;
         self.set_screen(Screen::CodeLab)?;

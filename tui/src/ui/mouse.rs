@@ -16,6 +16,7 @@ use ratatui::layout::Rect;
 use unicode_width::UnicodeWidthStr;
 
 use crate::app::Screen;
+use crate::code_lab::domain::Difficulty;
 use crate::technology::TechnologyId;
 
 use super::components::{Hint, text_width};
@@ -32,6 +33,8 @@ pub enum Click {
     /// Roadmap en una de sus vistas.
     Roadmap(ProgressView),
     Technology(TechnologyId),
+    /// Filtros de Code Lab: lenguaje y dificultad.
+    Exercises(Option<TechnologyId>, Option<Difficulty>),
     /// Fila de una lista, a tantos elementos de la elegida. La propia fila
     /// elegida se abre.
     Row {

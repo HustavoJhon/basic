@@ -11,7 +11,7 @@ use ratatui::crossterm::event::{
 
 use crate::app::explorer::TechnologyView;
 use crate::app::{App, ExploreFilter, Screen};
-use crate::code_lab::domain::{Difficulty, NoteItemType};
+use crate::code_lab::domain::NoteItemType;
 use crate::code_lab::ui::editor::CodeEditor;
 use crate::domain::ReviewRating;
 use crate::infra::index;
@@ -259,6 +259,7 @@ fn click(app: &mut App, ui: &mut UiState, target: Click, cell: (u16, u16)) -> an
             app.open_technology(id)?;
         }
         Click::Technology(id) => app.hub.selected = Some(id),
+        Click::Exercises(language, difficulty) => app.filter_exercises(language, difficulty)?,
         Click::Row { delta, focused } => {
             let moved = focus_list(app, ui, focused);
             match delta {
@@ -853,24 +854,33 @@ fn concepts(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
 }
 
 fn code_lab(app: &mut App, key: KeyEvent) -> anyhow::Result<bool> {
-    let index = Difficulty::ALL
-        .iter()
-        .position(|difficulty| *difficulty == app.code_lab.difficulty)
-        .unwrap_or(0);
+    // Practicando una lección, la primera pulsación vuelve al catálogo tal
+    // como se dejó filtrado.
+    if app.code_lab.focus.is_some()
+        && matches!(
+            key.code,
+            KeyCode::Right
+                | KeyCode::Left
+                | KeyCode::Tab
+                | KeyCode::BackTab
+                | KeyCode::Char('h' | 'l')
+        )
+    {
+        app.filter_exercises(app.code_lab.language, app.code_lab.difficulty)?;
+        return Ok(true);
+    }
     match key.code {
-        KeyCode::Right | KeyCode::Char('l') => {
-            app.set_difficulty(Difficulty::ALL[(index + 1) % 3])?
-        }
-        KeyCode::Left | KeyCode::Char('h') => {
-            app.set_difficulty(Difficulty::ALL[(index + 2) % 3])?
-        }
+        KeyCode::Right | KeyCode::Char('l') => app.cycle_difficulty(1)?,
+        KeyCode::Left | KeyCode::Char('h') => app.cycle_difficulty(-1)?,
+        KeyCode::Tab => app.cycle_lab_language(1)?,
+        KeyCode::BackTab => app.cycle_lab_language(-1)?,
+        KeyCode::Char('x') => app.filter_exercises(None, None)?,
         KeyCode::Char('j') | KeyCode::Down => app.move_exercise_selection(1),
         KeyCode::Char('k') | KeyCode::Up => app.move_exercise_selection(-1),
         KeyCode::Char('g') => app.code_lab.selected = 0,
         KeyCode::Char('G') => {
             app.code_lab.selected = app.code_lab.exercises.len().saturating_sub(1)
         }
-        KeyCode::Tab => app.cycle_lab_language()?,
         KeyCode::Enter => app.open_selected_exercise()?,
         KeyCode::Char('e') => {
             let lesson = app
