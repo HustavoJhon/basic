@@ -30,3 +30,4 @@ La carpeta [`design/`](design/) contiene auditorías y notas por fase:
 - [F31-cpp-linux.md](design/F31-cpp-linux.md): rutas de C++ y Linux, conceptos y ejercicios.
 - [F32-english.md](design/F32-english.md): ruta de inglés y práctica escribiendo frases.
 - [F33-career-maps.md](design/F33-career-maps.md): mapas de carrera en Roadmap.
+- [F34-mouse.md](design/F34-mouse.md): navegación con el ratón.

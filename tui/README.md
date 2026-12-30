@@ -5,7 +5,7 @@ Sistema personal de conocimiento y aprendizaje para la terminal.
 Markdown es la fuente de verdad; SQLite es índice y estado complementario.
 Las notas existentes nunca se reescriben automáticamente.
 
-> Estado: **F2–F33 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
+> Estado: **F2–F34 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
 > rutas de aprendizaje por tecnología, búsqueda, visor Markdown, creación de notas,
 > Pomodoro, progreso con heatmap y repaso tipo SM-2. Code Lab añade el editor TUI
 > reutilizable, los runners de JavaScript, TypeScript, Python, C#, C++, Rust, Java, HTML/CSS,
@@ -160,6 +160,20 @@ En los repasos y los cuestionarios los dígitos `1`–`4` califican o responden
 | Roadmap | `←` `→` mapas/tecnologías/actividad, `Enter` abrir su ruta, `t` Pomodoro; en Mapas: `[` `]` profesión, `c` continuar el paso |
 | Pomodoro | `Espacio` iniciar/pausar, `s` saltar fase, `x` reiniciar (con confirmación) |
 | Teclado | `Enter` empezar, `t` cambiar de teclado; escribiendo: `Tab` reiniciar, `Ctrl+W` borrar palabra, `Esc` terminar |
+
+### Ratón
+
+| Gesto | Efecto |
+|---|---|
+| Clic en una sección, pestaña, tarjeta o pista de la barra inferior | la abre o la ejecuta |
+| Clic en una fila | la elige; otro clic en ella la abre |
+| Clic derecho | volver, como `Esc` |
+| Rueda | recorre la lista o desplaza el texto bajo el puntero |
+| Clic en el editor | lleva el cursor a esa celda |
+
+En el cuestionario se pulsan las respuestas y, en los repasos, la calificación. Con el
+ratón activo, para seleccionar texto con la terminal hay que mantener `Mayús`.
+`mouse = false` en `[ui]` lo desactiva.
 
 ### Tamaños
 
@@ -382,7 +396,7 @@ daily_exercises = 2
 [ui]
 theme = "gruvbox-dark"
 icons = "ascii"
-mouse = false
+mouse = true
 week_starts_on = "monday"
 ```
 
@@ -504,6 +518,7 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F31 | C++ (41 lecciones) y Linux (45), con conceptos y ejercicios |
 | F32 | Inglés (85 lecciones), con vocabulario, lecturas, cuestionarios y frases para copiar y traducir |
 | F33 | Mapas de carrera en Roadmap: qué aprender para cada profesión |
+| F34 | Ratón: clic y rueda en toda la aplicación |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).
