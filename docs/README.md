@@ -32,3 +32,4 @@ La carpeta [`design/`](design/) contiene auditorías y notas por fase:
 - [F33-career-maps.md](design/F33-career-maps.md): mapas de carrera en Roadmap.
 - [F34-mouse.md](design/F34-mouse.md): navegación con el ratón.
 - [F35-learn-catalog.md](design/F35-learn-catalog.md): la pantalla Aprender y las lecciones de ocho tecnologías.
+- [F36-typing-screen.md](design/F36-typing-screen.md): la pantalla Teclado.

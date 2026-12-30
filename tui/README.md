@@ -5,7 +5,7 @@ Sistema personal de conocimiento y aprendizaje para la terminal.
 Markdown es la fuente de verdad; SQLite es índice y estado complementario.
 Las notas existentes nunca se reescriben automáticamente.
 
-> Estado: **F2–F35 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
+> Estado: **F2–F36 implementadas**. Incluye TUI con tema Gruvbox, indexado incremental,
 > rutas de aprendizaje por tecnología, búsqueda, visor Markdown, creación de notas,
 > Pomodoro, progreso con heatmap y repaso tipo SM-2. Code Lab añade el editor TUI
 > reutilizable, los runners de JavaScript, TypeScript, Python, C#, C++, Rust, Java, HTML/CSS,
@@ -159,7 +159,7 @@ En los repasos y los cuestionarios los dígitos `1`–`4` califican o responden
 | Cuestionario | `1`–`4` responder, `Enter` enviar, `Tab` contenido ↔ cuestionario, `c` su lección |
 | Roadmap | `←` `→` mapas/tecnologías/actividad, `Enter` abrir su ruta, `t` Pomodoro; en Mapas: `[` `]` profesión, `c` continuar el paso |
 | Pomodoro | `Espacio` iniciar/pausar, `s` saltar fase, `x` reiniciar (con confirmación) |
-| Teclado | `Enter` empezar, `t` cambiar de teclado; escribiendo: `Tab` reiniciar, `Ctrl+W` borrar palabra, `Esc` terminar |
+| Teclado | `Enter` empezar, `c` continuar con el siguiente, `t` cambiar de teclado; escribiendo: `Tab` reiniciar, `Ctrl+W` borrar palabra, `Esc` terminar |
 
 ### Ratón
 
@@ -250,6 +250,10 @@ Pulsa `5` para practicar: teclas de la guía a los símbolos, palabras, frases,
 párrafos y código en Python, JavaScript, C# y terminal. Mientras escribes se ven la
 velocidad, la precisión y qué dedo toca. Un ejercicio se supera con el 95 % de
 precisión; las teclas en las que más fallas forman su propio ejercicio.
+
+La pantalla señala el siguiente ejercicio (`c` lo empieza), pinta en un teclado las
+teclas según lo que fallas y dibuja la velocidad de las últimas sesiones. Al terminar
+se ve el ritmo por tramos, para saber dónde aflojas.
 
 En inglés hay pruebas contrarreloj de 1, 2 y 3 minutos, con palabras o con párrafos,
 que terminan solas y dicen cuántas palabras has escrito. También hay ejercicios sin
@@ -521,6 +525,7 @@ La auditoría, la arquitectura y la hoja de ruta están en
 | F33 | Mapas de carrera en Roadmap: qué aprender para cada profesión |
 | F34 | Ratón: clic y rueda en toda la aplicación |
 | F35 | Aprender con ficha de la tecnología y 83 lecciones nuevas en ocho tecnologías |
+| F36 | Teclado con mapa de fallos, evolución, ritmo y ejercicio recomendado |
 
 La auditoría inicial y el detalle de cada fase están en
 [`../docs/design/`](../docs/design/).
