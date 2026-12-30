@@ -2,7 +2,7 @@
 
 Las rutas de Aprender dicen en qué orden estudiar una tecnología. Los mapas responden a otra
 pregunta: qué tecnologías hacen falta, y en qué orden, para trabajar de algo. Son la primera
-pestaña de Progreso (`4`).
+pestaña de Roadmap (`4`).
 
 | Mapa | Etapas |
 |---|---|
@@ -30,6 +30,16 @@ de su ruta.
 
 Lo que falta se muestra a propósito: un mapa de frontend sin React haría creer que se ha
 terminado. Cuando se escriba su ruta, basta con cambiar `outside` por `core`.
+
+## Cómo se ve
+
+Con altura suficiente, un resumen une las etapas en una línea que se llena con su avance y acaba en
+la meta. Debajo, el camino paso a paso: la placa de una tecnología va llena si ya se ha empezado y
+solo tintada si no. Lo recorrido se pinta en verde. Si sobra altura, los pasos se separan; si falta,
+el resumen se reduce a una barra y desaparecen antes los adornos que los datos.
+
+El detalle enseña el logotipo de la tecnología, para qué sirve el paso, la lección que toca y sus
+módulos. Tecnologías usa las mismas piezas (`identity` y `module_lines`, en `screens/widgets.rs`).
 
 ## Uso
 
