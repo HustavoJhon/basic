@@ -21,15 +21,31 @@ pub const CSHARP: &[ModuleSpec] = &[
         "variables",
         "Variables y tipos de datos",
         Fundamentals,
-        &[lesson(
-            "variables",
-            "Variables, tipos y conversiones",
-            "Declarar valores, convertir texto en números y leer la entrada.",
-            &["var", "int.Parse", "stdin"],
-            &["variables y tipos", "variables", "tipos"],
-        )
-        .lab("variables-y-tipos")
-        .practice(&["suma-dos-numeros", "saludo-nombre"])],
+        &[
+            lesson(
+                "variables",
+                "Variables, tipos y conversiones",
+                "Declarar valores, convertir texto en números y leer la entrada.",
+                &["var", "int.Parse", "stdin"],
+                &["variables y tipos", "variables", "tipos"],
+            )
+            .lab("variables-y-tipos")
+            .practice(&["suma-dos-numeros", "saludo-nombre"]),
+            lesson(
+                "texto",
+                "Texto",
+                "Buscar, separar, dar formato y comparar.",
+                &["string", "interpolación", "cultura"],
+                &["development/csharp/texto.md"],
+            ),
+            lesson(
+                "nulos",
+                "Nulos",
+                "Tratar lo que puede faltar antes de que falle.",
+                &["?", "??", "required"],
+                &["development/csharp/nulos.md"],
+            ),
+        ],
     ),
     module(
         "control",
@@ -40,7 +56,12 @@ pub const CSHARP: &[ModuleSpec] = &[
             "Condiciones y bucles",
             "Decidir y repetir con if, switch, for y foreach.",
             &["if", "switch", "foreach"],
-            &["control de flujo", "condicionales", "bucles"],
+            &[
+                "development/csharp/control_de_flujo.md",
+                "control de flujo",
+                "condicionales",
+                "bucles",
+            ],
         )
         .lab("control-de-flujo")
         .practice(&["numero-par"])],
@@ -49,15 +70,24 @@ pub const CSHARP: &[ModuleSpec] = &[
         "metodos",
         "Métodos y colecciones",
         Basic,
-        &[lesson(
-            "metodos",
-            "Métodos y colecciones",
-            "Reutilizar código y trabajar con listas y diccionarios.",
-            &["método", "List", "Dictionary"],
-            &["metodos y colecciones", "metodos", "colecciones"],
-        )
-        .lab("metodos-y-colecciones")
-        .practice(&["maximo-tres", "invertir-cadena"])],
+        &[
+            lesson(
+                "metodos",
+                "Métodos y colecciones",
+                "Reutilizar código y trabajar con listas y diccionarios.",
+                &["método", "List", "Dictionary"],
+                &["metodos y colecciones", "metodos", "colecciones"],
+            )
+            .lab("metodos-y-colecciones")
+            .practice(&["maximo-tres", "invertir-cadena"]),
+            lesson(
+                "colecciones",
+                "Elegir la colección adecuada",
+                "Conjuntos, diccionarios, colas y pilas.",
+                &["HashSet", "Dictionary", "Queue"],
+                &["development/csharp/colecciones.md"],
+            ),
+        ],
     ),
     module(
         "pruebas",
@@ -107,6 +137,34 @@ pub const CSHARP: &[ModuleSpec] = &[
         )],
     ),
     module(
+        "abstraccion",
+        "Genéricos, patrones y eventos",
+        Intermediate,
+        &[
+            lesson(
+                "genericos",
+                "Genéricos",
+                "El mismo código para muchos tipos.",
+                &["T", "where", "INumber"],
+                &["development/csharp/genericos.md"],
+            ),
+            lesson(
+                "patrones",
+                "Reconocimiento de patrones",
+                "Preguntar por la forma de un valor.",
+                &["switch", "is", "record"],
+                &["development/csharp/patrones.md"],
+            ),
+            lesson(
+                "delegados",
+                "Delegados, lambdas y eventos",
+                "Pasar comportamiento y avisar a otros.",
+                &["Func", "lambda", "event"],
+                &["development/csharp/delegados_eventos.md"],
+            ),
+        ],
+    ),
+    module(
         "linq",
         "LINQ",
         Intermediate,
@@ -116,6 +174,18 @@ pub const CSHARP: &[ModuleSpec] = &[
             "Filtrar, agrupar y ordenar colecciones.",
             &["Where", "Select", "GroupBy"],
             &["linq"],
+        )],
+    ),
+    module(
+        "archivos",
+        "Archivos y JSON",
+        Intermediate,
+        &[lesson(
+            "archivos-json",
+            "Archivos y JSON",
+            "Guardar datos y volver a leerlos sin sorpresas.",
+            &["File", "Path", "JsonSerializer"],
+            &["development/csharp/archivos_json.md"],
         )],
     ),
     module(
@@ -131,16 +201,46 @@ pub const CSHARP: &[ModuleSpec] = &[
         )],
     ),
     module(
+        "calidad",
+        "Pruebas y bases de datos",
+        Advanced,
+        &[
+            lesson(
+                "xunit",
+                "Pruebas con xUnit",
+                "Comprobar las reglas de forma automática.",
+                &["Fact", "Theory", "doble"],
+                &["development/csharp/pruebas_xunit.md"],
+            ),
+            lesson(
+                "entity-framework",
+                "Entity Framework Core",
+                "De clases a tablas y de LINQ a SQL.",
+                &["DbContext", "migración", "N+1"],
+                &["development/csharp/entity_framework.md"],
+            ),
+        ],
+    ),
+    module(
         "proyectos",
         "Proyectos integradores",
         Projects,
-        &[lesson(
-            "api",
-            "Una API con ASP.NET",
-            "Servicio web con validación y persistencia.",
-            &["controlador", "inyección de dependencias"],
-            &["aspnet", "api"],
-        )],
+        &[
+            lesson(
+                "gastos",
+                "Control de gastos en la terminal",
+                "Un programa completo que guarda y resume.",
+                &["record", "LINQ", "JSON"],
+                &["development/csharp/proyecto_gastos.md"],
+            ),
+            lesson(
+                "api",
+                "Una API con ASP.NET",
+                "Servicio web con validación y persistencia.",
+                &["controlador", "inyección de dependencias"],
+                &["aspnet", "api"],
+            ),
+        ],
     ),
 ];
 
@@ -207,6 +307,48 @@ pub const PHP: &[ModuleSpec] = &[
         ],
     ),
     module(
+        "datos",
+        "Trabajar con datos",
+        Basic,
+        &[
+            lesson(
+                "textos",
+                "Trabajar con texto",
+                "Letras y bytes, buscar, separar y dar formato.",
+                &["mb_strlen", "sprintf", "preg_match"],
+                &["development/php/textos.md"],
+            ),
+            lesson(
+                "transformar-arreglos",
+                "Transformar arreglos",
+                "Filtrar, ordenar y agrupar datos.",
+                &["array_map", "usort", "array_column"],
+                &["development/php/arreglos.md"],
+            ),
+            lesson(
+                "closures",
+                "Funciones anónimas y argumentos",
+                "Guardar funciones, nombrar argumentos y generar valores.",
+                &["fn", "use", "yield"],
+                &["development/php/closures.md"],
+            ),
+            lesson(
+                "archivos",
+                "Archivos, JSON y CSV",
+                "Leer, escribir e intercambiar datos.",
+                &["file_put_contents", "json_encode", "fgetcsv"],
+                &["development/php/archivos_json.md"],
+            ),
+            lesson(
+                "fechas",
+                "Fechas",
+                "Sumar, comparar y mostrar sin sorpresas.",
+                &["DateTimeImmutable", "diff", "zona horaria"],
+                &["development/php/fechas.md"],
+            ),
+        ],
+    ),
+    module(
         "web",
         "PHP en la web",
         Intermediate,
@@ -242,6 +384,13 @@ pub const PHP: &[ModuleSpec] = &[
                 &["sesiones", "encriptacion contrasenas"],
             )
             .within("formularios", "sesion"),
+            lesson(
+                "subir-archivos",
+                "Subir archivos",
+                "Aceptar archivos ajenos sin abrir la puerta.",
+                &["$_FILES", "finfo", "move_uploaded_file"],
+                &["development/php/subir_archivos.md"],
+            ),
         ],
     ),
     module(
@@ -258,6 +407,20 @@ pub const PHP: &[ModuleSpec] = &[
             )
             .within("fundamentos", "clases"),
             lesson(
+                "interfaces",
+                "Interfaces, herencia y traits",
+                "Contratos y formas de compartir código.",
+                &["interface", "abstract", "trait"],
+                &["development/php/interfaces_y_traits.md"],
+            ),
+            lesson(
+                "enums",
+                "Enums y clases de solo lectura",
+                "Valores limitados y objetos que no cambian.",
+                &["enum", "match", "readonly"],
+                &["development/php/enums.md"],
+            ),
+            lesson(
                 "errores",
                 "Errores y excepciones",
                 "Capturar fallos y registrar lo ocurrido.",
@@ -270,9 +433,8 @@ pub const PHP: &[ModuleSpec] = &[
                 "Composer",
                 "Dependencias y carga automática.",
                 &["composer.json", "autoload"],
-                &["composer"],
-            )
-            .within("fundamentos", "composer"),
+                &["development/php/composer.md", "composer"],
+            ),
         ],
     ),
     module(
@@ -296,6 +458,13 @@ pub const PHP: &[ModuleSpec] = &[
                 &["transacciones"],
             )
             .within("formularios", "transacciones"),
+            lesson(
+                "pruebas",
+                "Pruebas con PHPUnit",
+                "Comprobar las reglas de forma automática.",
+                &["TestCase", "assertSame", "DataProvider"],
+                &["development/php/pruebas.md"],
+            ),
         ],
     ),
     module(
@@ -303,6 +472,13 @@ pub const PHP: &[ModuleSpec] = &[
         "Proyectos integradores",
         Projects,
         &[
+            lesson(
+                "api-json",
+                "Una API JSON sin framework",
+                "Enrutador, controladores y errores uniformes.",
+                &["enrutador", "php://input", "PDO"],
+                &["development/php/api_json.md"],
+            ),
             lesson(
                 "tienda-mvc",
                 "Tienda con MVC, login y carrito",

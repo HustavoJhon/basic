@@ -50,6 +50,13 @@ pub const GIT: &[ModuleSpec] = &[
                 &["command basic git", "comandos basicos de git", "commits"],
             ),
             lesson(
+                "diferencias",
+                "Ver qué ha cambiado",
+                "status y diff antes de cada commit.",
+                &["status", "diff", "--staged"],
+                &["tools/git/diferencias.md"],
+            ),
+            lesson(
                 "mensajes",
                 "Buenos mensajes de commit",
                 "Explicar qué cambia y por qué.",
@@ -91,22 +98,37 @@ pub const GIT: &[ModuleSpec] = &[
                 "Resolver conflictos",
                 "Leer las marcas y decidir el resultado.",
                 &["conflicto", "marcas"],
-                &["conflictos"],
-            )
-            .within("ramas-flujo", "resolver un conflicto"),
+                &["tools/git/conflictos.md", "conflictos"],
+            ),
+            lesson(
+                "stash",
+                "Guardar cambios a medias",
+                "Apartar el trabajo para atender otra cosa.",
+                &["stash", "pop", "worktree"],
+                &["tools/git/stash.md"],
+            ),
         ],
     ),
     module(
         "deshacer",
         "Deshacer cambios",
         Intermediate,
-        &[lesson(
-            "reset-revert",
-            "reset y revert",
-            "Volver atrás sin perder trabajo ajeno.",
-            &["reset", "revert", "HEAD"],
-            &["reset revert"],
-        )],
+        &[
+            lesson(
+                "reset-revert",
+                "reset y revert",
+                "Volver atrás sin perder trabajo ajeno.",
+                &["reset", "revert", "HEAD"],
+                &["reset revert"],
+            ),
+            lesson(
+                "recuperar",
+                "Recuperar trabajo perdido",
+                "Encontrar commits que parecían borrados.",
+                &["reflog", "restore", "detached HEAD"],
+                &["tools/git/recuperar.md"],
+            ),
+        ],
     ),
     module(
         "github",
@@ -121,11 +143,25 @@ pub const GIT: &[ModuleSpec] = &[
                 &["github"],
             ),
             lesson(
+                "remotos",
+                "Remotos: fetch, pull y push",
+                "Compartir commits sin pisar los de otros.",
+                &["origin", "fetch", "push"],
+                &["tools/git/remotos.md"],
+            ),
+            lesson(
                 "pull-requests",
                 "Pull requests",
                 "Proponer, revisar y fusionar cambios.",
                 &["pull request", "revisión", "squash"],
                 &["pull requests"],
+            ),
+            lesson(
+                "etiquetas",
+                "Etiquetas y versiones",
+                "Marcar qué código se publicó.",
+                &["tag", "versionado semántico", "release"],
+                &["tools/git/etiquetas.md"],
             ),
             lesson(
                 "readme",
@@ -146,17 +182,36 @@ pub const GIT: &[ModuleSpec] = &[
                 "GitHub Actions",
                 "Validar cada cambio de forma automática.",
                 &["workflow", "job", "secreto"],
-                &["actions"],
-            )
-            .within("pull-requests", "github actions"),
+                &["tools/github/actions.md", "actions"],
+            ),
+            lesson(
+                "hooks",
+                "Hooks",
+                "Comprobaciones automáticas en tu equipo.",
+                &["pre-commit", "commit-msg", "hooksPath"],
+                &["tools/git/hooks.md"],
+            ),
+        ],
+    ),
+    module(
+        "historial",
+        "Dominar el historial",
+        Advanced,
+        &[
+            lesson(
+                "buscar",
+                "Investigar el historial",
+                "Quién cambió algo, cuándo y qué commit lo rompió.",
+                &["log -S", "blame", "bisect"],
+                &["tools/git/buscar.md"],
+            ),
             lesson(
                 "historial",
                 "Reescribir el historial",
                 "Cuándo es seguro y cuándo no.",
                 &["amend", "rebase -i", "force-with-lease"],
-                &["reescribir historial"],
-            )
-            .within("control-versiones", "reescribir historial"),
+                &["tools/git/historial.md", "reescribir historial"],
+            ),
         ],
     ),
 ];
@@ -207,9 +262,22 @@ pub const DOCKER: &[ModuleSpec] = &[
                 "Datos que sobreviven",
                 "Volúmenes y montajes.",
                 &["volumen", "bind mount"],
-                &["volumenes"],
-            )
-            .within("dockerfile", "datos que sobreviven"),
+                &["tools/docker/volumenes.md", "volumenes"],
+            ),
+            lesson(
+                "redes",
+                "Puertos y redes",
+                "Publicar un servicio y unir contenedores por su nombre.",
+                &["-p", "red", "0.0.0.0"],
+                &["tools/docker/redes.md"],
+            ),
+            lesson(
+                "depurar",
+                "Encontrar fallos",
+                "Por qué se cierra, no responde o llena el disco.",
+                &["código de salida", "exec", "inspect"],
+                &["tools/docker/depurar.md"],
+            ),
         ],
     ),
     module(
@@ -232,20 +300,35 @@ pub const DOCKER: &[ModuleSpec] = &[
                 &["multi stage"],
             )
             .within("dockerfile", "construccion en etapas"),
+            lesson(
+                "optimizar",
+                "Imágenes pequeñas y rápidas",
+                "Aprovechar la caché y dejar fuera lo que sobra.",
+                &["capa", ".dockerignore", "imagen base"],
+                &["tools/docker/optimizar_imagenes.md"],
+            ),
         ],
     ),
     module(
         "compose",
         "Docker Compose",
         Intermediate,
-        &[lesson(
-            "compose",
-            "Varios servicios con Compose",
-            "Levantar aplicación y base de datos juntas.",
-            &["services", "depends_on", "red"],
-            &["compose"],
-        )
-        .within("dockerfile", "compose")],
+        &[
+            lesson(
+                "compose",
+                "Varios servicios con Compose",
+                "Levantar aplicación y base de datos juntas.",
+                &["services", "depends_on", "red"],
+                &["tools/docker/compose.md", "compose"],
+            ),
+            lesson(
+                "configuracion",
+                "Configuración y secretos",
+                "La misma imagen en todas partes, con datos distintos.",
+                &["ENV", "ARG", "secreto"],
+                &["tools/docker/configuracion.md"],
+            ),
+        ],
     ),
     module(
         "produccion",
@@ -257,16 +340,40 @@ pub const DOCKER: &[ModuleSpec] = &[
                 "Seguridad y límites",
                 "Usuario sin privilegios, recursos y análisis de imágenes.",
                 &["USER", "límites", "escaneo"],
-                &["seguridad"],
+                &["tools/docker/seguridad.md", "seguridad"],
+            ),
+            lesson(
+                "registros",
+                "Publicar imágenes",
+                "Etiquetas, registros y varias arquitecturas.",
+                &["registro", "etiqueta", "digest"],
+                &["tools/docker/registros.md"],
             ),
             lesson(
                 "orquestacion",
                 "Orquestación",
                 "Muchos contenedores en varios servidores.",
                 &["réplica", "servicio", "Kubernetes"],
-                &["orquestacion", "kubernetes", "swarm"],
+                &[
+                    "tools/docker/orquestacion.md",
+                    "orquestacion",
+                    "kubernetes",
+                    "swarm",
+                ],
             ),
         ],
+    ),
+    module(
+        "proyectos",
+        "Proyectos integradores",
+        Projects,
+        &[lesson(
+            "proyecto",
+            "Una API con su base de datos",
+            "Imagen, salud, secretos y datos que sobreviven.",
+            &["healthcheck", "volumen", "secreto"],
+            &["tools/docker/proyecto.md"],
+        )],
     ),
 ];
 
@@ -821,6 +928,13 @@ pub const LATEX: &[ModuleSpec] = &[
         Basic,
         &[
             lesson(
+                "formato",
+                "Texto y formato",
+                "Énfasis, caracteres reservados y espacios.",
+                &["\\emph", "párrafo", "verbatim"],
+                &["learning/latex/formato.md"],
+            ),
+            lesson(
                 "estructura",
                 "Estructura de un documento",
                 "Secciones, índice y preámbulo.",
@@ -841,17 +955,22 @@ pub const LATEX: &[ModuleSpec] = &[
                 "Matemáticas",
                 "Fórmulas en línea y destacadas.",
                 &["$…$", "equation", "\\frac"],
-                &["matematicas"],
-            )
-            .within("introduccion", "matematicas"),
+                &["learning/latex/matematicas.md", "matematicas"],
+            ),
+            lesson(
+                "tablas",
+                "Tablas",
+                "Filas, columnas y líneas que ayudan a leer.",
+                &["tabular", "booktabs", "multicolumn"],
+                &["learning/latex/tablas.md"],
+            ),
             lesson(
                 "figuras",
-                "Imágenes y tablas",
+                "Imágenes y figuras",
                 "Elementos flotantes con título y referencia.",
-                &["figure", "tabular", "\\label"],
-                &["imagenes", "tablas"],
-            )
-            .within("introduccion", "imagenes y tablas"),
+                &["figure", "\\includegraphics", "\\caption"],
+                &["learning/latex/figuras.md", "imagenes"],
+            ),
         ],
     ),
     module(
@@ -859,6 +978,20 @@ pub const LATEX: &[ModuleSpec] = &[
         "Documentos largos",
         Intermediate,
         &[
+            lesson(
+                "ecuaciones",
+                "Varias ecuaciones, matrices y teoremas",
+                "Alinear pasos y numerar resultados.",
+                &["align", "pmatrix", "newtheorem"],
+                &["learning/latex/ecuaciones.md"],
+            ),
+            lesson(
+                "referencias",
+                "Referencias cruzadas y enlaces",
+                "Que LaTeX escriba los números.",
+                &["\\label", "\\ref", "hyperref"],
+                &["learning/latex/referencias.md"],
+            ),
             lesson(
                 "errores",
                 "Errores comunes",
@@ -872,7 +1005,35 @@ pub const LATEX: &[ModuleSpec] = &[
                 "Bibliografía y citas",
                 "Referencias consistentes y automáticas.",
                 &["BibTeX", "\\cite"],
-                &["bibliografia"],
+                &["learning/latex/bibliografia.md", "bibliografia"],
+            ),
+        ],
+    ),
+    module(
+        "avanzado",
+        "Más allá del texto",
+        Advanced,
+        &[
+            lesson(
+                "comandos",
+                "Órdenes propias y paquetes",
+                "Escribir una vez lo que se repite.",
+                &["\\newcommand", "entorno", "paquete"],
+                &["learning/latex/comandos.md"],
+            ),
+            lesson(
+                "tikz",
+                "Diagramas con TikZ",
+                "Dibujos y gráficas escritos con código.",
+                &["node", "draw", "pgfplots"],
+                &["learning/latex/tikz.md"],
+            ),
+            lesson(
+                "beamer",
+                "Presentaciones con Beamer",
+                "Diapositivas con las mismas herramientas.",
+                &["frame", "overlay", "tema"],
+                &["learning/latex/beamer.md"],
             ),
         ],
     ),
@@ -885,7 +1046,7 @@ pub const LATEX: &[ModuleSpec] = &[
             "Un informe completo",
             "Portada, índice, figuras y bibliografía en un mismo documento.",
             &["plantilla", "archivos múltiples"],
-            &["informe", "tesis"],
+            &["learning/latex/informe.md", "informe", "tesis"],
         )],
     ),
 ];

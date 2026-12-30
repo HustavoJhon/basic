@@ -303,8 +303,8 @@ const BACKEND: Career = Career {
                 optional(
                     "Evolucionar una API",
                     "api",
-                    &["evolucion"],
-                    "Cambiar una API que otros ya usan sin romperles nada.",
+                    &["fiabilidad", "evolucion"],
+                    "Que aguante carga y fallos, y cambiarla sin romper a quien ya la usa.",
                 ),
                 optional(
                     "Sistemas distribuidos",

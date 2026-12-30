@@ -21,6 +21,13 @@ pub const API: &[ModuleSpec] = &[
                 ],
             ),
             lesson(
+                "http",
+                "HTTP por dentro",
+                "Métodos, cabeceras y cuerpo de una petición real.",
+                &["método", "cabecera", "cuerpo"],
+                &["development/api/http.md"],
+            ),
+            lesson(
                 "codigos-http",
                 "Códigos de estado HTTP",
                 "Qué responde el servidor y qué significa.",
@@ -62,9 +69,8 @@ pub const API: &[ModuleSpec] = &[
                 "Filtrar, ordenar y paginar",
                 "Listas grandes sin devolverlo todo.",
                 &["limit", "cursor", "sort"],
-                &["paginacion"],
-            )
-            .within("diseno-rest", "paginar"),
+                &["development/api/paginacion.md", "paginacion"],
+            ),
         ],
     ),
     module(
@@ -95,6 +101,48 @@ pub const API: &[ModuleSpec] = &[
                 &["contraseñas", "contrasenas"],
             )
             .within("autenticacion", "guardar contraseñas"),
+            lesson(
+                "permisos",
+                "Autorización: roles y permisos",
+                "Decidir qué puede hacer quien ya ha entrado.",
+                &["403", "rol", "dueño"],
+                &["development/api/permisos.md"],
+            ),
+            lesson(
+                "cors",
+                "CORS",
+                "Por qué el navegador bloquea lo que la terminal permite.",
+                &["origen", "preflight", "Access-Control-Allow-Origin"],
+                &["development/api/cors.md"],
+            ),
+        ],
+    ),
+    module(
+        "fiabilidad",
+        "Rendimiento y fiabilidad",
+        Intermediate,
+        &[
+            lesson(
+                "cache",
+                "Caché HTTP",
+                "La petición más rápida es la que no se hace.",
+                &["Cache-Control", "ETag", "304"],
+                &["development/api/cache_http.md"],
+            ),
+            lesson(
+                "limites",
+                "Límites, reintentos e idempotencia",
+                "Protegerse de los abusos y repetir sin duplicar.",
+                &["429", "Retry-After", "clave de idempotencia"],
+                &["development/api/limites.md"],
+            ),
+            lesson(
+                "webhooks",
+                "Webhooks",
+                "Que el otro sistema avise cuando pase algo.",
+                &["firma", "duplicados", "evento"],
+                &["development/api/webhooks.md"],
+            ),
         ],
     ),
     module(
@@ -115,10 +163,28 @@ pub const API: &[ModuleSpec] = &[
                 "Documentar con OpenAPI",
                 "Una descripción que se puede leer y ejecutar.",
                 &["OpenAPI", "esquema"],
-                &["openapi"],
-            )
-            .within("diseno-rest", "documentacion"),
+                &["development/api/openapi.md", "openapi"],
+            ),
+            lesson(
+                "pruebas",
+                "Probar una API",
+                "Usarla como un cliente y comprobar lo que responde.",
+                &["prueba de integración", "doble", "percentil"],
+                &["development/api/pruebas.md"],
+            ),
         ],
+    ),
+    module(
+        "proyectos",
+        "Proyectos integradores",
+        Projects,
+        &[lesson(
+            "tareas",
+            "Una API de tareas",
+            "Validación, permisos, errores y paginación en un solo archivo.",
+            &["contrato", "validación", "permisos"],
+            &["development/api/proyecto_tareas.md"],
+        )],
     ),
 ];
 
@@ -136,6 +202,13 @@ pub const ARCHITECTURE: &[ModuleSpec] = &[
                 &["arquitecture/README.md", "introduccion"],
             ),
             lesson(
+                "acoplamiento",
+                "Acoplamiento y cohesión",
+                "Las dos medidas que explican casi todos los demás consejos.",
+                &["acoplamiento", "cohesión", "motivo de cambio"],
+                &["arquitecture/acoplamiento.md"],
+            ),
+            lesson(
                 "solid",
                 "Principios SOLID",
                 "Cinco criterios para que el código admita cambios.",
@@ -148,6 +221,13 @@ pub const ARCHITECTURE: &[ModuleSpec] = &[
                 "Quién pide y quién responde.",
                 &["cliente", "servidor", "petición"],
                 &["cliente servidor"],
+            ),
+            lesson(
+                "diagramas",
+                "Dibujar la arquitectura con C4",
+                "Un mapa del sistema en cuatro niveles.",
+                &["contexto", "contenedor", "Mermaid"],
+                &["arquitecture/diagramas_c4.md"],
             ),
         ],
     ),
@@ -171,6 +251,13 @@ pub const ARCHITECTURE: &[ModuleSpec] = &[
                 &["mvc"],
             ),
             lesson(
+                "inyeccion",
+                "Inyección de dependencias",
+                "Recibir lo que se necesita en lugar de crearlo dentro.",
+                &["constructor", "raíz de composición", "doble"],
+                &["arquitecture/inyeccion_dependencias.md"],
+            ),
+            lesson(
                 "patrones",
                 "Patrones de diseño",
                 "Soluciones con nombre a problemas repetidos.",
@@ -184,6 +271,20 @@ pub const ARCHITECTURE: &[ModuleSpec] = &[
         "Proteger el dominio",
         Intermediate,
         &[
+            lesson(
+                "ddd",
+                "Diseño guiado por el dominio",
+                "Que el código hable el idioma del negocio.",
+                &["lenguaje ubicuo", "agregado", "objeto de valor"],
+                &["arquitecture/ddd.md"],
+            ),
+            lesson(
+                "repositorio",
+                "Repositorio y unidad de trabajo",
+                "Guardar objetos sin que las reglas conozcan la base de datos.",
+                &["repositorio", "transacción", "agregado"],
+                &["arquitecture/repositorio.md"],
+            ),
             lesson(
                 "hexagonal",
                 "Arquitectura hexagonal",
@@ -213,6 +314,13 @@ pub const ARCHITECTURE: &[ModuleSpec] = &[
         Advanced,
         &[
             lesson(
+                "fallos",
+                "Tolerar fallos en la red",
+                "Qué hacer cuando no se sabe si la llamada llegó.",
+                &["tiempo máximo", "reintento", "cortacircuitos"],
+                &["arquitecture/tolerancia_fallos.md"],
+            ),
+            lesson(
                 "microservicios",
                 "Microservicios",
                 "Servicios independientes y su coste real.",
@@ -240,7 +348,38 @@ pub const ARCHITECTURE: &[ModuleSpec] = &[
                 &["comando", "consulta", "proyección"],
                 &["cqrs"],
             ),
+            lesson(
+                "escalado",
+                "Escalar y usar caché",
+                "Atender más carga sin rehacer el sistema.",
+                &["sin estado", "caché", "réplica"],
+                &["arquitecture/escalado_y_cache.md"],
+            ),
         ],
+    ),
+    module(
+        "decidir",
+        "Decidir y documentar",
+        Advanced,
+        &[lesson(
+            "adr",
+            "Registrar decisiones con ADR",
+            "Dejar escrito qué se decidió y por qué.",
+            &["contexto", "alternativas", "consecuencias"],
+            &["arquitecture/decisiones_adr.md"],
+        )],
+    ),
+    module(
+        "proyectos",
+        "Proyectos integradores",
+        Projects,
+        &[lesson(
+            "tienda",
+            "Diseñar una tienda en línea",
+            "Del encargo a los diagramas, con sus casos difíciles.",
+            &["contextos", "existencias", "pago"],
+            &["arquitecture/proyecto_tienda.md"],
+        )],
     ),
 ];
 
@@ -970,6 +1109,13 @@ pub const BLOCKCHAIN: &[ModuleSpec] = &[
                 &["hash", "bloque"],
                 &["como funciona"],
             ),
+            lesson(
+                "merkle",
+                "Árboles de Merkle",
+                "Demostrar que algo está en un bloque sin descargarlo.",
+                &["raíz", "prueba", "cliente ligero"],
+                &["learning/blockchain/arbol_merkle.md"],
+            ),
         ],
     ),
     module(
@@ -979,28 +1125,29 @@ pub const BLOCKCHAIN: &[ModuleSpec] = &[
         &[
             lesson(
                 "transacciones",
-                "Una transacción, paso a paso",
+                "Transacciones y saldos",
                 "De la firma a la confirmación.",
-                &["firma", "mempool"],
-                &["transacciones"],
-            )
-            .within("hash", "una transaccion"),
-            lesson(
-                "consenso",
-                "Consenso",
-                "Cómo se ponen de acuerdo los nodos.",
-                &["prueba de trabajo", "prueba de participación"],
-                &["consenso"],
-            )
-            .within("hash", "consenso"),
+                &["nonce", "UTXO", "mempool"],
+                &["learning/blockchain/transacciones.md", "transacciones"],
+            ),
             lesson(
                 "claves",
                 "Claves y carteras",
                 "Quién puede mover los fondos.",
                 &["clave privada", "clave pública", "frase semilla"],
-                &["claves", "carteras"],
-            )
-            .within("hash", "claves y carteras"),
+                &[
+                    "learning/blockchain/claves_y_firmas.md",
+                    "claves",
+                    "carteras",
+                ],
+            ),
+            lesson(
+                "consenso",
+                "Consenso",
+                "Cómo se ponen de acuerdo los nodos.",
+                &["prueba de trabajo", "prueba de participación"],
+                &["learning/blockchain/consenso.md", "consenso"],
+            ),
         ],
     ),
     module(
@@ -1028,14 +1175,67 @@ pub const BLOCKCHAIN: &[ModuleSpec] = &[
     ),
     module(
         "avanzado",
-        "Contratos inteligentes",
+        "Ethereum y contratos",
         Advanced,
+        &[
+            lesson(
+                "ethereum",
+                "Ethereum, gas y la EVM",
+                "Un ordenador lento, caro y que nadie puede apagar solo.",
+                &["cuenta", "gas", "evento"],
+                &["learning/blockchain/ethereum.md"],
+            ),
+            lesson(
+                "contratos",
+                "Contratos inteligentes",
+                "Programas que se ejecutan en la red.",
+                &["contrato", "despliegue", "oráculo"],
+                &[
+                    "learning/blockchain/contratos_inteligentes.md",
+                    "contratos inteligentes",
+                    "smart contracts",
+                ],
+            ),
+            lesson(
+                "solidity",
+                "Primeros pasos con Solidity",
+                "El lenguaje de los contratos de Ethereum.",
+                &["mapping", "payable", "revert"],
+                &["learning/blockchain/solidity.md"],
+            ),
+            lesson(
+                "tokens",
+                "Tokens: ERC-20 y NFT",
+                "Una fila en la tabla de un contrato.",
+                &["ERC-20", "approve", "ERC-721"],
+                &["learning/blockchain/tokens.md"],
+            ),
+            lesson(
+                "seguridad",
+                "Seguridad en contratos",
+                "Los fallos que vacían un contrato y cómo evitarlos.",
+                &["reentrada", "control de acceso", "auditoría"],
+                &["learning/blockchain/seguridad.md"],
+            ),
+            lesson(
+                "escalado",
+                "Segundas capas",
+                "Más transacciones sin perder la seguridad de la cadena.",
+                &["rollup", "canal", "puente"],
+                &["learning/blockchain/escalado.md"],
+            ),
+        ],
+    ),
+    module(
+        "proyectos",
+        "Proyectos integradores",
+        Projects,
         &[lesson(
-            "contratos",
-            "Contratos inteligentes",
-            "Programas que se ejecutan en la red.",
-            &["contrato", "gas", "Solidity"],
-            &["contratos inteligentes", "smart contracts"],
+            "cadena",
+            "Tu propia blockchain",
+            "Firmas, bloques, minería y saldos en cien líneas.",
+            &["bloque", "minería", "validación"],
+            &["learning/blockchain/proyecto.md"],
         )],
     ),
 ];

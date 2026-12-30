@@ -311,6 +311,32 @@ mod tests {
     }
 
     #[test]
+    fn every_document_named_by_a_lesson_exists_and_opens_it() {
+        let vault = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let mut checked = 0;
+        for id in TechnologyId::all() {
+            for key in LessonKey::all(id) {
+                for source in key.spec().sources {
+                    // Las rutas del vault empiezan por una de sus carpetas.
+                    let whole = ["arquitecture/", "development/", "learning/", "tools/"]
+                        .iter()
+                        .any(|folder| source.starts_with(folder));
+                    if !whole || !source.ends_with(".md") {
+                        continue;
+                    }
+                    assert_eq!(plan::assign(id, source, ""), Some(key), "{source}");
+                    // El paquete se puede probar sin el vault alrededor.
+                    if vault.join("arquitecture").exists() {
+                        assert!(vault.join(source).exists(), "falta {source}");
+                    }
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked >= 83, "{checked}");
+    }
+
+    #[test]
     fn numbers_follow_the_position_in_the_route() {
         let key = LessonKey::parse("javascript/const").unwrap();
         assert_eq!(key.module().slug, "variables");
