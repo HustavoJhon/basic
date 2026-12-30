@@ -841,6 +841,20 @@ pub fn recent_items(database: &Database) -> Result<Vec<(CodeLabItem, i64)>, Basi
         .map_err(BasicError::from)
 }
 
+/// Primer segundo de un día en la zona horaria del usuario.
+fn day_start(day: chrono::NaiveDate) -> i64 {
+    day.and_hms_opt(0, 0, 0)
+        // Con cambio de hora a medianoche, el día empieza a la una.
+        .and_then(|midnight| {
+            [0, 1].into_iter().find_map(|hours| {
+                (midnight + chrono::Duration::hours(hours))
+                    .and_local_timezone(Local)
+                    .earliest()
+            })
+        })
+        .map_or(0, |start| start.timestamp())
+}
+
 /// Avance de hoy frente a los objetivos configurados.
 pub fn daily_progress(
     database: &Database,
@@ -849,11 +863,7 @@ pub fn daily_progress(
 ) -> Result<DailyProgress, BasicError> {
     let now = Local::now();
     let day = now.format("%Y-%m-%d").to_string();
-    let start = now
-        .date_naive()
-        .and_hms_opt(0, 0, 0)
-        .map(|midnight| midnight.and_utc().timestamp())
-        .unwrap_or(0);
+    let start = day_start(now.date_naive());
     let (lessons_done, exercises_done) = database.connection().query_row(
         "SELECT
             (SELECT count(*) FROM code_lab_lesson_progress
@@ -1164,6 +1174,20 @@ mod tests {
 
     fn first_lesson(database: &Database) -> i64 {
         list_lessons(database, "csharp").unwrap()[0].id
+    }
+
+    #[test]
+    fn the_day_starts_at_local_midnight() {
+        let today = Local::now().date_naive();
+        let start = day_start(today);
+        let date = |second| {
+            chrono::DateTime::from_timestamp(second, 0)
+                .unwrap()
+                .with_timezone(&Local)
+                .date_naive()
+        };
+        assert_eq!(date(start), today);
+        assert_eq!(date(start - 1), today - chrono::Duration::days(1));
     }
 
     #[test]
