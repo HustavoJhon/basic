@@ -11,7 +11,7 @@ use ratatui::Frame;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
-use tui_textarea::TextArea;
+use tui_textarea::{CursorMove, TextArea};
 use unicode_width::UnicodeWidthChar;
 
 use crate::ui::Theme;
@@ -133,6 +133,26 @@ impl CodeEditor {
         true
     }
 
+    /// Lleva el cursor a una celda del área dibujada, contada desde su
+    /// esquina. Más allá del texto, a su final.
+    pub fn click(&mut self, x: u16, y: u16) {
+        let lines = self.textarea.lines();
+        let row = (self.top.get() + y as usize).min(lines.len() - 1);
+        let wanted = self.left.get() + (x as usize).saturating_sub(self.gutter());
+        let line = &lines[row];
+        let column = (0..line.chars().count())
+            .find(|index| display_column(line, index + 1) > wanted)
+            .unwrap_or(line.chars().count());
+        self.textarea.cancel_selection();
+        self.textarea
+            .move_cursor(CursorMove::Jump(row as u16, column as u16));
+    }
+
+    /// Ancho de la numeración.
+    fn gutter(&self) -> usize {
+        self.line_count().to_string().len().max(2) + 2
+    }
+
     /// Dibuja numeración y código resaltado. Con `editing`, el cursor es un
     /// bloque de acento; en modo normal, un contorno discreto. Sin `focused`,
     /// la línea actual no se resalta.
@@ -144,7 +164,7 @@ impl CodeEditor {
         let lines = self.textarea.lines();
         let (cursor_row, cursor_col) = self.textarea.cursor();
         let height = area.height as usize;
-        let gutter = lines.len().to_string().len().max(2) + 2;
+        let gutter = self.gutter();
         let width = (area.width as usize).saturating_sub(gutter + 1);
 
         // Ventana vertical que sigue al cursor.
@@ -446,6 +466,26 @@ mod tests {
         assert!(text.contains(" 1  class A {}"));
         assert!(text.contains(" 2  var b = 1;"));
         assert!(text.contains('~'));
+    }
+
+    #[test]
+    fn a_click_moves_the_cursor_to_its_cell() {
+        let code = "\tuno\nañb\n\nfin";
+        let mut editor = CodeEditor::new("csharp", code, theme());
+        // La numeración ocupa cuatro columnas y la tabulación, otras cuatro.
+        for (x, y, expected) in [
+            (8, 0, (1, 2)),
+            (5, 0, (1, 1)),
+            (0, 1, (2, 1)),
+            (5, 1, (2, 2)),
+            (40, 1, (2, 4)),
+            (9, 2, (3, 1)),
+            (40, 30, (4, 4)),
+        ] {
+            editor.click(x, y);
+            assert_eq!(editor.cursor_position(), expected, "{x},{y}");
+        }
+        assert!(!editor.dirty());
     }
 
     #[test]
