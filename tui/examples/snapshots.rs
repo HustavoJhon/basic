@@ -27,13 +27,23 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 type Scene = (&'static str, fn(&mut App, &mut UiState));
 
 /// Empieza un ejercicio y escribe parte de su texto, con algún error.
-fn type_sample(app: &mut App, drill: usize, length: usize) {
+fn type_sample(app: &mut App, drill: &str, length: usize) {
     app.set_screen(Screen::Typing).unwrap();
     app.close_typing();
-    app.typing.selected = drill;
+    app.typing.selected = app
+        .typing_drills()
+        .iter()
+        .position(|other| other.slug == drill)
+        .unwrap();
     app.start_typing();
-    let start = std::time::Instant::now() - std::time::Duration::from_secs(600);
+    // La última pulsación acaba de ocurrir, para que el reloj no corra.
+    let pulse = std::time::Duration::from_millis(230);
+    let start = std::time::Instant::now() - pulse * length.min(2600) as u32;
     for index in 0..length {
+        // Contrarreloj termina el tiempo antes que el texto.
+        if app.typing.result.is_some() {
+            break;
+        }
         let Some(next) = app
             .typing
             .session
@@ -43,7 +53,7 @@ fn type_sample(app: &mut App, drill: usize, length: usize) {
             break;
         };
         let typed = if index % 17 == 11 { '9' } else { next };
-        let now = start + std::time::Duration::from_millis(230 * index as u64);
+        let now = start + pulse * index as u32;
         app.typing_press(typed, now).unwrap();
     }
 }
@@ -290,13 +300,19 @@ fn main() -> anyhow::Result<()> {
         }),
         ("typing", |app, _| {
             for _ in 0..4 {
-                type_sample(app, 1, usize::MAX);
+                type_sample(app, "fila-central", usize::MAX);
             }
             app.close_typing();
         }),
-        ("typing-session", |app, _| type_sample(app, 9, 60)),
-        ("typing-code", |app, _| type_sample(app, 13, 40)),
-        ("typing-result", |app, _| type_sample(app, 10, usize::MAX)),
+        ("typing-session", |app, _| {
+            type_sample(app, "en-2-min-palabras", 60)
+        }),
+        ("typing-code", |app, _| {
+            type_sample(app, "codigo-python", 40)
+        }),
+        ("typing-result", |app, _| {
+            type_sample(app, "en-3-min-palabras", usize::MAX)
+        }),
         ("help", |app, _| app.help_visible = true),
         ("leader", |_, ui| ui.overlay = Overlay::Leader),
         ("palette", |app, ui| {
