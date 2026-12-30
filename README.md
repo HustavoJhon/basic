@@ -187,7 +187,7 @@ basic/
 | [`docs/README.md`](docs/README.md) | Índice de la documentación de diseño |
 | [`docs/design/F0-audit.md`](docs/design/F0-audit.md) | Auditoría inicial y arquitectura aprobada |
 | [`docs/design/F12-audit.md`](docs/design/F12-audit.md) | Estabilización y hoja de ruta |
-| [`docs/design/`](docs/design/) | Diseño de las fases F13–F33 |
+| [`docs/design/`](docs/design/) | Diseño de las fases F13–F36 |
 
 ---
 
@@ -280,6 +280,6 @@ una tabla para elegir, principios SOLID y patrones de diseño.
 
 <div align="center">
 
-**[⬆ Volver arriba](#readme-top)**
+**[Volver arriba](#readme-top)**
 
 </div>
