@@ -11,12 +11,14 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use crate::domain::{ActivityDay, LearningStatus, activity_level};
-use crate::route::LessonState;
+use crate::route::{LessonState, Module};
+use crate::technology::TechnologyId;
 
 use crate::ui::components::{self, fit, fit_spans, justify, take_top};
+use crate::ui::logos;
 use crate::ui::theme::{Theme, glyph};
 
-const WEEKDAYS: [&str; 7] = [
+pub const WEEKDAYS: [&str; 7] = [
     "lunes",
     "martes",
     "miércoles",
@@ -181,6 +183,106 @@ pub fn tabs(labels: &[(&str, bool)], width: usize, theme: &Theme) -> Line<'stati
     )
 }
 
+/// Logotipo de una tecnología con texto al lado. Sin sitio para el dibujo
+/// queda la marca de una línea. Devuelve el área que sobra debajo.
+pub fn identity(
+    frame: &mut Frame,
+    area: Rect,
+    theme: &Theme,
+    id: TechnologyId,
+    text: impl Fn(usize) -> Vec<Line<'static>>,
+) -> Rect {
+    let (logo_width, logo_height) = logos::measure(id, logos::Size::Full);
+    let drawn = area.height >= 18 && area.width >= logos::FULL.0 + 26;
+    if !drawn {
+        let mut lines = text(area.width as usize);
+        lines.truncate(area.height as usize);
+        let (top, rest) = take_top(area, lines.len() as u16);
+        frame.render_widget(Paragraph::new(lines), top);
+        return rest;
+    }
+    let left = logo_width + 3;
+    let lines = text((area.width - left) as usize);
+    let (top, rest) = take_top(area, logo_height.max(lines.len() as u16));
+    logos::draw(frame, top, theme, id, logos::Size::Full, theme.bg, false);
+    let side = Rect {
+        x: top.x + left,
+        width: top.width - left,
+        // El texto se centra a la altura del dibujo.
+        y: top.y + (top.height - lines.len() as u16) / 2,
+        height: lines.len() as u16,
+    };
+    frame.render_widget(Paragraph::new(lines), side);
+    rest
+}
+
+/// Módulos con su avance, a todo el ancho. Lo que no cabe se resume.
+pub fn module_lines(
+    modules: &[&Module],
+    width: usize,
+    room: usize,
+    color: Color,
+    theme: &Theme,
+) -> Vec<Line<'static>> {
+    let shown = if modules.len() > room {
+        room.saturating_sub(1)
+    } else {
+        modules.len()
+    };
+    let bar = (width / 4).clamp(6, 18);
+    let mut lines: Vec<Line> = modules[..shown]
+        .iter()
+        .map(|module| {
+            let (done, total) = module.progress();
+            let complete = done == total;
+            let started = module
+                .lessons
+                .iter()
+                .any(|lesson| !matches!(lesson.state, LessonState::Missing | LessonState::Pending));
+            let badge = if complete {
+                Span::styled(glyph::CHECK, theme.success())
+            } else if started {
+                Span::styled(glyph::HALF, theme.info())
+            } else {
+                Span::styled(glyph::RING, theme.faint())
+            };
+            let mut right = components::gauge(
+                done as f64 / total.max(1) as f64,
+                bar,
+                if complete { theme.green } else { color },
+                theme,
+            );
+            right.push(Span::styled(
+                format!(" {:>5}", format!("{done}/{total}")),
+                if complete {
+                    theme.success()
+                } else {
+                    theme.muted()
+                },
+            ));
+            justify(
+                vec![
+                    badge,
+                    Span::raw(" "),
+                    Span::styled(
+                        module.spec.title,
+                        if started { theme.text() } else { theme.muted() },
+                    ),
+                ],
+                right,
+                width,
+            )
+        })
+        .collect();
+    if shown < modules.len() && room > 0 {
+        lines.push(Line::from(Span::styled(
+            format!("  y {} módulos más", modules.len() - shown),
+            theme.faint(),
+        )));
+    }
+    lines
+}
+
 /// Color del estado de una lección: lo pendiente queda neutro, lo que está
 /// en curso en azul, lo que pide práctica en aqua y lo completado en verde.
 pub fn state_color(state: LessonState, theme: &Theme) -> Color {
@@ -233,6 +335,20 @@ pub fn longest_streak(activity: &[ActivityDay]) -> i64 {
         }
     }
     best
+}
+
+/// Segundos de estudio medios de cada día de la semana, desde el lunes. Solo
+/// cuenta a partir del primer día con estudio.
+pub fn weekday_average(activity: &[ActivityDay]) -> [i64; 7] {
+    let mut sums = [(0i64, 0i64); 7];
+    for day in activity.iter().skip_while(|day| day.study_seconds == 0) {
+        if let Ok(date) = NaiveDate::parse_from_str(&day.day, "%Y-%m-%d") {
+            let (seconds, days) = &mut sums[date.weekday().num_days_from_monday() as usize];
+            *seconds += day.study_seconds;
+            *days += 1;
+        }
+    }
+    sums.map(|(seconds, days)| seconds / days.max(1))
 }
 
 /// Semanas de estudio por semana (lunes a domingo), de la más antigua a la
@@ -366,6 +482,19 @@ mod tests {
         ];
         assert_eq!(longest_streak(&activity), 3);
         assert_eq!(longest_streak(&[]), 0);
+    }
+
+    #[test]
+    fn weekday_average_ignores_the_days_before_starting() {
+        // 2026-01-05 fue lunes.
+        let activity = vec![
+            day("2026-01-05", 0),
+            day("2026-01-12", 60),
+            day("2026-01-13", 30),
+            day("2026-01-19", 0),
+        ];
+        assert_eq!(weekday_average(&activity), [30, 30, 0, 0, 0, 0, 0]);
+        assert_eq!(weekday_average(&[]), [0; 7]);
     }
 
     #[test]

@@ -522,6 +522,18 @@ pub fn mark(id: TechnologyId, theme: &Theme, dim: bool) -> Span<'static> {
     Span::styled(format!("{:^5}", id.get().mark), style)
 }
 
+/// Marca para lo que está sin empezar: conserva su color sin competir con lo
+/// que ya está en marcha.
+pub fn mark_soft(id: TechnologyId, theme: &Theme) -> Span<'static> {
+    Span::styled(
+        format!("{:^5}", id.get().mark),
+        Style::default()
+            .fg(tint(id, theme))
+            .bg(theme.elevated)
+            .add_modifier(Modifier::BOLD),
+    )
+}
+
 /// Marca de un lenguaje de Code Lab, que comparte identificador con su
 /// tecnología.
 pub fn mark_of(language: &str, theme: &Theme) -> Span<'static> {

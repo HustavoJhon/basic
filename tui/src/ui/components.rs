@@ -222,6 +222,19 @@ pub fn split_columns(area: Rect, left_percent: u16, gap: u16) -> (Rect, Rect) {
     (left, right)
 }
 
+/// Toma `width` columnas de la izquierda y devuelve (izquierda, resto).
+pub fn take_left(area: Rect, width: u16) -> (Rect, Rect) {
+    let width = width.min(area.width);
+    (
+        Rect { width, ..area },
+        Rect {
+            x: area.x + width,
+            width: area.width - width,
+            ..area
+        },
+    )
+}
+
 /// Toma `height` filas de la parte superior y devuelve (arriba, resto).
 pub fn take_top(area: Rect, height: u16) -> (Rect, Rect) {
     let height = height.min(area.height);
@@ -433,7 +446,17 @@ pub fn stat_row(frame: &mut Frame, area: Rect, theme: &Theme, stats: &[Stat]) {
         x = tile.right() + 1;
         let (tile, _) = take_top(tile, STAT_HEIGHT - 1);
         fill(frame, tile, theme.surface());
-        let inner = inset(tile, 1, 0);
+        for y in tile.top()..tile.bottom() {
+            if let Some(cell) = frame.buffer_mut().cell_mut((tile.x, y)) {
+                cell.set_symbol(glyph::BAR).set_fg(stat.color);
+            }
+        }
+        // La banda de color ocupa la primera columna.
+        let inner = Rect {
+            x: tile.x + 2.min(tile.width),
+            width: tile.width.saturating_sub(3),
+            ..tile
+        };
         let width = inner.width as usize;
         frame.render_widget(
             Paragraph::new(vec![
@@ -465,6 +488,28 @@ pub fn progress(ratio: f64, width: usize, color: Color, theme: &Theme) -> Vec<Sp
             glyph::HRULE.repeat(width.saturating_sub(filled)),
             theme.rule(),
         ),
+    ]
+}
+
+/// Barra de progreso sobre un carril del mismo grosor. Lo empezado se ve
+/// siempre y lo que no está terminado nunca parece lleno.
+pub fn gauge(ratio: f64, width: usize, color: Color, theme: &Theme) -> Vec<Span<'static>> {
+    let ratio = if ratio.is_finite() {
+        ratio.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let mut filled = (ratio * width as f64).round() as usize;
+    if ratio > 0.0 {
+        filled = filled.max(1);
+    }
+    if ratio < 1.0 {
+        filled = filled.min(width.saturating_sub(1));
+    }
+    let filled = filled.min(width);
+    vec![
+        Span::styled(glyph::FILL.repeat(filled), theme.fg(color)),
+        Span::styled(glyph::FILL.repeat(width - filled), theme.rule()),
     ]
 }
 
