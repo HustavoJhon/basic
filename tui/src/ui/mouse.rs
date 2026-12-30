@@ -19,7 +19,7 @@ use crate::app::Screen;
 use crate::technology::TechnologyId;
 
 use super::components::{Hint, text_width};
-use super::{ExercisePane, LessonPane};
+use super::{ExercisePane, LessonPane, ProgressView};
 
 /// Qué ocurre al pulsar una zona.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,6 +29,8 @@ pub enum Click {
     /// Equivale a pulsar una tecla varias veces.
     Press(KeyEvent, usize),
     Go(Screen),
+    /// Roadmap en una de sus vistas.
+    Roadmap(ProgressView),
     Technology(TechnologyId),
     /// Fila de una lista, a tantos elementos de la elegida. La propia fila
     /// elegida se abre.

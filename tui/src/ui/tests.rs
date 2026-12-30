@@ -1654,3 +1654,41 @@ fn quiz_answers_can_be_clicked() {
     click_on(&mut app, &mut ui, " 2. ");
     assert_eq!(app.code_lab.lesson.as_ref().unwrap().question, 1);
 }
+
+#[test]
+fn the_home_card_follows_the_chosen_item() {
+    let (_temp, mut app) = arrays_fixture();
+    let mut ui = UiState::default();
+    // Sin nada empezado, invita a elegir una tecnología.
+    assert!(render(SCREEN.0, SCREEN.1, &app, &mut ui).contains("EMPIEZA AQUÍ"));
+    click_on(&mut app, &mut ui, "EMPIEZA AQUÍ");
+    assert_eq!(app.screen, Screen::Learn);
+
+    app.open_study(lesson("js/arreglos")).unwrap();
+    let document = app.lesson(lesson("js/arreglos")).unwrap().readings[0].document;
+    app.open_document(document).unwrap();
+    app.set_screen(Screen::Dashboard).unwrap();
+    let targets = crate::ui::screens::dashboard::continue_targets(&app);
+    let place = |wanted: &QuickTarget| targets.iter().position(|(target, _)| target == wanted);
+    let note = place(&QuickTarget::Document(document)).unwrap();
+    assert!(note > 0, "antes va la ruta");
+    let rendered = render(SCREEN.0, SCREEN.1, &app, &mut ui);
+    assert!(rendered.contains("JAVASCRIPT · LECCIÓN") && rendered.contains("de su ruta"));
+    for _ in 0..note {
+        press(&mut app, &mut ui, KeyCode::Char('j'));
+    }
+    assert!(render(SCREEN.0, SCREEN.1, &app, &mut ui).contains("NOTA ·"));
+
+    // La tarjeta entera abre lo que cuenta.
+    click_on(&mut app, &mut ui, "NOTA ·");
+    assert_eq!(app.screen, Screen::Reader);
+    press(&mut app, &mut ui, KeyCode::Esc);
+
+    ui.progress_view = ProgressView::Activity;
+    app.set_screen(Screen::Dashboard).unwrap();
+    click_on(&mut app, &mut ui, "TU CAMINO");
+    assert_eq!(
+        (app.screen, ui.progress_view),
+        (Screen::Progress, ProgressView::Map)
+    );
+}

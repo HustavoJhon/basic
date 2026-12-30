@@ -250,6 +250,10 @@ fn click(app: &mut App, ui: &mut UiState, target: Click, cell: (u16, u16)) -> an
             }
             go(app, screen)?;
         }
+        Click::Roadmap(view) => {
+            ui.progress_view = view;
+            click(app, ui, Click::Go(Screen::Progress), cell)?;
+        }
         Click::Technology(id) if app.hub_selected() == Some(id) => {
             app.search_mode = false;
             app.open_technology(id)?;

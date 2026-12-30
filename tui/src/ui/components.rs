@@ -429,10 +429,12 @@ pub struct Stat {
 /// Alto de una fila de métricas.
 pub const STAT_HEIGHT: u16 = card_height(2);
 
-/// Fila de métricas del mismo ancho sobre la superficie hundida.
-pub fn stat_row(frame: &mut Frame, area: Rect, theme: &Theme, stats: &[Stat]) {
+/// Fila de métricas del mismo ancho sobre la superficie hundida. Devuelve el
+/// área de cada una.
+pub fn stat_row(frame: &mut Frame, area: Rect, theme: &Theme, stats: &[Stat]) -> Vec<Rect> {
+    let mut tiles = Vec::new();
     if stats.is_empty() || area.height == 0 {
-        return;
+        return tiles;
     }
     let count = stats.len() as u16;
     let usable = area.width.saturating_sub(count - 1);
@@ -446,6 +448,7 @@ pub fn stat_row(frame: &mut Frame, area: Rect, theme: &Theme, stats: &[Stat]) {
         };
         x = tile.right() + 1;
         let (tile, _) = take_top(tile, STAT_HEIGHT - 1);
+        tiles.push(tile);
         fill(frame, tile, theme.surface());
         for y in tile.top()..tile.bottom() {
             if let Some(cell) = frame.buffer_mut().cell_mut((tile.x, y)) {
@@ -471,6 +474,7 @@ pub fn stat_row(frame: &mut Frame, area: Rect, theme: &Theme, stats: &[Stat]) {
             inner,
         );
     }
+    tiles
 }
 
 // ── Indicadores ─────────────────────────────────────────────────────────
