@@ -10,6 +10,8 @@
   con una TUI propia para indexar, explorar, repasar y practicar código.
 </p>
 
+**Español** | [English](README.en.md)
+
 [![stars](https://img.shields.io/github/stars/hustavojhon/basic?style=for-the-badge&logo=github&label=Stars&color=F5C518)](https://github.com/hustavojhon/basic/stargazers)
 [![CI](https://img.shields.io/github/actions/workflow/status/hustavojhon/basic/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/hustavojhon/basic/actions/workflows/ci.yml)
 
